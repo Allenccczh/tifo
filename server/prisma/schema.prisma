@@ -1,0 +1,958 @@
+// TiFo V1.0 MVP — Prisma Schema
+// Derived from docs/schema/*.json (15 tables)
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "linux-musl-openssl-3.0.x", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// user — 用户基础表
+// ============================================================
+model User {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  openid    String   @unique @db.VarChar(64)
+  unionid   String?  @unique @db.VarChar(64)
+  phone     String?  @db.VarChar(20)
+  userType  Int      @default(0) @map("user_type") @db.TinyInt
+  nickname  String?  @db.VarChar(50)
+  avatarUrl String?  @map("avatar_url") @db.VarChar(500)
+  password  String?  @db.VarChar(255)
+  isActive  Boolean  @default(true) @map("is_active")
+  lastActiveAt DateTime? @map("last_active_at")
+  incognitoView      Boolean   @default(false) @map("incognito_view")
+  profileViewsSeenAt DateTime? @map("profile_views_seen_at")
+  playerProfileViewsSeenAt DateTime? @map("player_profile_views_seen_at")
+  teamProfileViewsSeenAt DateTime? @map("team_profile_views_seen_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  playerProfile    PlayerProfile?
+  teamProfile      TeamProfile?
+  agentProfile     AgentProfile?
+  agentProofs      AgentProof[]
+  playerDraft      PlayerDraft?
+  fileRecords      FileRecord[]
+  auditLogs        AuditLog[]
+  adminPermissions AdminPermission[]
+  userRoles        UserRoleRelation[]
+  roleEntries      UserRole[]         @relation("UserRoles")
+  grantedRoles     UserRole[]         @relation("GrantedRoles")
+  referralsMade    Referral[]         @relation("ReferralsMade")
+  referralReceived Referral?          @relation("ReferralReceived")
+  referralReward   ReferralReward?
+  teamMatchReminders TeamMatchReminder[]
+  publishedJobs    Job[]              @relation("JobPublisher")
+    favorites        Favorite[]
+  competitionSuggestions CompetitionSuggestion[] @relation("UserCompetitionSuggestions")
+  reviewedSuggestions    CompetitionSuggestion[] @relation("ReviewerCompetitionSuggestions")
+  chatReminders          ChatReminder[]
+  chatReminderDevices    ChatReminderDevice[]
+  profileReviews         ProfileReview[]
+  jobReminders           JobReminder[]
+
+  @@index([phone], map: "idx_user_phone")
+  @@index([userType], map: "idx_user_user_type")
+  @@index([lastActiveAt], map: "idx_user_last_active")
+  @@map("user")
+}
+
+// ============================================================
+// user_role_v2 — 用户多角色 (player | team | agent | admin)
+// userType on User is repurposed as the "last active role" pointer.
+// ============================================================
+model UserRole {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  userId    Int      @map("user_id") @db.UnsignedInt
+  role      String   @db.VarChar(20) // 'player' | 'team' | 'agent' | 'admin'
+  grantedAt DateTime @default(now()) @map("granted_at")
+  grantedBy Int?     @map("granted_by") @db.UnsignedInt // null = self-service
+
+  user    User  @relation("UserRoles", fields: [userId], references: [id], onDelete: Cascade)
+  grantor User? @relation("GrantedRoles", fields: [grantedBy], references: [id], onDelete: SetNull)
+
+  @@unique([userId, role], map: "uk_user_role_v2")
+  @@index([role], map: "idx_user_role_role")
+  @@map("user_role_v2")
+}
+
+model Referral {
+  id             Int      @id @default(autoincrement()) @db.UnsignedInt
+  referrerId     Int      @map("referrer_id") @db.UnsignedInt
+  referredUserId Int      @unique(map: "uk_referral_referred_user") @map("referred_user_id") @db.UnsignedInt
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  referrer     User @relation("ReferralsMade", fields: [referrerId], references: [id], onDelete: Cascade, map: "fk_referral_referrer")
+  referredUser User @relation("ReferralReceived", fields: [referredUserId], references: [id], onDelete: Cascade, map: "fk_referral_referred_user")
+
+  @@index([referrerId], map: "idx_referral_referrer")
+  @@map("referral")
+}
+
+model ReferralReward {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  userId    Int      @unique(map: "uk_referral_reward_user") @map("user_id") @db.UnsignedInt
+  claimedAt DateTime @default(now()) @map("claimed_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade, map: "fk_referral_reward_user")
+
+  @@map("referral_reward")
+}
+
+// ============================================================
+// player_profile — 球员档案 (1:1 with user)
+// ============================================================
+model PlayerProfile {
+  id               Int      @id @default(autoincrement()) @db.UnsignedInt
+  userId           Int      @unique @map("user_id") @db.UnsignedInt
+  realName         String   @map("real_name") @db.VarChar(50)
+  nationality      String   @db.VarChar(50)
+  idNumber         String   @map("id_number") @db.VarChar(128)
+  gender           Int      @db.TinyInt
+  birthDate        DateTime @map("birth_date") @db.Date
+  height           Int      @map("height") @db.UnsignedSmallInt
+  weight           Int      @map("weight") @db.UnsignedSmallInt
+  preferredFoot    String   @map("preferred_foot") @db.VarChar(10)
+  hukouProvince    String   @map("hukou_province") @db.VarChar(30)
+  hukouCity        String?  @map("hukou_city") @db.VarChar(30)
+  hukouDistrict    String?  @map("hukou_district") @db.VarChar(30)
+  hukouStreet      String?  @map("hukou_street") @db.VarChar(50)
+  currentLocations Json?    @map("current_locations")
+  educationStatus  String?  @map("education_status") @db.VarChar(20)
+  educationDetail  String?  @map("education_detail") @db.VarChar(200)
+  socialInsurance  String?  @map("social_insurance") @db.VarChar(10)
+  insuranceLocation String? @map("insurance_location") @db.VarChar(100)
+  propertyLocations Json?   @map("property_locations")
+  matchTypes       Json     @map("match_types")
+  careerStatus     String?  @map("career_status") @db.VarChar(20)
+  lastContractEnd  DateTime? @map("last_contract_end") @db.Date
+  contractProofUrl String?  @map("contract_proof_url") @db.VarChar(500)
+  playedLastYear   Boolean? @map("played_last_year")
+  latestTeam       String?  @map("latest_team") @db.VarChar(100)
+  residenceProvince String? @map("residence_province") @db.VarChar(30)
+  residenceCity String? @map("residence_city") @db.VarChar(30)
+  residenceLocation String?  @map("residence_location") @db.VarChar(50)
+  nationalTeamExp  Json?    @map("national_team_exp")
+  proLeagues       Json?    @map("pro_leagues")
+  proHighlights    Json  @map("pro_highlights") @default("[]")
+  amateurHighlights Json @map("amateur_highlights") @default("[]")
+  campusHighlights Json  @map("campus_highlights") @default("[]")
+  availabilityTypes Json?   @map("availability_types")
+  socialQrUrl      String?  @map("social_qr_url") @db.VarChar(500)
+  posterPhotoUrl   String?  @map("poster_photo_url") @db.VarChar(500)
+  isVerified       Boolean  @default(false) @map("is_verified")
+  identityVerifiedAt DateTime? @map("identity_verified_at")
+  identityVerificationRequestId String? @map("identity_verification_request_id") @db.VarChar(64)
+  identityVerificationInProgressAt DateTime? @map("identity_verification_in_progress_at")
+  identityVerifyAttemptDate DateTime? @map("identity_verify_attempt_date") @db.Date
+  identityVerifyAttemptCount Int @default(0) @map("identity_verify_attempt_count") @db.UnsignedTinyInt
+  auditStatus      Int      @default(0) @map("audit_status") @db.TinyInt
+  takedownReviewPending Boolean @default(false) @map("takedown_review_pending")
+  profileScore Int @default(0) @map("profile_score") @db.UnsignedTinyInt
+  rejectReason     String?  @map("reject_reason") @db.Text
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  user             User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  careers          PlayerCareer[]
+  positions        PlayerPositionRelation[]
+  tacticalRoles    PlayerTacticalRoleRelation[]
+  applications     Application[]
+  teamMemberships  TeamMember[]
+
+  @@index([careerStatus], map: "idx_player_career_status")
+  @@index([isVerified, profileScore], map: "idx_player_discovery_quality")
+  @@index([auditStatus], map: "idx_player_audit_status")
+  @@index([nationality], map: "idx_player_nationality")
+  @@index([birthDate], map: "idx_player_birth_date")
+  @@index([hukouProvince], map: "idx_player_hukou_province")
+  @@map("player_profile")
+}
+
+// ============================================================
+// player_career — 球员生涯履历
+// ============================================================
+model PlayerCareer {
+  id         Int      @id @default(autoincrement()) @db.UnsignedInt
+  playerId   Int      @map("player_id") @db.UnsignedInt
+  category   String   @db.VarChar(20)
+  teamName   String   @map("team_name") @db.VarChar(100)
+  startDate  DateTime? @map("start_date") @db.Date
+  endDate    DateTime? @map("end_date") @db.Date
+  appearances Int?    @db.UnsignedSmallInt
+  honors     String?  @db.Text
+  sortOrder  Int      @default(0) @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  player     PlayerProfile @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([playerId], map: "idx_career_player")
+  @@index([category], map: "idx_career_category")
+  @@map("player_career")
+}
+
+// ============================================================
+// player_position_relation — 球员 <-> 位置 M:N
+// ============================================================
+model PlayerPositionRelation {
+  id         Int @id @default(autoincrement()) @db.UnsignedInt
+  playerId   Int @map("player_id") @db.UnsignedInt
+  positionId Int @map("position_id") @db.UnsignedInt
+  player     PlayerProfile @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  position   Position      @relation(fields: [positionId], references: [id], onDelete: Cascade)
+
+  @@unique([playerId, positionId], map: "uk_player_position")
+  @@map("player_position_relation")
+}
+
+// ============================================================
+// player_tactical_role_relation — 球员 <-> 战术角色 M:N
+// ============================================================
+model PlayerTacticalRoleRelation {
+  id            Int @id @default(autoincrement()) @db.UnsignedInt
+  playerId      Int @map("player_id") @db.UnsignedInt
+  tacticalRoleId Int @map("tactical_role_id") @db.UnsignedInt
+
+  player        PlayerProfile @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  tacticalRole  TacticalRole  @relation(fields: [tacticalRoleId], references: [id], onDelete: Cascade)
+
+  @@unique([playerId, tacticalRoleId], map: "uk_player_tactical")
+  @@map("player_tactical_role_relation")
+}
+
+// ============================================================
+// team_profile — 球队档案 (1:1 with user)
+// ============================================================
+model TeamProfile {
+  id                 Int      @id @default(autoincrement()) @db.UnsignedInt
+  userId             Int      @unique @map("user_id") @db.UnsignedInt
+  teamName           String   @map("team_name") @db.VarChar(100)
+  teamShortName      String?  @map("team_short_name") @db.VarChar(50)
+  formerNames        Json?    @map("former_names")
+  logoUrl            String?  @map("logo_url") @db.VarChar(500)
+  foundedYear        Int?     @map("founded_year") @db.UnsignedSmallInt
+  homeStadium        String?  @map("home_stadium") @db.VarChar(200)
+  locationProvince   String   @map("location_province") @db.VarChar(30)
+  locationCity       String?  @map("location_city") @db.VarChar(30)
+  locationDistrict   String?  @map("location_district") @db.VarChar(30)
+  locationStreet     String?  @map("location_street") @db.VarChar(50)
+  registrationTypes  Json     @map("registration_types")
+  hasBusinessEntity  Boolean? @map("has_business_entity")
+  businessLicenseUrl String?  @map("business_license_url") @db.VarChar(500)
+  competitions       Json     @map("competitions")
+  customCompetition  String?  @map("custom_competition") @db.VarChar(100)
+  competitionLocationProvince String? @map("competition_location_province") @db.VarChar(30)
+  competitionLocationCity     String? @map("competition_location_city") @db.VarChar(30)
+  competitionName             String? @map("competition_name") @db.VarChar(100)
+  description        String?  @db.Text
+  wechatId           String?  @map("wechat_id") @db.VarChar(64)
+  socialQrUrl        String?  @map("social_qr_url") @db.VarChar(500)
+  galleryUrls        Json?    @map("gallery_urls")
+  trophyWallUrls     Json?    @map("trophy_wall_urls")
+  isVerified         Boolean  @default(false) @map("is_verified")
+  auditStatus        Int      @default(0) @map("audit_status") @db.TinyInt
+  takedownReviewPending Boolean @default(false) @map("takedown_review_pending")
+  profileScore Int @default(0) @map("profile_score") @db.UnsignedTinyInt
+  rejectReason       String?  @map("reject_reason") @db.Text
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  jobs               Job[]
+  applications       Application[]
+  members            TeamMember[]
+  homeMatches        Match[]  @relation("MatchHomeTeam")
+  awayMatches        Match[]  @relation("MatchAwayTeam")
+
+  @@index([auditStatus], map: "idx_team_audit_status")
+  @@index([locationProvince], map: "idx_team_location_province")
+  @@index([isVerified, profileScore], map: "idx_team_discovery_quality")
+  @@index([hasBusinessEntity], map: "idx_team_has_business")
+  @@map("team_profile")
+}
+
+// ============================================================
+// match — 赛事表
+// ============================================================
+model Match {
+  id               Int      @id @default(autoincrement()) @db.UnsignedInt
+  competition      String   @db.VarChar(100)
+  competitionType  String   @map("competition_type") @db.VarChar(20)
+  homeTeamId       Int?     @map("home_team_id") @db.UnsignedInt
+  homeTeam         String   @map("home_team") @db.VarChar(100)
+  homeTeamShort    String   @map("home_team_short") @db.VarChar(20)
+  homeTeamLogo     String?  @map("home_team_logo") @db.VarChar(500)
+  awayTeamId       Int?     @map("away_team_id") @db.UnsignedInt
+  awayTeam         String   @map("away_team") @db.VarChar(100)
+  awayTeamShort    String   @map("away_team_short") @db.VarChar(20)
+  awayTeamLogo     String?  @map("away_team_logo") @db.VarChar(500)
+  homeScore        Int?     @map("home_score")
+  awayScore        Int?     @map("away_score")
+  matchDate        String   @map("match_date") @db.VarChar(20)
+  matchTime        String   @map("match_time") @db.VarChar(10)
+  venue            String   @db.VarChar(200)
+  city             String   @db.VarChar(50)
+  status           String   @db.VarChar(20)
+  round            String?  @db.VarChar(50)
+  highlight        String?  @db.VarChar(200)
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  homeTeamRef      TeamProfile? @relation("MatchHomeTeam", fields: [homeTeamId], references: [id], onDelete: SetNull)
+  awayTeamRef      TeamProfile? @relation("MatchAwayTeam", fields: [awayTeamId], references: [id], onDelete: SetNull)
+  jobs             Job[]
+  reminderPublication TeamMatchPublication?
+
+  @@index([competitionType], map: "idx_match_competition_type")
+  @@index([status], map: "idx_match_status")
+  @@index([matchDate], map: "idx_match_date")
+  @@index([homeTeamId], map: "idx_match_home_team")
+  @@index([awayTeamId], map: "idx_match_away_team")
+  @@map("match")
+}
+
+model TeamMatchPublication {
+  matchId      Int       @id @map("match_id") @db.UnsignedInt
+  requestId    String    @unique @map("request_id") @db.VarChar(64)
+  homeTeamId   Int?      @map("home_team_id") @db.UnsignedInt
+  awayTeamId   Int?      @map("away_team_id") @db.UnsignedInt
+  publishedAt  DateTime  @default(now()) @map("published_at")
+  cursorUserId Int       @default(0) @map("cursor_user_id") @db.UnsignedInt
+  completedAt  DateTime? @map("completed_at")
+  match        Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@index([completedAt, publishedAt])
+  @@map("team_match_publication")
+}
+
+model TeamMatchReminder {
+  userId          Int       @map("user_id") @db.UnsignedInt
+  templateId      String    @map("template_id") @db.VarChar(64)
+  teamId          Int       @map("team_id") @db.UnsignedInt
+  recipientOpenid String?   @map("recipient_openid") @db.VarChar(64)
+  availableSince  DateTime? @map("available_since")
+  sendingMatchId  Int?      @map("sending_match_id") @db.UnsignedInt
+  sendingAt       DateTime? @map("sending_at")
+  lastOutcome     String?   @map("last_outcome") @db.VarChar(16)
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  decisions       TeamMatchReminderDecision[]
+  deliveries      TeamMatchReminderDelivery[]
+
+  @@id([userId, templateId])
+  @@index([templateId, teamId, availableSince, userId])
+  @@map("team_match_reminder")
+}
+
+model TeamMatchReminderDecision {
+  userId     Int      @map("user_id") @db.UnsignedInt
+  templateId String   @map("template_id") @db.VarChar(64)
+  attemptId  String   @map("attempt_id") @db.VarChar(64)
+  teamId     Int      @map("team_id") @db.UnsignedInt
+  decision   String   @db.VarChar(8)
+  createdAt  DateTime @default(now()) @map("created_at")
+  reminder   TeamMatchReminder @relation(fields: [userId, templateId], references: [userId, templateId], onDelete: Cascade)
+
+  @@id([userId, templateId, attemptId])
+  @@map("team_match_reminder_decision")
+}
+
+model TeamMatchReminderDelivery {
+  userId      Int       @map("user_id") @db.UnsignedInt
+  templateId  String    @map("template_id") @db.VarChar(64)
+  matchId     Int       @map("match_id") @db.UnsignedInt
+  teamId      Int       @map("team_id") @db.UnsignedInt
+  status      String    @db.VarChar(16)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  completedAt DateTime? @map("completed_at")
+  reminder    TeamMatchReminder @relation(fields: [userId, templateId], references: [userId, templateId], onDelete: Cascade)
+
+  @@id([userId, templateId, matchId])
+  @@index([templateId, status, createdAt])
+  @@map("team_match_reminder_delivery")
+}
+
+// ============================================================
+// job — 职位发布 (V3)
+// ============================================================
+model AgentProfile {
+  id                    Int      @id @default(autoincrement()) @db.UnsignedInt
+  userId                Int      @unique @map("user_id") @db.UnsignedInt
+  subjectType           String   @map("subject_type") @db.VarChar(10)
+  name                  String   @db.VarChar(100)
+  nationality           String?  @db.VarChar(50)
+  gender                Int?     @db.UnsignedTinyInt
+  foundedYear           Int?     @map("founded_year") @db.UnsignedSmallInt
+  locationProvince      String   @map("location_province") @db.VarChar(30)
+  locationCity          String   @map("location_city") @db.VarChar(30)
+  resources             Json
+  description           String?  @db.Text
+  socialQrUrl           String?  @map("social_qr_url") @db.VarChar(500)
+  galleryUrls           Json     @map("gallery_urls")
+  proofFileId           Int?     @map("proof_file_id") @db.UnsignedInt
+  isVerified            Boolean  @default(false) @map("is_verified")
+  profileScore          Int      @default(0) @map("profile_score") @db.UnsignedTinyInt
+  auditStatus           Int      @default(0) @map("audit_status") @db.TinyInt
+  takedownReviewPending Boolean  @default(false) @map("takedown_review_pending")
+  rejectReason          String?  @map("reject_reason") @db.Text
+  createdAt             DateTime @default(now()) @map("created_at")
+  updatedAt             DateTime @updatedAt @map("updated_at")
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  proof        AgentProof?  @relation(fields: [proofFileId], references: [id], onDelete: SetNull)
+  jobs         Job[]
+  applications Application[]
+
+  @@index([auditStatus, createdAt, id])
+  @@index([locationProvince, locationCity])
+  @@map("agent_profile")
+}
+
+model AgentProof {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  userId    Int      @map("user_id") @db.UnsignedInt
+  mimeType  String   @map("mime_type") @db.VarChar(20)
+  data      Bytes    @db.LongBlob
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profiles  AgentProfile[]
+
+  @@index([userId])
+  @@map("agent_proof")
+}
+
+model Job {
+  id            Int       @id @default(autoincrement()) @db.UnsignedInt
+  teamId        Int?      @map("team_id") @db.UnsignedInt
+  agentId       Int?      @map("agent_id") @db.UnsignedInt
+  publishedById Int?      @map("published_by_id") @db.UnsignedInt
+  title         String    @db.VarChar(60)
+  positions     Json                                              // number[] — Position.id values; unbounded array per PRD §3.1
+  headcount     Int       @db.UnsignedTinyInt
+  salaryMin     Int?      @map("salary_min")
+  salaryMax     Int?      @map("salary_max")
+  salaryUnit    String?   @map("salary_unit") @db.VarChar(10)     // month/match/season
+  locationProvince String? @map("location_province") @db.VarChar(50)
+  locationCity  String?   @map("location_city") @db.VarChar(50)
+  requirements  String?   @db.Text
+  description   String?   @db.Text
+  matchId       Int?      @map("match_id") @db.UnsignedInt
+  deadline      DateTime?
+  status        String    @default("draft") @db.VarChar(20)       // draft/published/closed
+  auditStatus   Int       @default(0) @map("audit_status") @db.TinyInt
+  rejectReason  String?   @map("reject_reason") @db.Text
+  deletedAt     DateTime? @map("deleted_at")                       // soft delete — null = active
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  team          TeamProfile?  @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  agent         AgentProfile? @relation(fields: [agentId], references: [id], onDelete: Restrict)
+  publishedBy   User?       @relation("JobPublisher", fields: [publishedById], references: [id], onDelete: SetNull, map: "fk_job_publisher")
+  match         Match?      @relation(fields: [matchId], references: [id])
+  applications  Application[]
+  publication   JobPublication?
+
+  @@index([teamId], map: "idx_job_team")
+  @@index([agentId], map: "idx_job_agent")
+  @@index([publishedById], map: "idx_job_publisher")
+  @@index([status, auditStatus], map: "idx_job_status_audit")
+  @@map("job")
+}
+
+model JobPublication {
+  jobId        Int       @id @map("job_id") @db.UnsignedInt
+  publishedAt  DateTime  @default(now()) @map("published_at")
+  cursorUserId Int       @default(0) @map("cursor_user_id") @db.UnsignedInt
+  completedAt  DateTime? @map("completed_at")
+  title        String?   @db.VarChar(60)
+  description  String?   @db.Text
+  teamName     String?   @map("team_name") @db.VarChar(100)
+  positions    Json?
+  salaryMin    Int?      @map("salary_min")
+  salaryUnit   String?   @map("salary_unit") @db.VarChar(10)
+  locationProvince String? @map("location_province") @db.VarChar(50)
+  locationCity String?   @map("location_city") @db.VarChar(50)
+  job          Job       @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([completedAt, publishedAt])
+  @@map("job_publication")
+}
+
+model JobReminder {
+  userId        Int       @map("user_id") @db.UnsignedInt
+  templateId    String    @map("template_id") @db.VarChar(64)
+  filters       Json
+  supportsAgent Boolean   @default(false) @map("supports_agent")
+  recipientOpenid String?  @map("recipient_openid") @db.VarChar(64)
+  availableSince DateTime? @map("available_since")
+  sendingJobId  Int?      @map("sending_job_id") @db.UnsignedInt
+  sendingAt     DateTime? @map("sending_at")
+  lastOutcome   String?   @map("last_outcome") @db.VarChar(20)
+  lastSentJobId Int?      @map("last_sent_job_id") @db.UnsignedInt
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  decisions     JobReminderDecision[]
+  deliveries    JobReminderDelivery[]
+
+  @@id([userId, templateId])
+  @@index([templateId, availableSince, userId])
+  @@map("job_reminder")
+}
+
+model JobReminderDecision {
+  userId     Int         @map("user_id") @db.UnsignedInt
+  templateId String      @map("template_id") @db.VarChar(64)
+  attemptId  String      @map("attempt_id") @db.VarChar(64)
+  decision   String      @db.VarChar(12)
+  createdAt  DateTime    @default(now()) @map("created_at")
+  reminder   JobReminder @relation(fields: [userId, templateId], references: [userId, templateId], onDelete: Cascade)
+
+  @@id([userId, templateId, attemptId])
+  @@map("job_reminder_decision")
+}
+
+model JobReminderDelivery {
+  userId      Int         @map("user_id") @db.UnsignedInt
+  templateId  String      @map("template_id") @db.VarChar(64)
+  jobId       Int         @map("job_id") @db.UnsignedInt
+  status      String      @db.VarChar(20)
+  createdAt   DateTime    @default(now()) @map("created_at")
+  completedAt DateTime?   @map("completed_at")
+  reminder    JobReminder @relation(fields: [userId, templateId], references: [userId, templateId], onDelete: Cascade)
+
+  @@id([userId, templateId, jobId])
+  @@map("job_reminder_delivery")
+}
+
+// ============================================================
+// position — 场上位置字典表
+// ============================================================
+model Position {
+  id           Int     @id @default(autoincrement()) @db.UnsignedInt
+  name         String  @db.VarChar(30)
+  abbreviation String  @unique(map: "uk_position_abbr") @db.VarChar(10)
+  fullNameEn   String? @map("full_name_en") @db.VarChar(50)
+  enabled      Boolean @default(true)
+  sortOrder    Int     @default(0) @map("sort_order")
+
+  players      PlayerPositionRelation[]
+
+  @@map("position")
+}
+
+// ============================================================
+// tactical_role — 战术角色字典表
+// ============================================================
+model TacticalRole {
+  id        Int     @id @default(autoincrement()) @db.UnsignedInt
+  name      String  @db.VarChar(30)
+  groupName String  @map("group_name") @db.VarChar(20)
+  enabled   Boolean @default(true)
+  sortOrder Int     @default(0) @map("sort_order")
+
+  players   PlayerTacticalRoleRelation[]
+
+  @@index([groupName], map: "idx_tactical_group")
+  @@map("tactical_role")
+}
+
+// ============================================================
+// role_category — 职业类别字典表
+// ============================================================
+model RoleCategory {
+  id        Int     @id @default(autoincrement()) @db.UnsignedInt
+  name      String  @db.VarChar(20)
+  enabled   Boolean @default(true)
+  sortOrder Int     @default(0) @map("sort_order")
+
+  users     UserRoleRelation[]
+
+  @@map("role_category")
+}
+
+// ============================================================
+// competition — 赛事字典表
+// ============================================================
+model Competition {
+  id        Int     @id @default(autoincrement()) @db.UnsignedInt
+  name      String  @db.VarChar(100)
+  type      String  @db.VarChar(10)
+  level     String  @db.VarChar(20)
+  parentId  Int?    @map("parent_id") @db.UnsignedInt
+  enabled   Boolean @default(true)
+  sortOrder Int     @default(0) @map("sort_order")
+
+  parent    Competition?  @relation("CompetitionTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Competition[] @relation("CompetitionTree")
+  suggestions CompetitionSuggestion[]
+
+  @@index([type], map: "idx_competition_type")
+  @@index([level], map: "idx_competition_level")
+  @@index([parentId], map: "idx_competition_parent")
+  @@map("competition")
+}
+
+// ============================================================
+// competition_suggestion — 赛事搜集（用户众包补全赛事，#88）
+// 用户提交感兴趣的赛事名称，后台审核后并入 competition 字典。
+// ============================================================
+model CompetitionSuggestion {
+  id            Int       @id @default(autoincrement()) @db.UnsignedInt
+  userId        Int       @map("user_id") @db.UnsignedInt
+  name          String    @db.VarChar(100)
+  region        String?   @db.VarChar(100)
+  note          String?   @db.VarChar(500)
+  status        String    @default("pending") @db.VarChar(20) // pending | approved | rejected
+  competitionId Int?      @map("competition_id") @db.UnsignedInt
+  reviewerId    Int?      @map("reviewer_id") @db.UnsignedInt
+  reviewNote    String?   @map("review_note") @db.VarChar(500)
+  reviewedAt    DateTime? @map("reviewed_at")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  user        User         @relation("UserCompetitionSuggestions", fields: [userId], references: [id], onDelete: Cascade)
+  reviewer    User?        @relation("ReviewerCompetitionSuggestions", fields: [reviewerId], references: [id], onDelete: SetNull)
+  competition Competition? @relation(fields: [competitionId], references: [id], onDelete: SetNull)
+
+  @@index([userId], map: "idx_comp_suggestion_user")
+  @@index([status], map: "idx_comp_suggestion_status")
+  @@index([competitionId], map: "idx_comp_suggestion_competition")
+  @@map("competition_suggestion")
+}
+
+// ============================================================
+// card_template — 状态图模板配置
+// ============================================================
+model CardTemplate {
+  id         Int      @id @default(autoincrement()) @db.UnsignedInt
+  name       String   @db.VarChar(50)
+  configJson Json     @map("config_json")
+  previewUrl String?  @map("preview_url") @db.VarChar(500)
+  enabled    Boolean  @default(true)
+  sortOrder  Int      @default(0) @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("card_template")
+}
+
+// ============================================================
+// file_record — 文件上传记录
+// ============================================================
+model FileRecord {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  userId    Int      @map("user_id") @db.UnsignedInt
+  fileUrl   String   @map("file_url") @db.VarChar(500)
+  fileType  String?  @map("file_type") @db.VarChar(20)
+  fileSize  Int?     @map("file_size") @db.UnsignedInt
+  purpose   String?  @db.VarChar(50)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  backup    ImageBackup?
+
+  @@index([userId], map: "idx_file_user")
+  @@index([purpose], map: "idx_file_purpose")
+  @@map("file_record")
+}
+
+// ============================================================
+// image_backup — 图片 BLOB 备份（双写冗余）
+// ============================================================
+model ImageBackup {
+  id           Int        @id @default(autoincrement()) @db.UnsignedInt
+  fileRecordId Int        @unique @map("file_record_id") @db.UnsignedInt
+  data         Bytes      // LONGBLOB
+  mimeType     String     @map("mime_type") @db.VarChar(20)
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  fileRecord   FileRecord @relation(fields: [fileRecordId], references: [id], onDelete: Cascade)
+
+  @@map("image_backup")
+}
+
+// ============================================================
+// audit_log — 管理员审核/编辑操作日志
+// ============================================================
+model ProfileReview {
+  id              Int      @id @default(autoincrement()) @db.UnsignedInt
+  userId          Int      @map("user_id") @db.UnsignedInt
+  kind            String   @db.VarChar(8)
+  profileId       Int      @map("profile_id") @db.UnsignedInt
+  submittedAt     DateTime @default(now()) @map("submitted_at")
+  outcome         String?  @db.VarChar(10)
+  resolvedAt      DateTime? @map("resolved_at")
+  reason          String?  @db.Text
+  recipientOpenid String?  @map("recipient_openid") @db.VarChar(64)
+  templateId      String?  @map("template_id") @db.VarChar(64)
+  deliveryState   String?  @map("delivery_state") @db.VarChar(16)
+  claimedAt       DateTime? @map("claimed_at")
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  decisions       ProfileReviewDecision[]
+
+  @@index([userId, kind, id])
+  @@index([kind, profileId, outcome])
+  @@index([deliveryState, id])
+  @@map("profile_review")
+}
+
+model ProfileReviewDecision {
+  reviewId  Int      @map("review_id") @db.UnsignedInt
+  attemptId String   @map("attempt_id") @db.VarChar(64)
+  templateId String  @map("template_id") @db.VarChar(64)
+  decision  String   @db.VarChar(8)
+  createdAt DateTime @default(now()) @map("created_at")
+  review    ProfileReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@id([reviewId, attemptId])
+  @@map("profile_review_decision")
+}
+
+model AuditLog {
+  id         Int      @id @default(autoincrement()) @db.UnsignedInt
+  operatorId Int?     @map("operator_id") @db.UnsignedInt
+  targetType String   @map("target_type") @db.VarChar(20)
+  targetId   Int      @map("target_id") @db.UnsignedInt
+  action     String   @db.VarChar(20)
+  reason     String?  @db.Text
+  beforeData Json?    @map("before_data")
+  afterData  Json?    @map("after_data")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  // SetNull, not Cascade: deleting a user must not destroy the audit trail of
+  // actions they performed. Orphaned operator rows are acceptable; lost audit
+  // history is not.
+  operator   User?    @relation(fields: [operatorId], references: [id], onDelete: SetNull)
+
+  @@index([operatorId], map: "idx_audit_operator")
+  @@index([targetType, targetId], map: "idx_audit_target")
+  @@index([createdAt], map: "idx_audit_created_at")
+  @@map("audit_log")
+}
+
+// ============================================================
+// admin_permission — 管理员权限表 (V1.0 预留)
+// ============================================================
+model AdminPermission {
+  id         Int      @id @default(autoincrement()) @db.UnsignedInt
+  userId     Int      @map("user_id") @db.UnsignedInt
+  permission String   @db.VarChar(50)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, permission], map: "uk_admin_perm")
+  @@map("admin_permission")
+}
+
+// ============================================================
+// user_role_relation — 用户 <-> 职业类别 M:N
+// ============================================================
+model UserRoleRelation {
+  id             Int @id @default(autoincrement()) @db.UnsignedInt
+  userId         Int @map("user_id") @db.UnsignedInt
+  roleCategoryId Int @map("role_category_id") @db.UnsignedInt
+
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roleCategory   RoleCategory @relation(fields: [roleCategoryId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleCategoryId], map: "uk_user_role")
+  @@map("user_role_relation")
+}
+
+// ============================================================
+// player_draft — 球员表单草稿 (1:1 with user)
+// ============================================================
+model PlayerDraft {
+  id        Int      @id @default(autoincrement()) @db.UnsignedInt
+  userId    Int      @unique @map("user_id") @db.UnsignedInt
+  step      Int      @default(0) @db.TinyInt
+  data      Json
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("player_draft")
+}
+
+// ============================================================
+// application — 投递记录 (V3)
+// ============================================================
+model Application {
+  id             Int       @id @default(autoincrement()) @db.UnsignedInt
+  playerId       Int       @map("player_id") @db.UnsignedInt
+  jobId          Int?      @map("job_id") @db.UnsignedInt
+  teamId         Int?      @map("team_id") @db.UnsignedInt
+  agentId        Int?      @map("agent_id") @db.UnsignedInt
+  resumeType     String    @map("resume_type") @db.VarChar(20)       // status_image | profile_link
+  conversationId String?   @map("conversation_id") @db.VarChar(80)
+  viewedByTeam   Boolean   @default(false) @map("viewed_by_team")
+  status         String    @default("pending") @db.VarChar(20)       // pending | accepted | rejected
+  decidedAt      DateTime? @map("decided_at")
+  decisionReason String?   @map("decision_reason") @db.VarChar(255)
+  viewedByPlayer Boolean   @default(false) @map("viewed_by_player")   // applicant has seen the outcome
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  player         PlayerProfile @relation(fields: [playerId], references: [id])
+  job            Job?          @relation(fields: [jobId], references: [id])
+  team           TeamProfile?  @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  agent          AgentProfile? @relation(fields: [agentId], references: [id], onDelete: Restrict)
+
+  @@index([playerId, createdAt], map: "idx_application_player_created")
+  @@index([jobId], map: "idx_application_job")
+  @@index([teamId], map: "idx_application_team")
+  @@index([agentId], map: "idx_application_agent")
+  @@map("application")
+}
+
+// ============================================================
+// conversation_state — first-reply gate (V3)
+// ============================================================
+model ConversationState {
+  conversationId   String    @id @map("conversation_id") @db.VarChar(80)
+  initiatorUserId  Int       @map("initiator_user_id") @db.UnsignedInt
+  recipientUserId  Int       @map("recipient_user_id") @db.UnsignedInt
+  status           String    @default("pending") @db.VarChar(20)     // pending | active
+  firstMessageAt   DateTime  @default(now()) @map("first_message_at")
+  activatedAt      DateTime? @map("activated_at")
+
+  @@index([status], map: "idx_conv_state_status")
+  @@map("conversation_state")
+}
+
+// ============================================================
+// message — self-hosted IM messages (text + resume/status cards)
+// ============================================================
+model Message {
+  id             Int       @id @default(autoincrement()) @db.UnsignedInt
+  conversationId String    @map("conversation_id") @db.VarChar(80)
+  senderId       Int       @map("sender_id") @db.UnsignedInt
+  recipientId    Int       @map("recipient_id") @db.UnsignedInt
+  submissionId   String?   @map("submission_id") @db.VarChar(64)
+  senderRole     String?   @map("sender_role") @db.VarChar(20)
+  recipientRole  String?   @map("recipient_role") @db.VarChar(20)
+  type           String    @default("text") @db.VarChar(20)   // text | resume_link | status_image
+  content        String    @db.Text                           // text body OR JSON payload
+  readAt         DateTime? @map("read_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  @@index([conversationId, id], map: "idx_message_conv_id")
+  @@index([recipientId, readAt], map: "idx_message_recipient_read")
+  @@unique([senderId, submissionId])
+  @@index([senderId, senderRole], map: "idx_message_sender_role")
+  @@index([recipientId, recipientRole, readAt], map: "idx_message_recipient_role_read")
+  @@map("message")
+}
+
+model ChatReminder {
+  userId           Int       @map("user_id") @db.UnsignedInt
+  templateId       String    @map("template_id") @db.VarChar(64)
+  supportsAgent    Boolean   @default(false) @map("supports_agent")
+  promptedAt       DateTime? @map("prompted_at")
+  grantedAt        DateTime? @map("granted_at")
+  firstMessageId   Int?      @map("first_message_id") @db.UnsignedInt
+  dueAt            DateTime? @map("due_at")
+  sendingMessageId Int?      @map("sending_message_id") @db.UnsignedInt
+  sendingAt        DateTime? @map("sending_at")
+  lastOutcome      String?   @map("last_outcome") @db.VarChar(20)
+  lastSentMessageId Int?     @map("last_sent_message_id") @db.UnsignedInt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  decisions         ChatReminderDecision[]
+
+  @@id([userId, templateId])
+  @@index([templateId, dueAt])
+  @@map("chat_reminder")
+}
+
+model ChatReminderDecision {
+  userId      Int          @map("user_id") @db.UnsignedInt
+  templateId  String       @map("template_id") @db.VarChar(64)
+  attemptId   String       @map("attempt_id") @db.VarChar(64)
+  decision    String       @db.VarChar(12)
+  createdAt   DateTime     @default(now()) @map("created_at")
+  reminder    ChatReminder @relation(fields: [userId, templateId], references: [userId, templateId], onDelete: Cascade)
+
+  @@id([userId, templateId, attemptId])
+  @@map("chat_reminder_decision")
+}
+
+model ChatReminderDevice {
+  userId         Int       @map("user_id") @db.UnsignedInt
+  deviceId       String    @map("device_id") @db.VarChar(64)
+  sequence       Int       @db.UnsignedInt
+  backgroundAt   DateTime? @map("background_at")
+  lastReportedAt DateTime? @map("last_reported_at")
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, deviceId])
+  @@map("chat_reminder_device")
+}
+
+// team_member — 球员↔球队 N:M with invitation state (V3)
+model TeamMember {
+  id         Int       @id @default(autoincrement()) @db.UnsignedInt
+  teamId     Int       @map("team_id") @db.UnsignedInt
+  playerId   Int       @map("player_id") @db.UnsignedInt
+  status     String    @default("pending") @db.VarChar(20)   // pending (team-invited) | requested (player-requested) | active
+  role       String    @default("member") @db.VarChar(20)    // owner | admin | member
+  invitedBy  Int?      @map("invited_by") @db.UnsignedInt
+  invitedAt  DateTime  @default(now()) @map("invited_at")
+  joinedAt   DateTime? @map("joined_at")
+
+  team       TeamProfile   @relation(fields: [teamId], references: [id])
+  player     PlayerProfile @relation(fields: [playerId], references: [id])
+
+  @@unique([teamId, playerId], map: "uk_team_member")
+  @@index([playerId, status], map: "idx_team_member_player_status")
+  @@index([teamId, status], map: "idx_team_member_team_status")
+  @@index([role], map: "idx_team_member_role")
+  @@map("team_member")
+}
+
+// favorite — 用户收藏 (V3 §3.4)
+model Favorite {
+  id         Int      @id @default(autoincrement()) @db.UnsignedInt
+  userId     Int      @map("user_id") @db.UnsignedInt
+  targetType String   @map("target_type") @db.VarChar(20) // job | player | team
+  targetId   Int      @map("target_id") @db.UnsignedInt
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, targetType, targetId], map: "uniq_favorite_target")
+  @@index([userId], map: "idx_favorite_user")
+  @@index([targetType, targetId], map: "idx_favorite_target")
+  @@map("favorite")
+}
+
+// profile_view — 谁看过我 (V3 §3.5)
+model ProfileView {
+  id         Int      @id @default(autoincrement()) @db.UnsignedInt
+  viewerId   Int      @map("viewer_id") @db.UnsignedInt
+  viewerRole String   @map("viewer_role") @db.VarChar(20)
+  targetId   Int      @map("target_id") @db.UnsignedInt
+  targetType String   @map("target_type") @db.VarChar(20)
+  viewedAt   DateTime @default(now()) @map("viewed_at")
+
+  @@index([targetId, targetType, viewedAt], map: "idx_pv_target_time")
+  @@index([viewerId, viewedAt], map: "idx_pv_viewer_time")
+  @@map("profile_view")
+}
+
+// ad_banner — 首页广告位 (V3 §3.8)
+model AdBanner {
+  id        Int       @id @default(autoincrement()) @db.UnsignedInt
+  imageUrl  String    @map("image_url") @db.VarChar(500)
+  linkType  String    @map("link_type") @db.VarChar(20)
+  linkValue String    @map("link_value") @db.VarChar(500)
+  sortOrder Int       @default(0) @map("sort_order")
+  enabled   Boolean   @default(true)
+  clickCount Int      @default(0) @map("click_count")
+  startAt   DateTime? @map("start_at")
+  endAt     DateTime? @map("end_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([enabled, sortOrder], map: "idx_banner_enabled_sort")
+  @@map("ad_banner")
+}

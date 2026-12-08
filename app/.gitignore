@@ -1,0 +1,4 @@
+# Taro platform build artifacts
+dist/
+preview-qr.png
+project.private.config.json

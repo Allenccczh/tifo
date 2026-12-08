@@ -1,0 +1,46 @@
+{
+  "table": "tactical_role",
+  "comment": "战术角色字典表(种子数据), 按位置分组",
+  "columns": [
+    { "name": "id",           "type": "INT UNSIGNED",   "primaryKey": true, "autoIncrement": true },
+    { "name": "name",         "type": "VARCHAR(30)",    "nullable": false, "comment": "战术角色中文名" },
+    { "name": "group_name",   "type": "VARCHAR(20)",    "nullable": false, "comment": "分组:goalkeeper / defender / midfielder / forward" },
+    { "name": "enabled",      "type": "BOOLEAN",        "nullable": false, "default": true },
+    { "name": "sort_order",   "type": "INT",            "nullable": false, "default": 0 }
+  ],
+  "indexes": [
+    { "name": "idx_tactical_group", "columns": ["group_name"] }
+  ],
+  "seedData": [
+    { "name": "门将",       "group_name": "goalkeeper" },
+    { "name": "门线门将",   "group_name": "goalkeeper" },
+    { "name": "出球门将",   "group_name": "goalkeeper" },
+
+    { "name": "盯防中卫",     "group_name": "defender" },
+    { "name": "对抗中卫",     "group_name": "defender" },
+    { "name": "出球中卫",     "group_name": "defender" },
+    { "name": "补位中卫",     "group_name": "defender" },
+    { "name": "防守型边后卫", "group_name": "defender" },
+    { "name": "助攻型边后卫", "group_name": "defender" },
+    { "name": "往返翼卫",     "group_name": "defender" },
+    { "name": "内收型边卫",   "group_name": "defender" },
+
+    { "name": "单后腰",     "group_name": "midfielder" },
+    { "name": "扫荡型后腰", "group_name": "midfielder" },
+    { "name": "出球型后腰", "group_name": "midfielder" },
+    { "name": "B to B 中场","group_name": "midfielder" },
+    { "name": "组织型中场", "group_name": "midfielder" },
+    { "name": "前插型中场", "group_name": "midfielder" },
+
+    { "name": "前场组织核心", "group_name": "forward" },
+    { "name": "影锋",         "group_name": "forward" },
+    { "name": "传统边锋",     "group_name": "forward" },
+    { "name": "内切攻击手",   "group_name": "forward" },
+    { "name": "边路爆点",     "group_name": "forward" },
+    { "name": "支点中锋",     "group_name": "forward" },
+    { "name": "突前前锋",     "group_name": "forward" },
+    { "name": "抢点前锋",     "group_name": "forward" },
+    { "name": "压迫前锋",     "group_name": "forward" },
+    { "name": "游击前锋",     "group_name": "forward" }
+  ]
+}

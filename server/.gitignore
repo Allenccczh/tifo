@@ -1,0 +1,5 @@
+# Compiled output
+dist/
+
+# Admin panel build artifacts
+public/admin/

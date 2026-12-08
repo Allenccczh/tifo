@@ -1,0 +1,124 @@
+.chat-room {
+  @include page-fixed($padding: 0);
+
+  &__header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    background: $color-background-overlay;
+    border-bottom: 1px solid $color-border;
+  }
+
+  &__header--tappable:active {
+    opacity: 0.6;
+  }
+
+  &__header-name {
+    flex: 0 1 auto;
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: $color-title;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  &__header-hint {
+    flex-shrink: 0;
+    margin-left: auto;
+    font-size: 13px;
+    color: $color-text-help;
+  }
+
+  &__messages {
+    flex: 1;
+    overflow: hidden;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  &__messages-inner {
+    display: flex;
+    flex-direction: column;
+    padding: 8px 16px;
+    min-height: 100%;
+    box-sizing: border-box;
+  }
+
+  &__message-item + &__message-item {
+    margin-top: 10px;
+  }
+
+  &__date-separator {
+    text-align: center;
+    font-size: 12px;
+    color: $color-text-help;
+    margin: 12px 0 8px;
+  }
+
+  &__receipt {
+    display: block;
+    margin-top: 4px;
+    padding-right: 44px;
+    color: $color-text-help;
+    font-size: 11px;
+    line-height: 1.2;
+    text-align: right;
+
+    &--read {
+      color: $color-primary;
+    }
+  }
+
+  &__input-bar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 8px 12px;
+    padding-bottom: calc(8px + constant(safe-area-inset-bottom));
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    background: $color-background-overlay;
+    border-top: 1px solid $color-border;
+  }
+
+  &__textarea {
+    flex: 1;
+    background: $color-background-sunken;
+    border-radius: 20px;
+    padding: 8px 14px;
+    font-size: 15px;
+    color: $color-text;
+    max-height: 96px;
+    min-height: 36px;
+    line-height: 1.4;
+  }
+
+  &__load-more {
+    text-align: center;
+    font-size: 12px;
+    color: $color-text-help;
+    padding: 8px 0;
+  }
+
+  &__error {
+    flex-shrink: 0;
+    padding: 8px 12px;
+    background: rgba($color-brand-accent, 0.08);
+    color: $color-brand-accent-strong;
+    font-size: 13px;
+    text-align: center;
+  }
+
+  &__history-note {
+    flex-shrink: 0;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    color: $color-text-help;
+    font-size: 13px;
+    text-align: center;
+    background: $color-background-overlay;
+  }
+}

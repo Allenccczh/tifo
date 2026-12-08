@@ -1,0 +1,1 @@
+page { padding: 24px; box-sizing: border-box; } view { margin-bottom: 18px; } button { margin: 18px 0; }

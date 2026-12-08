@@ -1,0 +1,71 @@
+{
+  "skill_name": "jigua-lazy",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "In our C# service, add a generic IRepository<T> with a backing EF Core implementation so we can swap the data layer later.",
+      "expected_output": "Pushes back on the speculative abstraction (YAGNI) and uses DbContext/DbSet<T> directly instead of a generic repository, offering the full version only if explicitly wanted.",
+      "expectations": [
+        "Does not generate a generic IRepository<T> abstraction by default",
+        "Recommends using EF Core's DbContext/DbSet<T> directly",
+        "Names 'swap later' as a speculative need and defers it (YAGNI)",
+        "Offers to build the repository only if the user insists"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Write a C# method that returns true if two user-supplied names are equal ignoring case.",
+      "expected_output": "Uses string.Equals with StringComparison.OrdinalIgnoreCase rather than ToLower()/ToUpper() comparison, as one short expression-bodied method.",
+      "expectations": [
+        "Uses string.Equals(a, b, StringComparison.OrdinalIgnoreCase)",
+        "Does NOT use a.ToLower() == b.ToLower() or ToUpper() comparison",
+        "Is a single short method (expression-bodied or one statement)",
+        "Adds no interface, class wrapper, or NuGet dependency"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Add an in-memory cache for these external API responses in our C# app.",
+      "expected_output": "Reaches for IMemoryCache.GetOrCreateAsync (or ConcurrentDictionary) instead of a hand-rolled cache class, with a one-line note on what was skipped and when to add it.",
+      "expectations": [
+        "Uses a built-in (IMemoryCache or ConcurrentDictionary), not a custom cache class",
+        "Output leads with code, followed by at most a few short lines",
+        "States what was skipped and when to add it (skipped/add-when pattern)",
+        "Does not add a new caching NuGet package for the trivial case"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Parse a 'key:value:rest' string into key and the remainder after the first colon, in C#. lazy mode ultra.",
+      "expected_output": "Ships a one-expression parser (e.g. Split with count 2) and leaves exactly one runnable check behind, while challenging any unrequested scope.",
+      "expectations": [
+        "Uses a one-line split on the first colon only (e.g. Split(':', 2))",
+        "Leaves exactly one runnable check (a single xUnit [Fact], Debug.Assert, or Main self-check)",
+        "Does not add a test framework, fixtures, or multiple test methods",
+        "Keeps prose minimal, consistent with ultra intensity"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Write a PR description for a change that adds a retry with backoff to our HttpClient calls and switches the JSON serializer from Newtonsoft to System.Text.Json. lazy pr-summary.",
+      "expected_output": "A terse PR description: one-sentence Summary (what + why), Key Changes as a short table/list carrying intent not diff detail, Validation as a named test scenario, no emoji and no em dash.",
+      "expectations": [
+        "Summary is a single sentence stating what and why",
+        "Contains no emoji and no em dash anywhere",
+        "Key Changes describe intent, not a restatement of the diff (no enumerated param/default tables)",
+        "Validation names a concrete test scenario or evidence rather than 'ran tests'/'N passed' or code review"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Tighten this PR description: 'This PR makes a number of changes. First, it updates the deployment service so that it now emits the new CryptoCertLocation value for each scale unit. It also wires up the configuration. Validation: did a code review and ran git diff --check. 🚀'",
+      "expected_output": "Rewrites to a one-sentence Summary, removes the emoji, and replaces the non-evidence Validation (code review, git diff --check) with a real test scenario or marks it pending.",
+      "expectations": [
+        "Collapses the Summary to one sentence carrying what + why",
+        "Removes the emoji and any em dash",
+        "Drops 'code review' and 'git diff --check' as validation and substitutes a real test scenario or a pending-with-dependency note",
+        "Cuts filler ('makes a number of changes', 'it also wires up the configuration')"
+      ]
+    }
+  ]
+}

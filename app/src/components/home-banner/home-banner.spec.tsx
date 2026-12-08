@@ -1,0 +1,140 @@
+import React, { act, useEffect } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import Taro from '@tarojs/taro'
+import { getActiveAdBanners, recordAdBannerClick } from '@/services/ad-banner.service'
+import type { AdBanner } from '@/types'
+import HomeBanner from './home-banner'
+
+vi.mock('@tarojs/taro', () => ({
+  default: { navigateTo: vi.fn(), setClipboardData: vi.fn() },
+  useDidShow: (callback: () => void) => useEffect(() => { callback() }, []),
+}))
+vi.mock('@/services/ad-banner.service', () => ({
+  getActiveAdBanners: vi.fn(), recordAdBannerClick: vi.fn(),
+}))
+vi.mock('@/utils/request', () => ({ resolveFileUrl: (url: string) => url }))
+vi.mock('@tarojs/components', () => ({
+  View: 'div',
+  Text: 'span',
+  Image: ({ mode, ...props }: { mode: string; src: string; onClick: () => void; className: string }) =>
+    React.createElement('img', { ...props, 'data-mode': mode }),
+}))
+vi.mock('@nutui/nutui-react-taro', () => ({
+  Swiper: Object.assign(
+    ({ children }: { children: React.ReactNode }) => React.createElement('div', { 'data-testid': 'carousel' }, children),
+    { Item: 'div' },
+  ),
+}))
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+describe('HomeBanner', () => {
+  let container: HTMLDivElement
+  let root: Root
+  const banner: AdBanner = {
+    id: 7, imageUrl: '/uploads/banner.png', linkType: 'page',
+    linkValue: '/pages/common/introduction/introduction', sortOrder: 0,
+    enabled: true, clickCount: 0, createdAt: '2026-09-30',
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    container = document.createElement('div')
+    document.body.appendChild(container)
+    root = createRoot(container)
+    vi.mocked(recordAdBannerClick).mockResolvedValue({ ok: true })
+  })
+  afterEach(async () => {
+    await act(async () => root.unmount())
+    container.remove()
+  })
+
+  const render = async (items: AdBanner[]) => {
+    vi.mocked(getActiveAdBanners).mockResolvedValue({ items, total: items.length })
+    await act(async () => root.render(<HomeBanner />))
+  }
+  const getAdImages = () => container.querySelectorAll<HTMLImageElement>(`img[src="${banner.imageUrl}"]`)
+
+  it('adds the referral image alongside the existing banner', async () => {
+    await render([banner])
+    expect(container.querySelector('[data-testid="carousel"] .home-banner__referral img')).not.toBeNull()
+    expect(getAdImages()[0]?.getAttribute('data-mode')).toBe('aspectFit')
+  })
+
+  it.each([
+    ['page', '/pages/common/introduction/introduction', '/pages/common/introduction/introduction'],
+    ['job', '12', '/pages/home/job-detail/detail?id=12'],
+    ['team', '34', '/pages/home/team-detail/detail?id=34'],
+  ] as const)('navigates a %s banner and records its click', async (linkType, linkValue, url) => {
+    await render([{ ...banner, linkType, linkValue }])
+    await act(async () => getAdImages()[0].click())
+    expect(Taro.navigateTo).toHaveBeenCalledWith({ url })
+    expect(recordAdBannerClick).toHaveBeenCalledWith(7)
+  })
+
+  it.each([
+    ['/pages/common/introduction/about', '/pages/common/introduction/about'],
+    ['/pages/common/introduction/manual', '/pages/common/introduction/manual'],
+    ['/pages/common/introduction/visibility', '/pages/common/introduction/visibility'],
+  ])('opens standalone page link %s', async (linkValue, url) => {
+    await render([{ ...banner, linkValue }])
+    await act(async () => getAdImages()[0].click())
+    expect(Taro.navigateTo).toHaveBeenCalledWith({ url })
+  })
+
+  it('does nothing for a banner without a link', async () => {
+    await render([{ ...banner, linkType: 'none', linkValue: '' }])
+    await act(async () => getAdImages()[0].click())
+    expect(Taro.navigateTo).not.toHaveBeenCalled()
+  })
+
+  it('keeps external links as clipboard actions', async () => {
+    await render([{ ...banner, linkType: 'external', linkValue: 'https://example.com' }])
+    await act(async () => getAdImages()[0].click())
+    expect(Taro.setClipboardData).toHaveBeenCalledWith({ data: 'https://example.com' })
+    expect(Taro.navigateTo).not.toHaveBeenCalled()
+  })
+
+  it.each([1, 4])('keeps a display-only banner inert in a set of %i banners', async (count) => {
+    const displayOnly: AdBanner = { ...banner, id: 10, linkType: 'none', linkValue: '' }
+    await render([...Array.from({ length: count - 1 }, (_, index) => ({ ...banner, id: index + 1 })), displayOnly])
+    const images = getAdImages()
+    expect(images).toHaveLength(count)
+    await act(async () => images[count - 1].click())
+    expect(Taro.navigateTo).not.toHaveBeenCalled()
+    expect(Taro.setClipboardData).not.toHaveBeenCalled()
+    expect(recordAdBannerClick).toHaveBeenCalledWith(10)
+  })
+
+  it('still navigates when click tracking fails', async () => {
+    vi.mocked(recordAdBannerClick).mockRejectedValue(new Error('offline'))
+    await render([banner])
+    await act(async () => getAdImages()[0].click())
+    expect(Taro.navigateTo).toHaveBeenCalledWith({ url: banner.linkValue })
+  })
+
+  it('routes each carousel banner to its own introduction page and records its click', async () => {
+    const pages = ['about', 'manual', 'visibility']
+    await render(pages.map((page, index) => ({
+      ...banner, id: 7 + index, linkValue: `/pages/common/introduction/${page}`,
+    })))
+    const images = getAdImages()
+    expect(images).toHaveLength(3)
+    expect(images[0].getAttribute('data-mode')).toBe('aspectFit')
+    expect(container.querySelector('[data-testid="carousel"]')).not.toBeNull()
+    for (let index = 0; index < images.length; index++) {
+      await act(async () => images[index].click())
+      expect(Taro.navigateTo).toHaveBeenNthCalledWith(index + 1, { url: `/pages/common/introduction/${pages[index]}` })
+      expect(recordAdBannerClick).toHaveBeenNthCalledWith(index + 1, 7 + index)
+    }
+  })
+
+  it('opens the referral page directly when there are no remote banners', async () => {
+    await render([])
+    expect(container.querySelector('[data-testid="carousel"]')).toBeNull()
+    await act(async () => container.querySelector('img')!.click())
+    expect(Taro.navigateTo).toHaveBeenCalledWith({ url: '/pages/common/referral/referral' })
+    expect(recordAdBannerClick).not.toHaveBeenCalled()
+  })
+})

@@ -1,0 +1,28 @@
+{
+  "table": "position",
+  "comment": "场上位置字典表(种子数据)",
+  "columns": [
+    { "name": "id",           "type": "INT UNSIGNED",   "primaryKey": true, "autoIncrement": true },
+    { "name": "name",         "type": "VARCHAR(30)",    "nullable": false, "comment": "中文名称, 如 中锋" },
+    { "name": "abbreviation", "type": "VARCHAR(10)",    "nullable": false, "comment": "英文缩写, 如 ST" },
+    { "name": "full_name_en", "type": "VARCHAR(50)",    "nullable": true,  "comment": "英文全称, 如 Striker" },
+    { "name": "enabled",      "type": "BOOLEAN",        "nullable": false, "default": true },
+    { "name": "sort_order",   "type": "INT",            "nullable": false, "default": 0 }
+  ],
+  "indexes": [
+    { "name": "uk_position_abbr", "columns": ["abbreviation"], "unique": true }
+  ],
+  "seedData": [
+    { "name": "中锋",   "abbreviation": "ST",  "full_name_en": "Striker" },
+    { "name": "边锋",   "abbreviation": "WG",  "full_name_en": "Winger" },
+    { "name": "前腰",   "abbreviation": "AMF", "full_name_en": "Attacking Midfielder" },
+    { "name": "后腰",   "abbreviation": "DM",  "full_name_en": "Defensive Midfielder" },
+    { "name": "中后卫", "abbreviation": "CB",  "full_name_en": "Centre Back" },
+    { "name": "边后卫", "abbreviation": "FB",  "full_name_en": "Full Back" },
+    { "name": "边翼卫", "abbreviation": "WB",  "full_name_en": "Wing Back" },
+    { "name": "门将",   "abbreviation": "GK",  "full_name_en": "Goalkeeper" },
+    { "name": "影锋",   "abbreviation": "SS",  "full_name_en": "Second Striker" },
+    { "name": "中前卫", "abbreviation": "CMF", "full_name_en": "Central Midfielder" },
+    { "name": "边前卫", "abbreviation": "WM",  "full_name_en": "Wide Midfielder" }
+  ]
+}

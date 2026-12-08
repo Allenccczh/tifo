@@ -1,0 +1,30 @@
+{
+  "table": "competition",
+  "comment": "赛事字典表(种子数据), 球队参赛信息选项",
+  "columns": [
+    { "name": "id",           "type": "INT UNSIGNED",   "primaryKey": true, "autoIncrement": true },
+    { "name": "name",         "type": "VARCHAR(100)",   "nullable": false, "comment": "赛事名称" },
+    { "name": "type",         "type": "VARCHAR(10)",    "nullable": false, "comment": "类型:league / cup" },
+    { "name": "level",        "type": "VARCHAR(20)",    "nullable": false, "comment": "级别:national / provincial / city / district / township / brand" },
+    { "name": "enabled",      "type": "BOOLEAN",        "nullable": false, "default": true },
+    { "name": "sort_order",   "type": "INT",            "nullable": false, "default": 0 }
+  ],
+  "indexes": [
+    { "name": "idx_competition_type",  "columns": ["type"] },
+    { "name": "idx_competition_level", "columns": ["level"] }
+  ],
+  "seedData": [
+    { "name": "中国足球协会会员协会冠军联赛(中冠联赛)", "type": "league", "level": "national" },
+    { "name": "省级足球联赛",                             "type": "league", "level": "provincial" },
+    { "name": "市级足球联赛",                             "type": "league", "level": "city" },
+    { "name": "区县级足球联赛",                           "type": "league", "level": "district" },
+    { "name": "乡镇级足球联赛",                           "type": "league", "level": "township" },
+
+    { "name": "中国足球协会杯赛(足协杯)",               "type": "cup", "level": "national" },
+    { "name": "省级足球杯赛",                             "type": "cup", "level": "provincial" },
+    { "name": "市级足球杯赛",                             "type": "cup", "level": "city" },
+    { "name": "区县级足球杯赛",                           "type": "cup", "level": "district" },
+    { "name": "乡镇级足球杯赛",                           "type": "cup", "level": "township" },
+    { "name": "自主品牌杯赛",                             "type": "cup", "level": "brand" }
+  ]
+}

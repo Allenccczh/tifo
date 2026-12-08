@@ -1,0 +1,73 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+.turbo
+
+# Environment variables
+.env
+.env.*
+!.env.example
+!.env.production.template
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+*.swp
+*.swo
+*~
+
+# Taro
+.temp/
+.rn_temp/
+deploy_versions/
+
+# Prisma
+server/generated/prisma
+
+# Runtime data
+server/runtime/
+
+# Testing / tooling
+.playwright-mcp/
+.playwright-cli/
+.playwright/
+audit-screenshots/
+coverage/
+*.lcov
+test-results/
+app/test-results/
+app/playwright-report/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Misc
+.swc
+*.tsbuildinfo
+
+# Generated build metadata (created by scripts/generate-version.js)
+app/src/generated/
+server/src/generated/
+admin/src/generated/
+
+# Staged at deploy time by server/deploy.sh
+server/.deploy-scripts/
+
+# Credentials
+/conf/
+/.secrets
+/DEVELOPER.md
+/deployment/private.*.key
+/deployment/sshkey_*.pem
+/docs/downloads/cuji-dev.cloud*
+/server/ssl/*.key
+/server/ssl/key.pem
+deployment/login-to-server.md
+server/.secrets/

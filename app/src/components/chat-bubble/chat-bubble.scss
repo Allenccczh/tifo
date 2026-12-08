@@ -1,0 +1,52 @@
+.chat-bubble {
+  display: flex;
+  flex-direction: column;
+
+  &--self {
+    align-self: flex-end;
+    align-items: flex-end;
+  }
+
+  &--other {
+    align-self: flex-start;
+    align-items: flex-start;
+    // 左边留出头像占位宽度，防止气泡顶边
+    padding-left: 0;
+  }
+
+  &__content {
+    padding: 10px 14px;
+    word-break: break-word;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+
+  &__content--self {
+    background: $color-primary;
+    color: $color-surface-cream;
+    border-radius: 18px 4px 18px 18px;
+  }
+
+  &__content--other {
+    background: $color-background-overlay;
+    color: $color-title;
+    border-radius: 4px 18px 18px 18px;
+    box-shadow: 0 1px 2px rgba($color-brand-deep, 0.08);
+  }
+
+  &__time {
+    font-size: 11px;
+    color: $color-text-help;
+    margin-top: 4px;
+    padding: 0 4px;  // 防止时间戳贴边
+  }
+
+  &__time--self {
+    text-align: right;
+    padding-right: 44px;
+  }
+
+  &__time--other {
+    padding-left: 40px;
+  }
+}

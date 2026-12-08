@@ -1,0 +1,23 @@
+{
+  "table": "player_career",
+  "comment": "球员生涯履历 - 按职业/业余/校园分类, 每条记录为一段经历",
+  "columns": [
+    { "name": "id",             "type": "INT UNSIGNED",   "primaryKey": true, "autoIncrement": true },
+    { "name": "player_id",      "type": "INT UNSIGNED",   "nullable": false, "comment": "FK -> player_profile.id" },
+    { "name": "category",       "type": "VARCHAR(20)",    "nullable": false, "comment": "经历类别:professional / amateur / campus" },
+    { "name": "team_name",      "type": "VARCHAR(100)",   "nullable": false, "comment": "球队名称" },
+    { "name": "start_date",     "type": "DATE",           "nullable": true,  "comment": "开始时间" },
+    { "name": "end_date",       "type": "DATE",           "nullable": true,  "comment": "结束时间" },
+    { "name": "appearances",    "type": "SMALLINT UNSIGNED", "nullable": true, "comment": "出场次数" },
+    { "name": "honors",         "type": "TEXT",           "nullable": true,  "comment": "荣誉(自定义填写)" },
+    { "name": "sort_order",     "type": "INT",            "nullable": false, "default": 0 },
+    { "name": "created_at",     "type": "DATETIME",       "nullable": false, "default": "CURRENT_TIMESTAMP" }
+  ],
+  "indexes": [
+    { "name": "idx_career_player",   "columns": ["player_id"] },
+    { "name": "idx_career_category", "columns": ["category"] }
+  ],
+  "foreignKeys": [
+    { "columns": ["player_id"], "references": "player_profile(id)", "onDelete": "CASCADE" }
+  ]
+}

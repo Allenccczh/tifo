@@ -1,0 +1,52 @@
+{
+  "name": "tifo",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@10.34.5",
+  "scripts": {
+    "setup": "pnpm install",
+    "install:all": "pnpm install",
+    "postinstall": "node scripts/generate-version.js app/src/generated/version.ts --product-version && node scripts/generate-version.js server/src/generated/version.ts && node scripts/generate-version.js admin/src/generated/version.ts",
+    "version:stamp": "node scripts/generate-version.js app/src/generated/version.ts --product-version && node scripts/generate-version.js server/src/generated/version.ts && node scripts/generate-version.js admin/src/generated/version.ts",
+    "dev": "turbo dev",
+    "dev:app": "turbo dev --filter=app",
+    "dev:weapp": "turbo dev:weapp --filter=app",
+    "dev:h5": "turbo dev:h5 --filter=app",
+    "dev:server": "turbo dev --filter=server",
+    "build": "turbo build",
+    "build:app": "turbo build --filter=app",
+    "build:weapp": "turbo build:weapp --filter=app",
+    "build:h5": "turbo build:h5 --filter=app",
+    "build:server": "turbo build --filter=server",
+    "test": "turbo test",
+    "test:app": "turbo test --filter=app",
+    "test:server": "turbo test --filter=server",
+    "lint": "turbo lint",
+    "db:migrate": "pnpm --filter server db:migrate",
+    "db:generate": "pnpm --filter server db:generate",
+    "db:seed": "pnpm --filter server db:seed",
+    "db:studio": "pnpm --filter server db:studio",
+    "db:setup": "pnpm --filter server db:setup",
+    "dev:admin": "turbo dev --filter=admin",
+    "build:admin": "turbo build --filter=admin",
+    "test:admin": "turbo test --filter=admin"
+  },
+  "devDependencies": {
+    "turbo": "^2.10.8"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@nestjs/core",
+      "@parcel/watcher",
+      "@prisma/client",
+      "@prisma/engines",
+      "@swc/core",
+      "@tarojs/binding",
+      "@tarojs/cli",
+      "core-js",
+      "core-js-pure",
+      "esbuild",
+      "prisma"
+    ]
+  }
+}

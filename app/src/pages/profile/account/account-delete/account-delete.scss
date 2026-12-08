@@ -1,0 +1,54 @@
+.account-delete-page {
+  padding: 24px 20px;
+}
+
+.account-delete-card {
+  background: var(--tifo-color-surface, #fff);
+  border-radius: 12px;
+  padding: 24px 20px;
+}
+
+.account-delete-title {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--tifo-color-text-primary, #1d2129);
+  margin-bottom: 16px;
+}
+
+.account-delete-list {
+  margin-bottom: 24px;
+
+  &__item {
+    display: flex;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+
+  &__dot {
+    color: var(--tifo-color-danger, #f53f3f);
+    margin-right: 8px;
+    line-height: 1.6;
+  }
+
+  &__text {
+    flex: 1;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--tifo-color-text-secondary, #4e5969);
+  }
+}
+
+.account-delete-ack {
+  display: flex;
+  align-items: flex-start;
+  margin-bottom: 24px;
+
+  &__text {
+    flex: 1;
+    margin-left: 8px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--tifo-color-text-primary, #1d2129);
+  }
+}

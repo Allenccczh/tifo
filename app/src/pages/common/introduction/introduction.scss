@@ -1,0 +1,95 @@
+.introduction {
+  position: relative;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fafcfc;
+
+  &__background {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  &__pages,
+  &__detail-scroll {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    height: 0;
+  }
+
+  &__scroll {
+    height: 100%;
+  }
+
+  &__content {
+    padding: 24px 26px 160px;
+    background: linear-gradient(to bottom, rgba(250, 252, 252, 0.94) 80%, rgba(250, 252, 252, 0));
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  &__logo {
+    flex-shrink: 0;
+    height: 64px;
+  }
+
+  &__title {
+    display: block;
+    font-size: 24px;
+    line-height: 1.4;
+    font-weight: 700;
+    color: var(--tifo-color-brand-deep);
+  }
+
+  &__brand {
+    display: block;
+    margin-top: 4px;
+    font-size: 14px;
+    color: #586670;
+  }
+
+  &__paragraph {
+    display: block;
+    margin-bottom: 14px;
+    font-size: 15px;
+    line-height: 1.85;
+    color: #46555e;
+
+    &--heading {
+      margin-top: 24px;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--tifo-color-brand-deep);
+    }
+
+    &--emphasis {
+      font-weight: 600;
+      color: var(--tifo-color-brand-field);
+    }
+  }
+
+  &__footer {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 24px calc(12px + env(safe-area-inset-bottom));
+    background: rgba(250, 252, 252, 0.92);
+  }
+
+  &__count {
+    font-size: 14px;
+    color: var(--tifo-color-brand-deep);
+    letter-spacing: 2px;
+  }
+}

@@ -1,0 +1,29 @@
+.team-form {
+  padding-bottom: 96px;
+
+  &__image-scroll {
+    width: 0;
+    min-width: 100%;
+  }
+
+  &__certification-hint {
+    color: #f00;
+  }
+
+  .nut-textarea-textarea {
+    height: 80px;
+    max-height: 80px;
+    line-height: 20px;
+  }
+
+  &__footer {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: #fff;
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.06);
+    z-index: 100;
+  }
+}

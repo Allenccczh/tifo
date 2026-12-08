@@ -1,0 +1,136 @@
+// TiFo 主题变量
+// 注意：不加 !default 才能覆盖 NutUI 默认值
+
+// 基础色板 — 海报奶油底 + 深绿 + 暖橙
+// 每组提供 soft / base / strong 三档，便于做背景层次、悬浮态和强调态
+
+// Cream 奶油白 — 最浅页面背景、卡片底、留白区
+$color-surface-cream-soft: #fffefb;
+$color-surface-cream: #fffdf6;
+$color-surface-cream-strong: #f5efdf;
+
+// Warm 暖米色 — 柔和大面积背景、空态底色、浅层分区
+$color-surface-warm-soft: #fbf7ec;
+$color-surface-warm: #f7f1df;
+$color-surface-warm-strong: #ebe1c0;
+
+// Gold 浅金色 — 品牌海报底、徽章底、高光层
+$color-surface-gold-soft: #f8efdb;
+$color-surface-gold: #f3e7c9;
+$color-surface-gold-strong: #e3d29c;
+
+// Deep 深绿黑 — 标题、重点文字、深色结构层
+$color-brand-deep-soft: #2a5447;
+$color-brand-deep: #14352a;
+$color-brand-deep-strong: #0b2119;
+
+// Accent 暖橙 — 焦点点缀、提示、高光强调
+$color-brand-accent-soft: #e69155;
+$color-brand-accent: #d96a1d;
+$color-brand-accent-strong: #b8530f;
+
+// Field 草地绿 — 主品牌绿、按钮、图标、正向强调
+$color-brand-field-soft: #2b9665;
+$color-brand-field: #0b7a48;
+$color-brand-field-strong: #075b35;
+
+// 基础色板 — 天空蓝系
+$color-sky-soft: #eaf4ff;
+$color-sky: #7db7f0;
+$color-sky-strong: #4a8fd8;
+
+// 基础色板 — 蓝色扩展方向（灰蓝 / 晴空蓝 / 夜空蓝）
+$color-sky-mist-soft: #f1f6fb;
+$color-sky-mist: #b4c7d9;
+$color-sky-mist-strong: #7f97ad;
+
+$color-sky-clear-soft: #eef7ff;
+$color-sky-clear: #8fc7ff;
+$color-sky-clear-strong: #5aa8f2;
+
+$color-sky-night-soft: #35597a;
+$color-sky-night: #223a52;
+$color-sky-night-strong: #142638;
+
+// 语义主色映射 — 统一映射到上面的主题色板
+$color-primary: $color-brand-field;
+$color-primary-stop-1: $color-brand-field-soft;
+$color-primary-stop-2: $color-brand-field-strong;
+$color-primary-pressed: $color-brand-field-strong;
+$color-primary-disabled: $color-sky-mist;
+$color-primary-disabled-special: $color-brand-field-soft;
+$color-primary-light-pressed: $color-surface-cream-strong;
+$color-primary-gradient-1: linear-gradient(135deg, $color-primary-stop-1 0%, $color-primary-stop-2 100%);
+$color-primary-icon: $color-brand-field;
+$color-primary-icon-disabled: $color-sky-mist;
+$color-primary-specialdisabled: $color-brand-field-soft;
+
+// 语义辅助色映射 — 覆盖 NutUI 默认红蓝灰，收敛到 TiFo 色系
+$color-default: $color-surface-cream;
+$color-default-pressed: $color-surface-cream-strong;
+$color-default-light: $color-surface-warm-soft;
+$color-default-disabled: $color-sky-mist-soft;
+
+$color-info: $color-sky-clear;
+$color-info-pressed: $color-sky-clear-strong;
+$color-info-disabled: $color-sky-mist;
+$color-info-light: $color-sky-soft;
+$color-info-background: $color-sky-clear;
+$color-info-text: $color-sky-night;
+
+$color-success: $color-brand-field;
+$color-success-pressed: $color-brand-field-strong;
+$color-success-disabled: $color-brand-field-soft;
+$color-success-light: $color-surface-cream-soft;
+$color-success-background: $color-brand-field;
+$color-success-text: $color-brand-field-strong;
+
+$color-warning: $color-surface-gold-strong;
+$color-warning-pressed: $color-brand-accent;
+$color-warning-disabled: $color-surface-gold;
+$color-warning-light: $color-surface-gold-soft;
+$color-warning-background: $color-surface-gold-strong;
+$color-warning-text: $color-brand-accent-strong;
+
+$color-danger: $color-brand-accent;
+$color-danger-pressed: $color-brand-accent-strong;
+$color-danger-disabled: $color-brand-accent-soft;
+$color-danger-light: $color-surface-gold-soft;
+$color-danger-background: $color-brand-accent;
+$color-danger-text: $color-brand-accent-strong;
+
+$color-background: $color-surface-warm-soft;
+$color-background-overlay: $color-surface-cream;
+$color-background-sunken: $color-surface-warm;
+
+$color-border: rgba($color-brand-deep, 0.08);
+$color-border-disabled: $color-sky-mist;
+
+$color-title: $color-brand-deep;
+$color-text: rgba($color-brand-deep, 0.76);
+$color-text-help: rgba($color-brand-deep, 0.56);
+$color-text-disabled: $color-sky-mist-strong;
+$color-text-dark: rgba($color-surface-cream, 0.92);
+$color-text-link: $color-sky-night;
+
+// 领域语义色 — 球员（绿茵）/ 球队（天空蓝）/ 赛事（暖橙）
+$color-domain-player: $color-brand-field;
+$color-domain-player-soft: $color-brand-field-soft;
+$color-domain-player-strong: $color-brand-field-strong;
+$color-domain-player-bg: rgba($color-brand-field, 0.08);
+$color-domain-player-bg-strong: rgba($color-brand-field, 0.16);
+
+$color-domain-team: $color-sky-strong;
+$color-domain-team-soft: $color-sky-clear;
+$color-domain-team-strong: $color-sky-night-soft;
+$color-domain-team-bg: rgba($color-sky-strong, 0.08);
+$color-domain-team-bg-strong: rgba($color-sky-strong, 0.16);
+
+$color-domain-match: $color-brand-accent;
+$color-domain-match-soft: $color-brand-accent-soft;
+$color-domain-match-strong: $color-brand-accent-strong;
+$color-domain-match-bg: rgba($color-brand-accent, 0.08);
+$color-domain-match-bg-strong: rgba($color-brand-accent, 0.16);
+
+// 组件变量
+$tabbar-box-shadow: none;

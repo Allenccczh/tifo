@@ -1,0 +1,18 @@
+.team-detail {
+  &__trophy-scroll {
+    width: 0;
+    min-width: 100%;
+  }
+
+  &__trophy-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  &__trophy-image {
+    flex-shrink: 0;
+    width: 180px;
+    height: 180px;
+    border-radius: 8px;
+  }
+}

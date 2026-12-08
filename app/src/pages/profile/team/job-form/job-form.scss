@@ -1,0 +1,64 @@
+@import '@/styles/_list-mixins.scss';
+
+.job-form {
+  padding: 24px;
+  background: var(--tifo-background, #f7f5ee);
+  min-height: 100vh;
+
+  .nut-textarea-textarea {
+    height: 80px;
+    max-height: 80px;
+    line-height: 20px;
+  }
+
+  &__teams {
+    margin-bottom: 14px;
+    padding: 14px;
+    background: var(--tifo-surface, #fff);
+    border-radius: 12px;
+  }
+
+  &__section-title {
+    @include list-section-title;
+  }
+
+  &__team-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  &__team-chip {
+    max-width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--tifo-background, #f7f5ee);
+    color: var(--tifo-text-secondary, #666);
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__team-chip--active {
+    background: var(--tifo-color-domain-player-bg, #e8f6ee);
+    color: var(--tifo-color-brand-green, #2fba7c);
+    font-weight: 600;
+  }
+
+  &__empty {
+    color: var(--tifo-text-secondary, #666);
+    font-size: 13px;
+  }
+
+  &__deadline {
+    position: relative;
+  }
+
+  &__clear-deadline {
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    transform: translateY(-50%);
+  }
+}

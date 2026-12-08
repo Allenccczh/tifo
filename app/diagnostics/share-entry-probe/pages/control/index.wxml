@@ -1,0 +1,1 @@
+<import src="../../content.wxml"/><template is="content" data="{{label, platform, version, SDKVersion, imagePath, errorText}}"/>

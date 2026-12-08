@@ -1,0 +1,47 @@
+{
+  "table": "team_profile",
+  "comment": "球队档案 - 与 user 1:1",
+  "columns": [
+    { "name": "id",                  "type": "INT UNSIGNED",   "primaryKey": true, "autoIncrement": true },
+    { "name": "user_id",             "type": "INT UNSIGNED",   "nullable": false, "unique": true, "comment": "FK -> user.id" },
+
+    { "name": "team_name",           "type": "VARCHAR(100)",   "nullable": false, "comment": "球队名称" },
+    { "name": "team_short_name",     "type": "VARCHAR(50)",    "nullable": true,  "comment": "球队简称" },
+    { "name": "former_names",        "type": "JSON",           "nullable": true,  "comment": "曾用名列表" },
+    { "name": "logo_url",            "type": "VARCHAR(500)",   "nullable": true,  "comment": "球队 logo URL" },
+    { "name": "founded_year",        "type": "SMALLINT UNSIGNED", "nullable": true, "comment": "成立年份" },
+    { "name": "home_stadium",        "type": "VARCHAR(200)",   "nullable": true,  "comment": "主场/常驻球场" },
+
+    { "name": "location_province",   "type": "VARCHAR(30)",    "nullable": false, "comment": "所在地-省(必填)" },
+    { "name": "location_city",       "type": "VARCHAR(30)",    "nullable": true,  "comment": "所在地-市" },
+    { "name": "location_district",   "type": "VARCHAR(30)",    "nullable": true,  "comment": "所在地-区县" },
+    { "name": "location_street",     "type": "VARCHAR(50)",    "nullable": true,  "comment": "所在地-街道" },
+
+    { "name": "registration_types",  "type": "JSON",           "nullable": false, "comment": "注册主体(多选)['government','club','civil','school']" },
+    { "name": "has_business_entity", "type": "BOOLEAN",        "nullable": true,  "comment": "是否有工商主体" },
+    { "name": "business_license_url","type": "VARCHAR(500)",   "nullable": true,  "comment": "营业执照图片 URL" },
+
+    { "name": "competitions",        "type": "JSON",           "nullable": false, "comment": "历史赛事字典 ID，保留兼容" },
+    { "name": "custom_competition",  "type": "VARCHAR(100)",   "nullable": true,  "comment": "历史自定义比赛名称，保留兼容" },
+    { "name": "competition_location_province", "type": "VARCHAR(30)", "nullable": true, "comment": "参赛地点-省" },
+    { "name": "competition_location_city",     "type": "VARCHAR(30)", "nullable": true, "comment": "参赛地点-市" },
+    { "name": "competition_name",    "type": "VARCHAR(100)",   "nullable": true,  "comment": "赛事名称" },
+
+    { "name": "description",         "type": "TEXT",           "nullable": true,  "comment": "球队简介" },
+    { "name": "social_qr_url",       "type": "VARCHAR(500)",   "nullable": true,  "comment": "抖音/小红书二维码图片 URL" },
+    { "name": "gallery_urls",        "type": "JSON",           "nullable": true,  "comment": "图片展示 URL 列表" },
+
+    { "name": "audit_status",        "type": "TINYINT",        "nullable": false, "default": 0, "comment": "审核状态:0=待审核, 1=通过, 2=驳回" },
+    { "name": "reject_reason",       "type": "TEXT",           "nullable": true,  "comment": "驳回原因" },
+    { "name": "created_at",          "type": "DATETIME",       "nullable": false, "default": "CURRENT_TIMESTAMP" },
+    { "name": "updated_at",          "type": "DATETIME",       "nullable": false, "default": "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" }
+  ],
+  "indexes": [
+    { "name": "idx_team_audit_status",      "columns": ["audit_status"] },
+    { "name": "idx_team_location_province", "columns": ["location_province"] },
+    { "name": "idx_team_has_business",      "columns": ["has_business_entity"] }
+  ],
+  "foreignKeys": [
+    { "columns": ["user_id"], "references": "user(id)", "onDelete": "CASCADE" }
+  ]
+}

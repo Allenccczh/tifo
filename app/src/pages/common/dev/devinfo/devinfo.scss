@@ -1,0 +1,295 @@
+// Dev Info — dark terminal/console diagnostic panel
+// Uses brand deep-greens as base, with neon accents for status indicators
+
+$bg-base: #0a1f18;
+$bg-card: #0f2b22;
+$bg-card-hover: #132f26;
+$border-card: rgba(#2b9665, 0.18);
+$text-primary: #e8f5e9;
+$text-secondary: rgba(#e8f5e9, 0.55);
+$text-mono: #66d9a0;
+$accent-cyan: #56c8d8;
+$accent-green: #4caf50;
+$accent-yellow: #ffc107;
+$accent-red: #ef5350;
+
+.devinfo {
+  position: relative;
+  min-height: 100vh;
+  padding: 0 16px 40px;
+  background: $bg-base;
+  overflow: hidden;
+
+  // Subtle grid pattern background
+  &::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(#2b9665, 0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(#2b9665, 0.04) 1px, transparent 1px);
+    background-size: 24px 24px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+// CRT scanlines effect
+.devinfo__scanlines {
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.03) 2px,
+    rgba(0, 0, 0, 0.03) 4px
+  );
+  pointer-events: none;
+  z-index: 10;
+}
+
+// ── Header ──
+.devinfo__header {
+  padding: 24px 0 16px;
+}
+
+.devinfo__header-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.devinfo__logo {
+  color: $accent-cyan;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 22px;
+  font-weight: 700;
+  animation: blink-cursor 1.2s step-end infinite;
+}
+
+@keyframes blink-cursor {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+.devinfo__title {
+  color: $text-primary;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.devinfo__subtitle {
+  display: block;
+  margin-top: 4px;
+  padding-left: 32px;
+  color: $text-secondary;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+// ── Section ──
+.devinfo__section {
+  margin-bottom: 16px;
+}
+
+.devinfo__section-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 0 2px;
+}
+
+.devinfo__section-title {
+  flex: 1;
+  color: $text-secondary;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+.devinfo__section-action {
+  .nut-button {
+    height: 24px !important;
+    padding: 0 10px !important;
+    background: transparent !important;
+    border: 1px solid rgba($accent-cyan, 0.35) !important;
+    border-radius: 4px !important;
+    color: $accent-cyan !important;
+    font-family: 'Courier New', Courier, monospace !important;
+    font-size: 10px !important;
+    letter-spacing: 1px !important;
+  }
+}
+
+// Status dots
+.devinfo__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+
+  &--green {
+    background: $accent-green;
+    box-shadow: 0 0 6px rgba($accent-green, 0.5);
+  }
+
+  &--red {
+    background: $accent-red;
+    box-shadow: 0 0 6px rgba($accent-red, 0.5);
+    animation: pulse-dot 1.5s ease-in-out infinite;
+  }
+
+  &--yellow {
+    background: $accent-yellow;
+    box-shadow: 0 0 6px rgba($accent-yellow, 0.4);
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+
+  &--cyan {
+    background: $accent-cyan;
+    box-shadow: 0 0 6px rgba($accent-cyan, 0.4);
+  }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+// ── Card ──
+.devinfo__card {
+  padding: 12px 14px;
+  border: 1px solid $border-card;
+  border-radius: 10px;
+  background: $bg-card;
+  box-shadow:
+    0 2px 8px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(#2b9665, 0.06);
+}
+
+// ── Sub header (inside card) ──
+.devinfo__sub-header {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(#2b9665, 0.12);
+}
+
+.devinfo__sub-title {
+  color: $accent-cyan;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+// ── Row ──
+.devinfo__row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+
+  & + & {
+    border-top: 1px solid rgba(#2b9665, 0.06);
+  }
+}
+
+.devinfo__label {
+  flex-shrink: 0;
+  color: $text-secondary;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.devinfo__val {
+  color: $text-primary;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: right;
+  word-break: break-all;
+
+  &--mono {
+    color: $text-mono;
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 11px;
+  }
+}
+
+// ── Loading ──
+.devinfo__loading {
+  padding: 16px 0;
+  text-align: center;
+}
+
+.devinfo__loading-text {
+  color: $accent-cyan;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 12px;
+  animation: blink-cursor 1s step-end infinite;
+}
+
+// ── Error ──
+.devinfo__error {
+  padding: 10px 0;
+}
+
+.devinfo__error-label {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: rgba($accent-red, 0.18);
+  color: $accent-red;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.devinfo__error-text {
+  color: rgba($accent-red, 0.85);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 11px;
+  word-break: break-all;
+}
+
+// ── Avatar Preview ──
+.devinfo__avatar-preview {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 4px;
+}
+
+.devinfo__avatar-img {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 2px solid $accent-cyan;
+  background: $bg-card;
+}
+
+// ── Footer ──
+.devinfo__footer {
+  padding: 24px 0 16px;
+  text-align: center;
+}
+
+.devinfo__footer-text {
+  color: rgba($text-secondary, 0.4);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 10px;
+  letter-spacing: 1.5px;
+}

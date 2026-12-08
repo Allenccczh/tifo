@@ -1,0 +1,22 @@
+.status-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 10px;
+
+  &--pending {
+    background: var(--tifo-color-brand-deep-soft, #eef1f6);
+    color: var(--tifo-color-brand-deep, #4a5568);
+  }
+
+  &--accepted {
+    background: var(--tifo-color-brand-field-soft, #e8f5e9);
+    color: var(--tifo-color-brand-field-strong, #2e7d32);
+  }
+
+  &--rejected {
+    background: var(--tifo-color-brand-accent-soft, #fdecea);
+    color: var(--tifo-color-brand-accent-strong, #d93025);
+  }
+}

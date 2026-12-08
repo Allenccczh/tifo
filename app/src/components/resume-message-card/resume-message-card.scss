@@ -1,0 +1,39 @@
+.resume-card {
+  width: fit-content;
+  min-width: 150px;
+  max-width: 240px;
+  box-sizing: border-box;
+  padding: 14px;
+  background: var(--tifo-surface, #fff);
+  border-radius: 12px;
+  border: 1px solid var(--tifo-accent, #f4711a);
+
+  &__badge {
+    display: inline-block;
+    padding: 2px 6px;
+    background: var(--tifo-accent, #f4711a);
+    color: #fff;
+    border-radius: 4px;
+    font-size: 11px;
+    margin-bottom: 6px;
+  }
+
+  &__title {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--tifo-text-primary, #111);
+    margin-bottom: 4px;
+  }
+
+  &__hint {
+    font-size: 12px;
+    color: var(--tifo-text-secondary, #666);
+  }
+
+  &__image {
+    width: 100%;
+    border-radius: 6px;
+    margin-top: 4px;
+  }
+}

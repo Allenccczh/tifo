@@ -1,0 +1,41 @@
+@import '@/styles/_page-mixins.scss';
+
+.player-region-filter {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 8px;
+}
+
+.player-region-filter__provinces {
+  width: 42%;
+  height: 100%;
+  flex-shrink: 0;
+}
+
+.player-region-filter__cities {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+}
+
+.player-region-filter__province {
+  padding: 12px 6px;
+  font-size: 13px;
+  word-break: break-all;
+  color: $color-brand-deep-soft;
+}
+
+.player-region-filter__province--active {
+  background: $color-info-light;
+  color: $color-primary;
+}
+
+.player-region-filter__option {
+  padding: 12px 0;
+}
+
+.player-region-filter__hint {
+  font-size: 12px;
+  color: $color-brand-deep-soft;
+}

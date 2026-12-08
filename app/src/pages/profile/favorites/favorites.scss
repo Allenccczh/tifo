@@ -1,0 +1,49 @@
+@import '@/styles/_list-mixins.scss';
+
+.favorites {
+  min-height: 100vh;
+  padding: 12px;
+  background: var(--tifo-background, #f7f5ee);
+
+  &__row {
+    @include list-row;
+  }
+
+  &__main {
+    @include list-main;
+  }
+
+  &__title {
+    @include list-title;
+    margin-bottom: 4px;
+  }
+
+  &__subtitle {
+    @include list-subtitle;
+  }
+
+  &__meta {
+    @include list-meta;
+  }
+
+  &__type {
+    padding: 1px 6px;
+    color: var(--tifo-color-brand-green, #2fba7c);
+    background: var(--tifo-color-domain-player-bg, #e8f6ee);
+    border-radius: 4px;
+    font-size: 11px;
+  }
+
+  &__time {
+    color: var(--tifo-text-tertiary, #999);
+    font-size: 12px;
+  }
+
+  &__invite {
+    margin-top: 6px;
+  }
+
+  &__loading {
+    @include list-loading;
+  }
+}

@@ -1,0 +1,59 @@
+// Shared mixins for the profile list/detail pages.
+// Each mixin emits only the declarations common to every call site; sites add
+// their own extras (e.g. align-items, margin-bottom) around the @include.
+
+@mixin list-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px;
+  background: var(--tifo-surface, #fff);
+  border-radius: 12px;
+  margin-bottom: 10px;
+}
+
+@mixin list-main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+@mixin list-title {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--tifo-text-primary, #111);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@mixin list-subtitle {
+  display: block;
+  font-size: 12px;
+  color: var(--tifo-text-secondary, #666);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@mixin list-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  gap: 4px;
+}
+
+@mixin list-loading {
+  padding: 48px 0;
+  text-align: center;
+  color: var(--tifo-text-tertiary, #999);
+}
+
+@mixin list-section-title {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--tifo-text-primary, #111);
+  font-size: 14px;
+  font-weight: 600;
+}

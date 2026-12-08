@@ -1,0 +1,11 @@
+<template name="content">
+  <view>{{label}}</view>
+  <view>只测试图片下方入口，不连接业务服务器。</view>
+  <view>{{platform}} / 微信 {{version}} / 基础库 {{SDKVersion}}</view>
+  <view>测试包 v2 · 画布临时文件</view>
+  <canvas type="2d" id="shareProbe" style="width:300px;height:200px;" />
+  <button bindtap="share" disabled="{{!imagePath}}">{{imagePath ? '分享测试图片' : '正在生成图片'}}</button>
+  <view wx:if="{{errorText}}" style="white-space:pre-wrap;word-break:break-all;">{{errorText}}</view>
+  <button bindtap="switchPage">切换到另一组</button>
+  <view>两组使用同一图片，都不指定入口路径。请分别分享后比较下方名称能否点击。</view>
+</template>

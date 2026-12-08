@@ -1,0 +1,44 @@
+@import '@/styles/_list-mixins.scss';
+
+.invitations {
+  padding: 12px;
+  background: var(--tifo-background, #f7f5ee);
+  min-height: 100vh;
+
+  &__section {
+    margin-bottom: 16px;
+  }
+
+  &__section-title {
+    @include list-section-title;
+  }
+
+  &__row {
+    @include list-row;
+    align-items: center;
+  }
+
+  &__main {
+    @include list-main;
+  }
+
+  &__title {
+    @include list-title;
+    margin-bottom: 2px;
+  }
+
+  &__hint {
+    font-size: 12px;
+    color: var(--tifo-text-secondary, #666);
+  }
+
+  &__actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 6px;
+  }
+
+  &__loading {
+    @include list-loading;
+  }
+}

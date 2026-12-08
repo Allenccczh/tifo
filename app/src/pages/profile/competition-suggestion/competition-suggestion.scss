@@ -1,0 +1,116 @@
+.comp-suggest {
+  padding: 24px 16px 40px;
+
+  &__intro {
+    background: var(--tifo-color-brand-field-soft);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  &__intro-title {
+    display: block;
+    font-size: 32px;
+    font-weight: 600;
+    color: var(--tifo-color-brand-deep);
+    margin-bottom: 10px;
+  }
+
+  &__intro-text {
+    display: block;
+    font-size: 26px;
+    line-height: 1.7;
+    color: var(--tifo-color-sky-night);
+  }
+
+  &__card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 12px 16px 4px;
+    margin-bottom: 28px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+  }
+
+  &__history-title {
+    display: block;
+    font-size: 30px;
+    font-weight: 600;
+    color: var(--tifo-color-brand-deep);
+    margin-bottom: 12px;
+  }
+
+  &__loading {
+    display: block;
+    text-align: center;
+    color: var(--tifo-color-sky-mist-strong);
+    padding: 30px 0;
+    font-size: 26px;
+  }
+
+  &__row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    background: #fff;
+    border-radius: 14px;
+    padding: 20px 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+  }
+
+  &__row-main {
+    flex: 1;
+    min-width: 0;
+    margin-right: 16px;
+  }
+
+  &__row-name {
+    display: block;
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--tifo-color-sky-night-strong);
+  }
+
+  &__row-region,
+  &__row-result {
+    display: block;
+    font-size: 24px;
+    color: var(--tifo-color-sky-mist-strong);
+    margin-top: 6px;
+  }
+
+  &__row-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    flex-shrink: 0;
+  }
+
+  &__status {
+    font-size: 24px;
+    font-weight: 600;
+    padding: 4px 14px;
+    border-radius: 20px;
+
+    &--pending {
+      color: var(--tifo-color-brand-accent-strong);
+      background: var(--tifo-color-brand-accent-soft);
+    }
+
+    &--approved {
+      color: var(--tifo-color-brand-field-strong);
+      background: var(--tifo-color-brand-field-soft);
+    }
+
+    &--rejected {
+      color: var(--tifo-color-sky-mist-strong);
+      background: var(--tifo-color-surface-warm);
+    }
+  }
+
+  &__row-time {
+    font-size: 22px;
+    color: var(--tifo-color-sky-mist-strong);
+    margin-top: 10px;
+  }
+}

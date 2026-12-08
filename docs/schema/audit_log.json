@@ -1,0 +1,23 @@
+{
+  "table": "audit_log",
+  "comment": "管理员审核/编辑操作日志",
+  "columns": [
+    { "name": "id",          "type": "INT UNSIGNED", "primaryKey": true, "autoIncrement": true },
+    { "name": "operator_id", "type": "INT UNSIGNED", "nullable": false, "comment": "FK -> user.id, 操作管理员" },
+    { "name": "target_type", "type": "VARCHAR(20)",  "nullable": false, "comment": "目标类型:player / team" },
+    { "name": "target_id",   "type": "INT UNSIGNED", "nullable": false, "comment": "目标记录 ID" },
+    { "name": "action",      "type": "VARCHAR(20)",  "nullable": false, "comment": "操作:approve / reject / edit" },
+    { "name": "reason",      "type": "TEXT",         "nullable": true,  "comment": "驳回/编辑原因" },
+    { "name": "before_data", "type": "JSON",         "nullable": true,  "comment": "变更前快照" },
+    { "name": "after_data",  "type": "JSON",         "nullable": true,  "comment": "变更后快照" },
+    { "name": "created_at",  "type": "DATETIME",     "nullable": false, "default": "CURRENT_TIMESTAMP" }
+  ],
+  "indexes": [
+    { "name": "idx_audit_operator",   "columns": ["operator_id"] },
+    { "name": "idx_audit_target",     "columns": ["target_type", "target_id"] },
+    { "name": "idx_audit_created_at", "columns": ["created_at"] }
+  ],
+  "foreignKeys": [
+    { "columns": ["operator_id"], "references": "user(id)", "onDelete": "CASCADE" }
+  ]
+}

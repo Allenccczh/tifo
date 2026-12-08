@@ -1,0 +1,48 @@
+.about-page {
+  padding-top: 24px;
+  padding-bottom: 32px;
+
+  &__brand {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  &__logo {
+    display: block;
+    margin: 0 auto 12px;
+  }
+
+  &__name {
+    display: block;
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--tifo-color-brand-deep);
+    margin-bottom: 4px;
+  }
+
+  &__slogan {
+    display: block;
+    font-size: 13px;
+    color: var(--tifo-color-sky-mist-strong);
+    margin-bottom: 8px;
+  }
+
+  &__version {
+    display: block;
+    font-size: 12px;
+    color: var(--tifo-color-sky-mist-strong);
+  }
+
+  &__chevron {
+    font-size: 18px;
+    color: var(--tifo-color-sky-mist-strong);
+  }
+
+  &__copyright {
+    display: block;
+    text-align: center;
+    margin-top: 24px;
+    font-size: 12px;
+    color: var(--tifo-color-sky-mist-strong);
+  }
+}

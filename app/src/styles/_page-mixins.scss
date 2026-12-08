@@ -1,0 +1,25 @@
+// 页面容器共用 mixin
+// 滚动页面（默认）：min-height 撑满，允许内容超出滚动
+// 固定页面：height: 100vh + overflow: hidden，内部用 flex 子元素管理滚动
+
+@mixin page-base($padding: 0 12px) {
+  min-height: 100vh;
+  background: $color-background;
+  padding: $padding;
+  display: flex;
+  flex-direction: column;
+}
+
+@mixin page-fixed($padding: 0 12px) {
+  height: 100vh;
+  background: $color-background;
+  padding: $padding;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+@mixin hide-scrollbar {
+  &::-webkit-scrollbar { display: none; }
+  scrollbar-width: none;
+}

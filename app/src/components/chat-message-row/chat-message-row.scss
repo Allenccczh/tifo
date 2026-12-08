@@ -1,0 +1,21 @@
+.chat-message-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  width: 100%;
+
+  &--self {
+    flex-direction: row-reverse;
+  }
+
+  &__avatar {
+    flex-shrink: 0;
+    width: 32px;
+    height: 32px;
+  }
+
+  &__body {
+    min-width: 0;
+    max-width: calc(100% - 40px);
+  }
+}

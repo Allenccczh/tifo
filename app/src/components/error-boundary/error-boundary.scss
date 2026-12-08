@@ -1,0 +1,101 @@
+.error-fallback {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(circle at top left, rgba($color-brand-accent, 0.12), transparent 34%),
+    linear-gradient(180deg, $color-surface-warm 0%, $color-surface-warm-strong 100%);
+  padding: 20px 16px;
+}
+
+.error-fallback__card {
+  width: 100%;
+  max-width: 316px;
+  padding: 28px 22px 24px;
+  border-radius: 24px;
+  text-align: center;
+  background: rgba($color-surface-cream, 0.94);
+  box-shadow: 0 12px 28px rgba($color-brand-deep, 0.09);
+}
+
+.error-fallback__art {
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 28%, rgba($color-brand-accent, 0.2), transparent 60%),
+    linear-gradient(135deg, rgba($color-surface-gold, 0.9) 0%, rgba($color-surface-cream, 0.96) 100%);
+}
+
+.error-fallback__title {
+  display: block;
+  color: var(--tifo-color-brand-deep);
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.error-fallback__description {
+  display: block;
+  margin-top: 8px;
+  color: var(--tifo-color-inactive);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.error-fallback__detail {
+  display: block;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba($color-brand-deep, 0.04);
+  color: var(--tifo-color-inactive);
+  font-size: 11px;
+  line-height: 1.5;
+  word-break: break-all;
+}
+
+.error-fallback__actions {
+  margin-top: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.error-fallback__btn {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 0;
+  margin: 0;
+  border: none;
+
+  &::after {
+    border: none;
+  }
+}
+
+.error-fallback__btn--primary {
+  color: var(--tifo-color-surface-cream);
+  background: var(--tifo-color-primary);
+}
+
+.error-fallback__btn--ghost {
+  color: var(--tifo-color-brand-deep);
+  background: transparent;
+  border: 1px solid rgba($color-brand-deep, 0.16);
+}
+
+.error-fallback__btn--hover {
+  opacity: 0.82;
+}

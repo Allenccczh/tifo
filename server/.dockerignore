@@ -1,0 +1,12 @@
+node_modules
+dist
+runtime
+coverage
+.env
+.env.*
+!.env.example
+*.md
+.git
+.gitignore
+test
+*.spec.ts

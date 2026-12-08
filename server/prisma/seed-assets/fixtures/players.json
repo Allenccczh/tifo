@@ -1,0 +1,196 @@
+[
+  {
+    "openid": "fixture_player_messi",
+    "name": "Lionel Messi",
+    "nameCn": "利昂内尔·梅西",
+    "nationality": "阿根廷",
+    "gender": 1,
+    "birthDate": "1987-06-24",
+    "height": 170,
+    "weight": 72,
+    "preferredFoot": "左脚",
+    "positions": ["SS", "WG", "AMF"],
+    "tacticalRoles": ["游击前锋", "前场组织核心"],
+    "avatar": "seed-avatar-fixture-messi.png",
+    "career": [
+      { "category": "professional", "teamName": "Inter Miami CF", "startDate": "2023-07-15", "endDate": null, "appearances": 60 },
+      { "category": "professional", "teamName": "Paris Saint-Germain", "startDate": "2021-08-10", "endDate": "2023-06-30", "appearances": 75 },
+      { "category": "professional", "teamName": "FC Barcelona", "startDate": "2004-10-16", "endDate": "2021-08-05", "appearances": 778, "honors": "10x La Liga, 4x Champions League, 8x Ballon d'Or" }
+    ],
+    "highlights": "史上最伟大球员之一，8次金球奖得主，2022世界杯冠军。"
+  },
+  {
+    "openid": "fixture_player_ronaldo",
+    "name": "Cristiano Ronaldo",
+    "nameCn": "克里斯蒂亚诺·罗纳尔多",
+    "nationality": "葡萄牙",
+    "gender": 1,
+    "birthDate": "1985-02-05",
+    "height": 187,
+    "weight": 83,
+    "preferredFoot": "右脚",
+    "positions": ["ST", "WG"],
+    "tacticalRoles": ["抢点前锋", "突前前锋"],
+    "avatar": "seed-avatar-fixture-ronaldo.png",
+    "career": [
+      { "category": "professional", "teamName": "Al Nassr FC", "startDate": "2023-01-01", "endDate": null, "appearances": 80 },
+      { "category": "professional", "teamName": "Manchester United", "startDate": "2021-08-31", "endDate": "2022-11-22", "appearances": 54 },
+      { "category": "professional", "teamName": "Juventus", "startDate": "2018-07-10", "endDate": "2021-08-26", "appearances": 134, "honors": "2x Serie A" },
+      { "category": "professional", "teamName": "Real Madrid", "startDate": "2009-07-01", "endDate": "2018-07-10", "appearances": 438, "honors": "4x Champions League, 2x La Liga" }
+    ],
+    "highlights": "五次金球奖得主，欧冠历史最佳射手，国家队历史最佳射手。"
+  },
+  {
+    "openid": "fixture_player_mbappe",
+    "name": "Kylian Mbappé",
+    "nameCn": "基利安·姆巴佩",
+    "nationality": "法国",
+    "gender": 1,
+    "birthDate": "1998-12-20",
+    "height": 178,
+    "weight": 73,
+    "preferredFoot": "右脚",
+    "positions": ["ST", "WG"],
+    "tacticalRoles": ["突前前锋", "内切攻击手"],
+    "avatar": "seed-avatar-fixture-mbappe.png",
+    "career": [
+      { "category": "professional", "teamName": "Real Madrid", "startDate": "2024-07-01", "endDate": null, "appearances": 50 },
+      { "category": "professional", "teamName": "Paris Saint-Germain", "startDate": "2017-08-31", "endDate": "2024-06-30", "appearances": 308, "honors": "6x Ligue 1" }
+    ],
+    "highlights": "2018世界杯冠军，法甲历史级射手，速度惊人的进攻核心。"
+  },
+  {
+    "openid": "fixture_player_haaland",
+    "name": "Erling Haaland",
+    "nameCn": "厄林·哈兰德",
+    "nationality": "挪威",
+    "gender": 1,
+    "birthDate": "2000-07-21",
+    "height": 194,
+    "weight": 88,
+    "preferredFoot": "左脚",
+    "positions": ["ST"],
+    "tacticalRoles": ["抢点前锋", "支点中锋"],
+    "avatar": "seed-avatar-fixture-haaland.png",
+    "career": [
+      { "category": "professional", "teamName": "Manchester City", "startDate": "2022-07-01", "endDate": null, "appearances": 110, "honors": "2x Premier League, Champions League 2023" },
+      { "category": "professional", "teamName": "Borussia Dortmund", "startDate": "2020-01-01", "endDate": "2022-06-30", "appearances": 89 }
+    ],
+    "highlights": "英超单赛季36球纪录保持者，身体素质与射术的完美结合。"
+  },
+  {
+    "openid": "fixture_player_debruyne",
+    "name": "Kevin De Bruyne",
+    "nameCn": "凯文·德布劳内",
+    "nationality": "比利时",
+    "gender": 1,
+    "birthDate": "1991-06-28",
+    "height": 181,
+    "weight": 68,
+    "preferredFoot": "右脚",
+    "positions": ["AMF", "CMF"],
+    "tacticalRoles": ["组织型中场", "前场组织核心"],
+    "avatar": "seed-avatar-fixture-debruyne.png",
+    "career": [
+      { "category": "professional", "teamName": "Manchester City", "startDate": "2015-08-30", "endDate": null, "appearances": 380, "honors": "6x Premier League, Champions League 2023" },
+      { "category": "professional", "teamName": "VfL Wolfsburg", "startDate": "2014-01-18", "endDate": "2015-08-29", "appearances": 73 }
+    ],
+    "highlights": "英超助攻王，世界最佳中场之一，传球视野与创造力顶级。"
+  },
+  {
+    "openid": "fixture_player_vandijk",
+    "name": "Virgil van Dijk",
+    "nameCn": "维吉尔·范迪克",
+    "nationality": "荷兰",
+    "gender": 1,
+    "birthDate": "1991-07-08",
+    "height": 193,
+    "weight": 92,
+    "preferredFoot": "右脚",
+    "positions": ["CB"],
+    "tacticalRoles": ["对抗中卫", "出球中卫"],
+    "avatar": "seed-avatar-fixture-vandijk.png",
+    "career": [
+      { "category": "professional", "teamName": "Liverpool FC", "startDate": "2018-01-01", "endDate": null, "appearances": 280, "honors": "Premier League 2020, Champions League 2019" },
+      { "category": "professional", "teamName": "Southampton", "startDate": "2015-07-01", "endDate": "2017-12-31", "appearances": 80 }
+    ],
+    "highlights": "世界最佳中后卫之一，制空能力与领导力兼备，防线统帅。"
+  },
+  {
+    "openid": "fixture_player_courtois",
+    "name": "Thibaut Courtois",
+    "nameCn": "蒂博·库尔图瓦",
+    "nationality": "比利时",
+    "gender": 1,
+    "birthDate": "1992-05-11",
+    "height": 199,
+    "weight": 96,
+    "preferredFoot": "左脚",
+    "positions": ["GK"],
+    "tacticalRoles": ["门线门将", "门将"],
+    "avatar": "seed-avatar-fixture-courtois.png",
+    "career": [
+      { "category": "professional", "teamName": "Real Madrid", "startDate": "2018-08-09", "endDate": null, "appearances": 200, "honors": "2x La Liga, Champions League 2022" },
+      { "category": "professional", "teamName": "Chelsea", "startDate": "2014-07-01", "endDate": "2018-08-08", "appearances": 154 }
+    ],
+    "highlights": "2022欧冠决赛最佳球员，世界顶级门将，反应速度极快。"
+  },
+  {
+    "openid": "fixture_player_bellingham",
+    "name": "Jude Bellingham",
+    "nameCn": "裘德·贝林厄姆",
+    "nationality": "英格兰",
+    "gender": 1,
+    "birthDate": "2003-06-29",
+    "height": 186,
+    "weight": 75,
+    "preferredFoot": "右脚",
+    "positions": ["CMF", "AMF"],
+    "tacticalRoles": ["B to B 中场", "前插型中场"],
+    "avatar": "seed-avatar-fixture-bellingham.png",
+    "career": [
+      { "category": "professional", "teamName": "Real Madrid", "startDate": "2023-07-01", "endDate": null, "appearances": 100, "honors": "La Liga 2024, Champions League 2024" },
+      { "category": "professional", "teamName": "Borussia Dortmund", "startDate": "2020-07-16", "endDate": "2023-06-30", "appearances": 132 }
+    ],
+    "highlights": "英格兰新生代核心，加盟皇马首赛季即获金球奖提名。"
+  },
+  {
+    "openid": "fixture_player_wulei",
+    "name": "Wu Lei",
+    "nameCn": "武磊",
+    "nationality": "中国",
+    "gender": 1,
+    "birthDate": "1991-11-19",
+    "height": 174,
+    "weight": 64,
+    "preferredFoot": "左脚",
+    "positions": ["ST", "WG", "SS"],
+    "tacticalRoles": ["突前前锋", "影锋"],
+    "avatar": "seed-avatar-fixture-wulei.png",
+    "career": [
+      { "category": "professional", "teamName": "上海海港", "startDate": "2022-08-01", "endDate": null, "appearances": 80, "honors": "中超金靴 2018" },
+      { "category": "professional", "teamName": "RCD Espanyol", "startDate": "2019-01-28", "endDate": "2022-07-31", "appearances": 126 },
+      { "category": "professional", "teamName": "上海上港", "startDate": "2006-09-02", "endDate": "2019-01-27", "appearances": 350, "honors": "中超冠军 2018, 中超金靴 2018" }
+    ],
+    "highlights": "中国男足现役最佳射手，曾留洋西甲西班牙人，中超历史射手王。"
+  },
+  {
+    "openid": "fixture_player_son",
+    "name": "Son Heung-min",
+    "nameCn": "孙兴慜",
+    "nationality": "韩国",
+    "gender": 1,
+    "birthDate": "1992-07-08",
+    "height": 183,
+    "weight": 78,
+    "preferredFoot": "右脚",
+    "positions": ["WG", "ST"],
+    "tacticalRoles": ["内切攻击手", "传统边锋"],
+    "avatar": "seed-avatar-fixture-son.png",
+    "career": [
+      { "category": "professional", "teamName": "Tottenham Hotspur", "startDate": "2015-08-28", "endDate": null, "appearances": 400, "honors": "英超金靴 2022" },
+      { "category": "professional", "teamName": "Bayer Leverkusen", "startDate": "2013-06-28", "endDate": "2015-08-27", "appearances": 87 }
+    ],
+    "highlights": "亚洲足球历史最佳球员之一，英超金靴得主，速度与技术俱佳。"
+  }
+]

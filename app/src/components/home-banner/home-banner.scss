@@ -1,0 +1,33 @@
+.home-banner {
+  margin-bottom: 16px;
+  border-radius: 16px;
+  overflow: hidden;
+
+  &__swiper,
+  &__referral {
+    aspect-ratio: 1046 / 371;
+  }
+
+  &__image {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  &__referral {
+    position: relative;
+    color: #fff;
+    background: #12392d;
+  }
+
+  &__referral-copy {
+    position: absolute;
+    top: 50%;
+    left: 18px;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(-50%);
+  }
+  &__referral-title { font-size: 20px; font-weight: 700; }
+  &__referral-subtitle { margin-top: 6px; font-size: 12px; }
+}

@@ -1,0 +1,13 @@
+{
+  "table": "card_template",
+  "comment": "状态图模板配置",
+  "columns": [
+    { "name": "id",          "type": "INT UNSIGNED",  "primaryKey": true, "autoIncrement": true },
+    { "name": "name",        "type": "VARCHAR(50)",   "nullable": false, "comment": "模板名称" },
+    { "name": "config_json", "type": "JSON",          "nullable": false, "comment": "模板配置(背景, 配色, 字段布局等)" },
+    { "name": "preview_url", "type": "VARCHAR(500)",  "nullable": true,  "comment": "模板预览图 URL" },
+    { "name": "enabled",     "type": "BOOLEAN",       "nullable": false, "default": true },
+    { "name": "sort_order",  "type": "INT",           "nullable": false, "default": 0 },
+    { "name": "created_at",  "type": "DATETIME",      "nullable": false, "default": "CURRENT_TIMESTAMP" }
+  ]
+}

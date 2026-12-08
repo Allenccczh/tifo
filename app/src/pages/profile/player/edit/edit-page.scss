@@ -1,0 +1,88 @@
+.edit-page {
+  @include page-base($padding: 12px);
+
+  &__section {
+    background: $color-background-overlay;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+
+  &__section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  &__section-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: $color-title;
+  }
+
+  &__section-subtitle {
+    font-size: 12px;
+    color: $color-text-help;
+    margin-left: auto;
+  }
+
+  &__group {
+    margin-bottom: 14px;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  &__group-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: $color-text;
+    margin-bottom: 8px;
+    padding-left: 2px;
+  }
+
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+
+    .nut-checkbox-button {
+      white-space: nowrap;
+    }
+  }
+
+  &__hint {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    background: rgba($color-brand-field, 0.08);
+    border-radius: 8px;
+    padding: 12px;
+    margin-top: 4px;
+  }
+
+  &__hint-icon {
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex;
+    line-height: 1;
+  }
+
+  &__hint-text {
+    font-size: 13px;
+    color: $color-text;
+    line-height: 1.5;
+  }
+
+  // NutUI Form inside card sections: remove default form padding/dividers
+  .nut-form {
+    padding: 0;
+  }
+
+  .nut-form-item {
+    padding-left: 0;
+    padding-right: 0;
+  }
+}

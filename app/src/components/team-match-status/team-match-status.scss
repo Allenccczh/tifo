@@ -1,0 +1,74 @@
+.tms {
+  padding: 14px;
+  background: var(--tifo-surface, #fff);
+  border-radius: 12px;
+  margin: 10px 0;
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  &__title {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--tifo-text-primary, #111);
+  }
+
+  &__empty {
+    font-size: 13px;
+    color: var(--tifo-text-secondary, #555);
+  }
+
+  &__sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 22px 20px calc(12px + env(safe-area-inset-bottom));
+  }
+
+  &__group {
+    margin-bottom: 10px;
+  }
+
+  &__row {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--tifo-border, #eee);
+    font-size: 13px;
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  &__competition {
+    flex: 1 1 0;
+    min-width: 0;
+    color: var(--tifo-text-primary, #111);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__teams {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: center;
+    color: var(--tifo-text-secondary, #666);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__date {
+    flex-shrink: 0;
+    color: var(--tifo-text-tertiary, #999);
+  }
+}

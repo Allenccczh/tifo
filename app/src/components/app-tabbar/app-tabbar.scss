@@ -1,0 +1,29 @@
+// TiFo 底部导航栏 — 有机温暖风格
+// 精致顶部分隔线替代通用阴影；柔和非活跃色；绿茵品牌指示器
+
+.nut-tabbar {
+  padding-bottom: constant(safe-area-inset-bottom);
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid rgba(20, 53, 42, 0.06);
+  --nutui-tabbar-inactive-color: rgba(20, 53, 42, 0.4);
+}
+
+.nut-tabbar-item {
+  position: relative;
+}
+
+.nut-tabbar-item-active {
+  font-weight: 500;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 20px;
+    height: 2.5px;
+    border-radius: 0 0 2px 2px;
+    background-color: var(--tifo-color-primary);
+  }
+}

@@ -1,0 +1,73 @@
+@import '@/styles/_list-mixins.scss';
+
+.applications {
+  padding: 12px;
+  background: var(--tifo-background, #f7f5ee);
+  min-height: 100vh;
+
+  &__row {
+    @include list-row;
+  }
+
+  &__main {
+    @include list-main;
+  }
+
+  &__title {
+    @include list-title;
+    margin-bottom: 4px;
+  }
+
+  &__title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+
+    .applications__title {
+      flex: 1 1 0;
+      margin-bottom: 0;
+    }
+  }
+
+  &__reason {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--tifo-color-brand-accent-strong, #d93025);
+    line-height: 1.4;
+  }
+
+  &__subtitle {
+    @include list-subtitle;
+  }
+
+  &__meta {
+    @include list-meta;
+  }
+
+  &__time {
+    font-size: 12px;
+    color: var(--tifo-text-tertiary, #999);
+  }
+
+  &__type {
+    font-size: 11px;
+    padding: 1px 6px;
+    background: var(--tifo-accent-soft, #fff4ed);
+    color: var(--tifo-accent, #f4711a);
+    border-radius: 4px;
+  }
+
+  &__withdraw {
+    font-size: 11px;
+    padding: 2px 8px;
+    color: var(--tifo-text-tertiary, #999);
+    border: 1px solid var(--tifo-border, #e5e5e5);
+    border-radius: 4px;
+  }
+
+  &__loading {
+    @include list-loading;
+  }
+}

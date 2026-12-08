@@ -1,0 +1,611 @@
+# Admin Panel — Implementation Tasks
+
+> Generated from [design.md](design.md) on 2026-04-13
+
+## Tasks
+
+---
+
+### Phase 1: Foundation + Test Infrastructure
+
+**Status**: Not Started
+**Progress**: 0/4 tasks complete (0%)
+**Phase Started**: TBD
+**Phase Completed**: TBD
+
+- [ ] 1.0 Scaffold admin/ workspace
+  - **Relevant Documentation:**
+    - `docs/features/admin-panel/design.md` — §4.1 技术架构, §4.2 项目结构
+    - `docs/setup.md` — Workspace bootstrap and local development flow
+    - `docs/architecture.md` — System boundaries, monorepo structure
+    - `AGENTS.md` — Project overview, common commands, architecture
+  - [ ] 1.1 Create `admin/package.json` with dependencies (react, react-dom, react-router-dom, antd, @ant-design/pro-components, @ant-design/icons, axios, dayjs, zustand) and devDependencies (vite, @vitejs/plugin-react, typescript, vitest, @testing-library/react, @testing-library/jest-dom, @testing-library/user-event, jsdom, @vitest/coverage-v8, @playwright/test, @types/react, @types/react-dom). Scripts: dev, build, preview, test, test:run, test:coverage, test:smoke, lint. Set `"name": "admin"`, `"private": true`, `"type": "module"`.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 1.2 Create `admin/index.html` — minimal HTML with `<div id="root">`, script tag pointing to `/src/main.tsx`
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 1.3 Create `admin/vite.config.ts` — `base: '/admin/'`, react plugin, `@/` alias to `src/`, dev server port 5173, proxy `/api/v1` and `/uploads` to `localhost:3000`
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 1.4 Create `admin/tsconfig.json` — strict mode, `target: ES2020`, `jsx: react-jsx`, paths alias `@/*` → `src/*`, include `src`
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [x] 1.5 ~~Create `admin/.env.*` with `VITE_API_BASE`~~ — dropped; `baseURL` hardcoded to `/api/v1` in `request.ts` (dev proxy + prod same-origin are both `/api/v1`). See issue #138.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 1.6 Create `admin/src/vite-env.d.ts` — Vite client types reference
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 1.7 Create `admin/src/main.tsx` — `ReactDOM.createRoot`, render `<App />`
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 1.8 Create `admin/src/App.tsx` — wrap `RouterProvider` in antd `ConfigProvider` with `locale={zhCN}`, import router from `@/router`
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 1.9 Run `pnpm install` from repo root, verify `admin/` is recognized as workspace. Verify `pnpm dev --filter=admin` starts Vite on port 5173 and loads the empty app without errors.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+
+- [ ] 2.0 Test infrastructure setup
+  - **Relevant Documentation:**
+    - `docs/features/admin-panel/design.md` — §4.9 测试策略, §4.10 本地开发与测试体验
+    - `docs/testing.md` — Project-wide test strategy
+    - `app/docs/testing.md` — Frontend test patterns (Vitest reference)
+    - `AGENTS.md` — Test commands
+  - [ ] 2.1 Update `pnpm-workspace.yaml`: add `"admin"` to packages list
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 2.2 Create `admin/vitest.config.ts` — jsdom environment, globals true, `@/` alias, setupFiles `./src/test-setup.ts`, coverage with v8 provider (see design.md §4.10.F for exact config)
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 2.3 Create `admin/src/test-setup.ts` — import `@testing-library/jest-dom`, mock `localStorage` (getItem/setItem/removeItem/clear), mock `window.matchMedia` (antd requirement). See design.md §4.10.G for exact code.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 2.4 Create `admin/playwright.config.ts` — testDir `./smoke`, baseURL `http://localhost:5173`, webServer config for both server (port 3000) and admin (port 5173) with `reuseExistingServer: true`. See design.md §4.10.C.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 2.5 Create empty `admin/smoke/.gitkeep` placeholder (smoke tests written in Phase 2)
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 2.6 Verify: `cd admin && pnpm test -- --run` executes without errors (no test files yet = 0 tests, no failures)
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+
+- [ ] 3.0 Auth layer (store + request + guard + login page) with unit tests
+  - **Relevant Documentation:**
+    - `docs/features/admin-panel/design.md` — §4.4 认证流程, §4.9.C 单元测试要求
+    - `docs/api.md` — Auth endpoints, response envelope
+    - `docs/implementation.md` — Request/response patterns
+    - `server/docs/architecture.md` — Auth boundary, JWT flow
+    - `server/src/modules/admin/docs/AGENTS.md` — Admin module orientation
+  - [ ] 3.1 Create `admin/src/types/api.ts` — `ApiResponse<T>` (code, data, message), `PaginatedResult<T>` (list, total, page, pageSize)
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 3.2 Create `admin/src/types/user.ts` — `User` type (id, phone, nickname, avatarUrl, userType, isActive, createdAt), `LoginResponse` (token, userId, userType, nickname, avatarUrl, phone)
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 3.3 Create `admin/src/stores/auth.ts` — Zustand store with: `token`, `user` (LoginResponse), `setAuth(data)` (stores to state + localStorage with `admin_token`/`admin_user` keys), `logout()` (clears state + localStorage, navigates to `/admin/login`), `isAuthenticated()` getter. Reject `userType !== 9` in `setAuth`.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 3.4 Create `admin/src/services/request.ts` — Axios instance: `baseURL` hardcoded to `/api/v1`, request interceptor injects Bearer token from auth store, response interceptor unwraps `{ code: 0, data }` envelope (throws on `code !== 0`), 401 triggers `logout()` + redirect to `/admin/login`.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 3.5 Create `admin/src/services/auth.ts` — `login(phone, password)` → `POST /auth/login/phone`, `getProfile()` → `GET /auth/profile`. Both use the request instance.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - **Parallel Group A** (3.1–3.5 provide the dependencies; 3.6–3.9 are independent tests):
+    - [ ] 3.6 Create `admin/src/stores/auth.spec.ts` — 5+ test cases per design.md §4.9.C: setAuth stores token+user, rejects non-admin, logout clears state+localStorage, isAuthenticated checks, admin_ prefix keys.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+    - [ ] 3.7 Create `admin/src/services/request.spec.ts` — 7+ test cases per design.md §4.9.C: Bearer injection, no-token skip, envelope unwrap, code!==0 error, 401 logout+redirect, non-2xx error, baseURL asserts the `/api/v1` literal.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+    - [ ] 3.8 Create `admin/src/services/auth.spec.ts` — 2+ test cases: login calls POST, getProfile calls GET.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+  - [ ] 3.9 Create `admin/src/router/AuthGuard.tsx` — component that checks auth store: if authenticated + userType===9 render `<Outlet/>`, else `<Navigate to="/login"/>`.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 3.10 Create `admin/src/router/AuthGuard.spec.tsx` — 3 test cases: renders children when authed admin, redirects when no token, redirects when non-admin.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 3.11 Create `admin/src/pages/login/index.tsx` — antd `Form` with phone (Input, 11-digit validation) and password (Input.Password, min 6) fields. On submit: call `authService.login()`, validate `userType===9`, call `authStore.setAuth()`, navigate to `/dashboard`. Show error message on failure.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 3.12 Create `admin/src/pages/login/index.spec.tsx` — 6 test cases per design.md §4.9.C: renders inputs, validation errors on empty submit, phone format check, calls login on valid submit, navigates on success, shows error for non-admin.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 3.13 Verify: `cd admin && pnpm test -- --run` — all auth/request/guard/login tests pass (expect ~20+ test cases).
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+
+- [ ] 4.0 Layouts, router, and monorepo integration
+  - **Relevant Documentation:**
+    - `docs/features/admin-panel/design.md` — §4.2 项目结构, §4.3 路由表, §4.7 Monorepo 改动
+    - `docs/architecture.md` — System-wide structure
+    - `AGENTS.md` — Common commands, monorepo scripts
+  - [ ] 4.1 Create `admin/src/utils/constants.ts` — audit status map (`{0: '待审核', 1: '已通过', 2: '已驳回'}`), user type labels (`{0: '未选择', 1: '球员', 2: '球队', 9: '管理员'}`), audit status colors.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 4.2 Create `admin/src/layouts/AuthLayout.tsx` — centered flex container for login page, renders `<Outlet/>`.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 4.3 Create `admin/src/layouts/AdminLayout.tsx` — `ProLayout` with sidebar menu (route config for: 首页/Dashboard, 审核管理/players+teams, 用户管理, 内容管理/matches+dict+files, 系统设置), header area with user name + logout button, renders `<Outlet/>`.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 4.4 Create placeholder page stubs: `admin/src/pages/dashboard/index.tsx`, `admin/src/pages/audit/players/index.tsx`, `admin/src/pages/audit/teams/index.tsx`, `admin/src/pages/users/index.tsx`, `admin/src/pages/content/matches/index.tsx`, `admin/src/pages/content/dict/index.tsx`, `admin/src/pages/content/files/index.tsx`, `admin/src/pages/settings/index.tsx`. Each renders a simple `<div>Page Name</div>`.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 4.5 Create `admin/src/router/routes.tsx` — route config array matching §4.3 路由表 (login with AuthLayout, all others with AdminLayout + AuthGuard wrapper).
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 4.6 Create `admin/src/router/index.tsx` — `createBrowserRouter` with `basename="/admin"`, imports routes from routes.tsx.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 4.7 Update root `package.json`: add scripts `"dev:admin": "turbo dev --filter=admin"`, `"build:admin": "turbo build --filter=admin"`, `"test:admin": "turbo test --filter=admin"`.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 4.8 Add `server/public/admin/` to `server/.gitignore` (build artifact).
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 4.9 Verify end-to-end: start `pnpm dev:server` + `pnpm dev:admin`, navigate to `http://localhost:5173/admin/login`, see login form, login with admin credentials, verify ProLayout sidebar renders with menu items and placeholder pages navigate correctly.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 4.10 Create phase completion summary `docs/tasks/TASK-P1-FOUNDATION-COMPLETION-SUMMARY.md`
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+
+---
+
+### Phase 2: Core Features + Tests
+
+**Status**: Not Started
+**Progress**: 0/5 tasks complete (0%)
+**Phase Started**: TBD
+**Phase Completed**: TBD
+
+- [ ] 5.0 Server: dashboard stats + user management API + tests
+  - **Relevant Documentation:**
+    - `docs/features/admin-panel/design.md` — §4.5.A Dashboard, §4.5.C Users, §4.6 新增 API, §4.9.D Server 测试
+    - `docs/api.md` — API conventions, endpoint groups
+    - `docs/data-model.md` — Entity relationships (User, PlayerProfile, TeamProfile)
+    - `server/docs/AGENTS.md` — Server scope, module structure
+    - `server/docs/architecture.md` — Module patterns, auth boundary
+    - `server/src/modules/admin/docs/AGENTS.md` — Admin module orientation
+    - `server/src/modules/admin/docs/architecture.md` — Existing admin patterns
+  - [ ] 5.1 Create DTO `server/src/modules/admin/dto/user-filter.dto.ts` — `page`, `pageSize` (with defaults), optional `phone`, `nickname`, `userType` for filtering.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 5.2 Create DTO `server/src/modules/admin/dto/edit-user.dto.ts` — optional `nickname`, `userType` (1|2|9), `isActive` (boolean).
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 5.3 Add to `admin.service.ts`: `getDashboardStats()` — uses `prisma.user.count()`, `prisma.playerProfile.count({ where: { auditStatus: 0 } })`, etc. Returns `{ totalUsers, totalPlayers, totalTeams, pendingPlayerAudits, pendingTeamAudits, todayNewUsers }`.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 5.4 Add to `admin.service.ts`: `getUsers(dto)` — paginated User list with optional phone/nickname/userType filter. Include related PlayerProfile and TeamProfile in response. `getUserDetail(id)` — single user with profiles. `editUser(operatorId, id, dto)` — update user fields, create AuditLog entry.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 5.5 Add to `admin.controller.ts`: `@Get('dashboard/stats')` → `getDashboardStats()`. `@Get('users')` → `getUsers(dto)`. `@Get('users/:id')` → `getUserDetail(id)`. `@Put('users/:id')` → `editUser(user.id, id, dto)`.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - **Parallel Group A** (after 5.5, tests are independent of each other):
+    - [ ] 5.6 Create `server/src/modules/admin/admin.controller.spec.ts` — mock AdminService, test all new endpoints: getDashboardStats delegates, getUsers passes dto, getUserDetail passes id, editUser passes operatorId+id+dto. Also test existing endpoints (getPlayers, getTeams, auditPlayer, auditTeam) for completeness.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+    - [ ] 5.7 Create `server/src/modules/admin/admin.service.spec.ts` — mock PrismaService, test: getDashboardStats calls correct count queries, getUsers returns paginated results with filters, getUserDetail returns user with profiles, editUser updates and creates AuditLog.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+  - [ ] 5.8 Verify: `cd server && pnpm test -- --testPathPattern admin` — all admin controller and service tests pass.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+
+- [ ] 6.0 Admin: Dashboard page + tests
+  - **Relevant Documentation:**
+    - `docs/features/admin-panel/design.md` — §4.5.A Dashboard, §4.9.C pages/dashboard 测试
+    - `docs/architecture.md` — System overview (what metrics are meaningful)
+  - [ ] 6.1 Create `admin/src/services/dashboard.ts` — `getStats()` → `GET /admin/dashboard/stats`.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 6.2 Implement `admin/src/pages/dashboard/index.tsx` — Replace stub with: antd `Row`+`Col` grid of `Statistic` cards (总用户, 球员数, 球队数, 待审核球员, 待审核球队, 今日新增). Call `getStats()` on mount, handle loading and error states.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 6.3 Create `admin/src/pages/dashboard/index.spec.tsx` — 3 test cases: renders stat cards, shows correct numbers from mock API, shows error/empty state on failure.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 6.4 Verify: `cd admin && pnpm test -- --run` — dashboard tests pass.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+
+- [ ] 7.0 Admin: Audit management pages + tests
+  - **Relevant Documentation:**
+    - `docs/features/admin-panel/design.md` — §4.5.B Audit, §4.9.C audit 测试
+    - `docs/data-model.md` — PlayerProfile, TeamProfile fields, auditStatus
+    - `docs/api.md` — Admin endpoints
+    - `server/src/modules/admin/docs/architecture.md` — Audit workflow
+  - [ ] 7.1 Create `admin/src/types/player.ts` — PlayerProfile type with all fields from Prisma schema (simplified for admin display: id, userId, realName, gender, birthDate, height, weight, preferredFoot, nationality, hukouProvince, careerStatus, auditStatus, rejectReason, createdAt, user: {phone, nickname}).
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 7.2 Create `admin/src/types/team.ts` — TeamProfile type (id, userId, teamName, teamShortName, locationProvince, locationCity, registrationTypes, hasBusinessEntity, auditStatus, rejectReason, createdAt, user: {phone, nickname}).
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 7.3 Create `admin/src/types/admin.ts` — `AdminFilterParams` (page, pageSize, auditStatus), `AuditActionPayload` (action: 'approve'|'reject', reason?).
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 7.4 Create `admin/src/services/admin.ts` — `getPlayers(params)`, `getTeams(params)`, `getPlayerDetail(id)`, `getTeamDetail(id)`, `auditPlayer(id, payload)`, `auditTeam(id, payload)`.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - **Parallel Group A** (after 7.4, player and team pages are independent):
+    - [ ] 7.5 Implement `admin/src/pages/audit/players/index.tsx` — Replace stub: `ProTable` with columns (realName, phone, gender, birthDate, auditStatus tag, actions). `ProTable.request` calls `getPlayers`. Tabs for auditStatus filter (全部/待审核/已通过/已驳回). "查看" action navigates to `/audit/players/:id`.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+    - [ ] 7.6 Implement `admin/src/pages/audit/teams/index.tsx` — Same pattern as players: `ProTable` with team columns (teamName, location, registrationTypes, auditStatus, actions). Tabs filter. Navigate to `/audit/teams/:id`.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+  - **Parallel Group B** (after Group A, detail pages are independent):
+    - [ ] 7.7 Create `admin/src/pages/audit/players/[id].tsx` — `useParams` to get id, call `getPlayerDetail(id)`, display with `ProDescriptions`. "通过" button calls `auditPlayer(id, {action:'approve'})`. "驳回" button opens Modal with TextArea for reason, calls `auditPlayer(id, {action:'reject', reason})`. Show current auditStatus and rejectReason if present.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+    - [ ] 7.8 Create `admin/src/pages/audit/teams/[id].tsx` — Same pattern as player detail. `getTeamDetail(id)`, `ProDescriptions`, audit actions.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+  - **Parallel Group C** (tests are independent of each other):
+    - [ ] 7.9 Create `admin/src/services/admin.spec.ts` — 6 test cases: each service function calls correct API endpoint with correct params.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+    - [ ] 7.10 Create `admin/src/pages/audit/players/index.spec.tsx` — 4 test cases: renders ProTable, tab switch filters, view button navigates, empty state.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+    - [ ] 7.11 Create `admin/src/pages/audit/teams/index.spec.tsx` — 4 test cases: same pattern as player list tests.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+  - [ ] 7.12 Verify: `cd admin && pnpm test -- --run` — all audit-related tests pass.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+
+- [ ] 8.0 Admin: User management pages + tests
+  - **Relevant Documentation:**
+    - `docs/features/admin-panel/design.md` — §4.5.C Users, §4.9.C users 测试
+    - `docs/data-model.md` — User model fields
+    - `docs/api.md` — API conventions
+  - [ ] 8.1 Create `admin/src/services/user.ts` — `getUsers(params)` → `GET /admin/users`, `getUserDetail(id)` → `GET /admin/users/:id`, `editUser(id, data)` → `PUT /admin/users/:id`.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 8.2 Implement `admin/src/pages/users/index.tsx` — Replace stub: `ProTable` with columns (id, phone, nickname, userType tag, isActive switch, createdAt, actions). Search form: phone, nickname, userType select. "编辑" action navigates to `/users/:id`.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 8.3 Create `admin/src/pages/users/[id].tsx` — `useParams` to get id, call `getUserDetail(id)`, display in `ProForm` (editable: nickname, userType select, isActive switch). Submit calls `editUser(id, data)`. Back button navigates to `/users`.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - **Parallel Group A** (tests are independent):
+    - [ ] 8.4 Create `admin/src/services/user.spec.ts` — 3 test cases: each function calls correct endpoint.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+    - [ ] 8.5 Create `admin/src/pages/users/index.spec.tsx` — 3 test cases: renders list, search passes params, pagination works.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+  - [ ] 8.6 Verify: `cd admin && pnpm test -- --run` — all user-related tests pass.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+
+- [ ] 9.0 Playwright smoke tests (Phase 2)
+  - **Relevant Documentation:**
+    - `docs/features/admin-panel/design.md` — §4.9.E E2E 冒烟测试, §4.10.C Playwright 启动
+    - `docs/testing.md` — Project test strategy
+    - `app/docs/testing.md` — Existing Playwright patterns (reference: `app/smoke/h5-smoke.spec.ts`)
+  - [ ] 9.1 Create `admin/smoke/admin-smoke.spec.ts` — Test groups: (1) Login: renders form, rejects bad creds, successful admin login navigates to dashboard. (2) Dashboard: displays stat cards after login. (3) Audit: player list loads, team list loads, tab switch works. (4) Users: user list loads, search works. (5) Unauthorized: visiting /admin/dashboard without login redirects to /admin/login. (6) No critical JS errors on main pages.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 9.2 Verify: start server + admin dev, run `cd admin && pnpm exec playwright test` — all smoke tests pass. Requires seeded database with admin user + test data.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 9.3 Create phase completion summary `docs/tasks/TASK-P2-CORE-FEATURES-COMPLETION-SUMMARY.md`
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+
+---
+
+### Phase 3: Content Management + Tests
+
+**Status**: Not Started
+**Progress**: 0/3 tasks complete (0%)
+**Phase Started**: TBD
+**Phase Completed**: TBD
+
+- [ ] 10.0 Server: content management APIs + tests
+  - **Relevant Documentation:**
+    - `docs/features/admin-panel/design.md` — §4.5.D Content, §4.5.E Settings, §4.6 新增 API, §4.9.D Server 测试
+    - `docs/api.md` — API conventions
+    - `docs/data-model.md` — Match, Position, TacticalRole, Competition, RoleCategory, FileRecord, AuditLog
+    - `server/docs/AGENTS.md` — Server modules overview
+    - `server/docs/architecture.md` — Module patterns
+    - `server/src/modules/admin/docs/architecture.md` — Admin audit patterns
+  - [ ] 10.1 Create DTOs: `file-filter.dto.ts` (page, pageSize, userId?, purpose?), `audit-log-filter.dto.ts` (page, pageSize, targetType?, action?, operatorId?), `match-admin.dto.ts` (create/edit match fields), `dict-admin.dto.ts` (create/edit dict entry fields).
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 10.2 Add to `admin.service.ts`: `getFiles(dto)` — paginated FileRecord list with optional userId/purpose filter. `getAuditLogs(dto)` — paginated AuditLog list with optional filters, include operator user info.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 10.3 Add to `admin.service.ts`: `createMatch(data)`, `editMatch(operatorId, id, data)`, `deleteMatch(operatorId, id)` — CRUD on Match model with AuditLog entries for edit/delete.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 10.4 Add to `admin.service.ts`: `createDictEntry(type, data)`, `editDictEntry(type, id, data)`, `deleteDictEntry(type, id)` — CRUD for Position, TacticalRole, Competition, RoleCategory based on `type` parameter. Use a switch/map to resolve the correct Prisma model.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 10.5 Add to `admin.controller.ts`: `@Get('files')`, `@Get('audit-logs')`, `@Post('matches')`, `@Put('matches/:id')`, `@Delete('matches/:id')`, `@Post('dict/:type')`, `@Put('dict/:type/:id')`, `@Delete('dict/:type/:id')`.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - **Parallel Group A** (tests are independent):
+    - [ ] 10.6 Extend `admin.controller.spec.ts` — add tests for all new content management endpoints (files, audit-logs, matches CRUD, dict CRUD).
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+    - [ ] 10.7 Extend `admin.service.spec.ts` — add tests for getFiles, getAuditLogs, match CRUD, dict CRUD with mocked Prisma.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+  - [ ] 10.8 Verify: `cd server && pnpm test -- --testPathPattern admin` — all tests pass.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+
+- [ ] 11.0 Admin: Match management pages + tests
+  - **Relevant Documentation:**
+    - `docs/features/admin-panel/design.md` — §4.5.D 赛事管理
+    - `docs/data-model.md` — Match model fields
+  - [ ] 11.1 Create `admin/src/types/match.ts` — Match type matching Prisma schema.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 11.2 Create `admin/src/services/match.ts` — `getMatches(params)` → `GET /matches` (public), `getMatchDetail(id)` → `GET /matches/:id`, `createMatch(data)` → `POST /admin/matches`, `editMatch(id, data)` → `PUT /admin/matches/:id`, `deleteMatch(id)` → `DELETE /admin/matches/:id`.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 11.3 Implement `admin/src/pages/content/matches/index.tsx` — Replace stub: `ProTable` with match columns (id, competition, homeTeam, awayTeam, score, date, actions). "新建" button navigates to `/content/matches/new`. "编辑" navigates to `/content/matches/:id`. "删除" with confirm modal.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 11.4 Create `admin/src/pages/content/matches/[id].tsx` — `ProForm` for creating/editing match. If `:id` is `new`, create mode; otherwise load existing data. Fields from Match model. Submit calls create or edit accordingly.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 11.5 Create `admin/src/services/match.spec.ts` — 5 test cases for each service function.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 11.6 Verify: `cd admin && pnpm test -- --run` — match tests pass.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+
+- [ ] 12.0 Admin: Dict + Files + Settings pages + tests
+  - **Relevant Documentation:**
+    - `docs/features/admin-panel/design.md` — §4.5.D 字典/文件, §4.5.E 审计日志, §4.9.C dict 测试
+    - `docs/data-model.md` — Position, TacticalRole, Competition, RoleCategory, FileRecord, AuditLog
+  - **Parallel Group A** (these three pages are independent of each other):
+    - [ ] 12.1 Create `admin/src/services/dict.ts` — `getPositions()`, `getTacticalRoles()`, `getCompetitions()`, `getRoleCategories()` (all use public `/dict/*` endpoints). `createDictEntry(type, data)` → `POST /admin/dict/:type`, `editDictEntry(type, id, data)` → `PUT /admin/dict/:type/:id`, `deleteDictEntry(type, id)` → `DELETE /admin/dict/:type/:id`.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+    - [ ] 12.2 Create `admin/src/services/file.ts` — `getFiles(params)` → `GET /admin/files`, `restoreFiles(fileRecordId?)` → `POST /admin/files/restore`.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+  - [ ] 12.3 Implement `admin/src/pages/content/dict/index.tsx` — Replace stub: antd `Tabs` with 4 tabs (位置/战术角色/赛事类型/角色分类). Each tab renders a `ProTable` with inline edit capability. Add/edit/delete actions per row.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 12.4 Implement `admin/src/pages/content/files/index.tsx` — Replace stub: `ProTable` showing FileRecord list (id, userId, url thumbnail, type, size, purpose, createdAt). "预览" action opens modal with full image. "恢复" action calls `restoreFiles(id)`.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 12.5 Implement `admin/src/pages/settings/index.tsx` — Replace stub: `ProTable` of AuditLog entries (operator name, target type+id, action, reason, createdAt). Filter by targetType and action.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - **Parallel Group B** (tests are independent):
+    - [ ] 12.6 Create `admin/src/services/dict.spec.ts` — test CRUD calls correct endpoints.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+    - [ ] 12.7 Create `admin/src/services/file.spec.ts` — test getFiles and restoreFiles.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+    - [ ] 12.8 Create `admin/src/pages/content/dict/index.spec.tsx` — 3 test cases: renders tabs, tab switch loads correct data, add button works.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+  - [ ] 12.9 Verify: `cd admin && pnpm test -- --run --coverage` — all tests pass, check coverage against targets (stores ≥90%, services ≥85%, router ≥80%, pages ≥60%, overall ≥70%).
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 12.10 Create phase completion summary `docs/tasks/TASK-P3-CONTENT-MANAGEMENT-COMPLETION-SUMMARY.md`
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+
+---
+
+### Phase 4: Deployment Integration
+
+**Status**: Not Started
+**Progress**: 0/4 tasks complete (0%)
+**Phase Started**: TBD
+**Phase Completed**: TBD
+
+- [ ] 13.0 Server static hosting config
+  - **Relevant Documentation:**
+    - `docs/features/admin-panel/design.md` — §4.7 构建与部署 (Server 改动)
+    - `docs/deploy.md` — Deployment guide
+    - `docs/runbook.md` — Operational procedures
+    - `server/docs/AGENTS.md` — Server config
+  - [ ] 13.1 Edit `server/src/app.module.ts`: add third entry to `ServeStaticModule.forRoot()`: `{ rootPath: join(__dirname, '..', '..', 'public', 'admin'), serveRoot: '/admin' }`. Ensure SPA fallback works (all `/admin/*` subroutes serve `index.html`).
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 13.2 Create `server/public/admin/.gitkeep` — placeholder so the directory exists for dev (actual build artifacts are gitignored).
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 13.3 Verify: `pnpm build:admin` then copy `admin/dist/*` to `server/public/admin/`, start server with `pnpm dev:server`, navigate to `http://localhost:3000/admin/login` — see the admin login page served by NestJS.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+
+- [ ] 14.0 Deployment pipeline updates
+  - **Relevant Documentation:**
+    - `docs/features/admin-panel/design.md` — §4.7 Nginx/Dockerfile/Deploy 改动
+    - `docs/deploy.md` — Current deployment pipeline
+    - `docs/runbook.md` — Deployment procedures
+  - **Parallel Group A** (file edits are independent):
+    - [ ] 14.1 Edit `server/Dockerfile`: in production stage, add `COPY --from=build /app/public ./public` after the existing COPY lines (line ~29). This copies the admin build artifacts into the Docker image.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+    - [ ] 14.2 Edit `server/nginx.conf`: add `location /admin { ... }` block (proxy_pass to server:3000 with standard headers) after the existing `/uploads` location block. See design.md §4.7 for exact config.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+    - [ ] 14.3 Edit `server/deploy.sh`: before the tar step (line ~69), add a step to build admin and copy artifacts: `echo "==> Building admin panel..." && cd "$REPO_ROOT" && pnpm --filter admin build && mkdir -p "$SERVER_DIR/public/admin" && cp -r admin/dist/* "$SERVER_DIR/public/admin/"`. This ensures the admin build is included in the deployment tarball.
+      - **Started**: TBD
+      - **Completed**: TBD
+      - **Duration**: TBD
+  - [ ] 14.4 Verify: run `bash server/deploy.sh --status` to confirm pipeline changes don't break existing deployment (dry-run if possible).
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+
+- [ ] 15.0 Final verification
+  - **Relevant Documentation:**
+    - `docs/features/admin-panel/design.md` — §9 Success Metrics
+    - `docs/testing.md` — Test strategy
+  - [ ] 15.1 Run `cd admin && pnpm test -- --run --coverage` — verify all unit tests pass and coverage meets targets.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 15.2 Run `cd admin && pnpm exec playwright test` — verify all smoke tests pass (requires server + seeded DB).
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 15.3 Run `cd server && pnpm test` — verify all server tests pass (including new admin tests).
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 15.4 Run `pnpm build:admin` — verify build succeeds and output size < 2MB gzip.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 15.5 Manual end-to-end test: login → dashboard shows stats → audit list loads → approve a player → user list loads → edit a user → match list loads → dict tabs work → files list loads → settings shows audit logs.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+
+- [ ] 16.0 Documentation update
+  - **Relevant Documentation:**
+    - `docs/features/admin-panel/design.md` — Full design reference
+    - `docs/architecture.md` — System boundaries (add admin)
+    - `docs/features.md` — Feature inventory
+    - `docs/setup.md` — Dev environment
+    - `docs/deploy.md` — Deployment guide
+    - `AGENTS.md` — Project overview
+  - [ ] 16.1 Update `AGENTS.md`: add admin/ to project overview, add `pnpm dev:admin` / `pnpm build:admin` / `pnpm test:admin` to common commands, add admin architecture section.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 16.2 Update `docs/architecture.md`: add admin panel as third component, document admin→server API relationship.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 16.3 Update `docs/features.md`: add admin panel entry with code areas.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 16.4 Update `docs/deploy.md`: document admin build + deploy integration.
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 16.5 Create `admin/docs/AGENTS.md` — admin package orientation (tech stack, directory structure, dev commands, key patterns).
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD
+  - [ ] 16.6 Create phase completion summary `docs/tasks/TASK-P4-DEPLOYMENT-COMPLETION-SUMMARY.md`
+    - **Started**: TBD
+    - **Completed**: TBD
+    - **Duration**: TBD

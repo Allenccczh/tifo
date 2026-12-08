@@ -1,0 +1,41 @@
+@import '../../styles/tifo-variables';
+
+.multi-picker {
+  &__toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--nutui-spacing-13) var(--nutui-spacing-16);
+    border-bottom: 1px solid rgba($color-brand-deep, 0.06);
+  }
+
+  &__cancel {
+    font-size: var(--nutui-font-size-base);
+    color: var(--nutui-color-text);
+  }
+
+  &__title {
+    font-size: var(--nutui-font-size-l);
+    font-weight: 500;
+    color: var(--nutui-color-title);
+  }
+
+  &__confirm {
+    font-size: var(--nutui-font-size-base);
+    color: var(--nutui-color-primary);
+    font-weight: 500;
+    text-align: right;
+  }
+
+  &__body {
+    height: 50vh;
+    padding: var(--nutui-spacing-8) var(--nutui-spacing-16) var(--nutui-spacing-16);
+  }
+
+  &__group {
+    display: block;
+    font-size: var(--nutui-font-size-s);
+    color: var(--nutui-color-text-help);
+    padding: var(--nutui-spacing-10) 0 var(--nutui-spacing-4);
+  }
+}

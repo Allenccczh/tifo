@@ -1,0 +1,60 @@
+.job-reminder-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 12px 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--tifo-color-primary-light, #edf7f2);
+  flex-shrink: 0;
+}
+
+.job-reminder-bar__summary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.job-reminder-bar__title {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.job-reminder-bar__conditions {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: var(--tifo-text-secondary, #525d57);
+}
+
+.job-reminder-sheet {
+  padding: 22px 20px calc(12px + env(safe-area-inset-bottom));
+}
+
+.job-reminder-sheet__title {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.job-reminder-sheet__rows {
+  margin: 10px 0 16px;
+}
+
+.job-reminder-sheet__row {
+  display: grid;
+  grid-template-columns: 80px minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--tifo-border-color, #edf0ef);
+  font-size: 14px;
+
+  text:last-child,
+  taro-text-core:last-child {
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+}

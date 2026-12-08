@@ -1,0 +1,17 @@
+{
+  "table": "role_category",
+  "comment": "职业类别字典表(球员/教练/医务/后勤/管理)",
+  "columns": [
+    { "name": "id",         "type": "INT UNSIGNED", "primaryKey": true, "autoIncrement": true },
+    { "name": "name",       "type": "VARCHAR(20)",  "nullable": false, "comment": "类别名称" },
+    { "name": "enabled",    "type": "BOOLEAN",      "nullable": false, "default": true, "comment": "V1.0 仅启用球员" },
+    { "name": "sort_order", "type": "INT",          "nullable": false, "default": 0 }
+  ],
+  "seedData": [
+    { "name": "球员", "enabled": true },
+    { "name": "教练", "enabled": false },
+    { "name": "医务", "enabled": false },
+    { "name": "后勤", "enabled": false },
+    { "name": "管理", "enabled": false }
+  ]
+}

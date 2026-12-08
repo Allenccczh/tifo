@@ -1,0 +1,21 @@
+.review-result {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px 16px;
+}
+
+.review-result__summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+  background: var(--tifo-color-surface-cream, #fff);
+  border-radius: 12px;
+}
+
+.review-result__status {
+  font-size: 22px;
+  font-weight: 700;
+}

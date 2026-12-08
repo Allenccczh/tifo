@@ -1,0 +1,3 @@
+ALTER TABLE `agent_profile`
+  ADD COLUMN `is_verified` BOOLEAN NOT NULL DEFAULT false,
+  ADD COLUMN `profile_score` TINYINT UNSIGNED NOT NULL DEFAULT 0;

@@ -1,0 +1,79 @@
+.referral-page {
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 20px 16px 36px;
+  background: #f7faf8;
+}
+
+.referral-hero {
+  position: relative;
+  height: 150px;
+  overflow: hidden;
+  border-radius: 18px;
+  color: #fff;
+  background: #12392d;
+
+  &__image { display: block; width: 100%; height: 100%; }
+  &__copy {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding-left: 18px;
+    background: linear-gradient(90deg, rgba(4, 29, 22, .85), rgba(4, 29, 22, 0) 75%);
+  }
+  &__title { font-size: 22px; font-weight: 700; }
+  &__subtitle { margin-top: 8px; font-size: 13px; opacity: .9; }
+}
+
+.referral-progress,
+.referral-card {
+  margin-top: 16px;
+  padding: 18px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(0, 76, 53, .06);
+}
+
+.referral-progress {
+  &__top { display: flex; justify-content: space-between; color: #175c47; font-size: 14px; font-weight: 600; }
+  &__track { height: 8px; margin-top: 12px; overflow: hidden; border-radius: 8px; background: #e7eee9; }
+  &__value { height: 100%; border-radius: inherit; background: #0a8c65; transition: width .2s ease; }
+}
+
+.referral-card {
+  &__title { display: block; color: #173c31; font-size: 18px; font-weight: 700; }
+}
+
+.referral-task {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 0;
+  border-bottom: 1px solid #edf2ef;
+
+  &:last-child { border-bottom: 0; padding-bottom: 2px; }
+  &__badge { display: grid; flex: 0 0 30px; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #6b7d75; background: #eef2ef; font-size: 14px; font-weight: 700; }
+  &__badge--done { color: #fff; background: #0a8c65; }
+  &__copy { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+  &__title { color: #20352e; font-size: 15px; font-weight: 600; }
+  &__description { margin-top: 4px; color: #81918a; font-size: 12px; line-height: 1.5; }
+  &__status { flex: 0 0 auto; color: #a2aaa6; font-size: 12px; }
+  &__status--done { color: #0a8c65; }
+}
+
+.referral-share,
+.referral-reward__button {
+  width: 100%;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 24px;
+  color: #fff;
+  background: #0a8c65;
+  font-size: 15px;
+}
+
+.referral-share { background: #173c31; }
+.referral-reward__button[disabled] { color: #53635a; background: #e4ebe6; }
+.referral-feedback { display: block; padding: 20px 0; color: #53635a; text-align: center; }

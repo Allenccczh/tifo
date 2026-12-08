@@ -1,0 +1,209 @@
+// ============================================================================
+// TiFo 全局样式入口
+//
+// 职责：将 tifo-variables.scss 中的 Sass $变量 映射为 CSS --自定义属性，
+//       供运行时 JS/TSX inline style 和 NutUI 组件内部消费。
+//
+// 数据流（单向，无循环）：
+//   tifo-variables.scss ($变量定义)
+//     ├──→ 本文件 @import → 生成 :root CSS 变量 (--tifo-*, --nutui-*)
+//     └──→ config/index.ts sass.resource → 注入到所有组件 .scss 文件
+//
+// 改色只需改 tifo-variables.scss，本文件和组件会自动跟随。
+// ============================================================================
+@import './styles/tifo-variables.scss';
+
+// ── 第一层：TiFo 品牌 CSS 变量 ──────────────────────────────────────────────
+// 将 Sass $变量 → --tifo-color-* CSS 变量，供 TSX inline style 或 JS 读取。
+:root,
+page {
+  height: 100%;
+  box-sizing: border-box;
+
+  // 主色 & 交互态
+  --tifo-color-primary: #{$color-primary};
+  --tifo-color-primary-stop-1: #{$color-primary-stop-1};
+  --tifo-color-primary-stop-2: #{$color-primary-stop-2};
+  --tifo-color-primary-pressed: #{$color-primary-pressed};
+  --tifo-color-primary-disabled: #{$color-primary-disabled};
+  --tifo-color-primary-disabled-special: #{$color-primary-disabled-special};
+  --tifo-color-primary-light-pressed: #{$color-primary-light-pressed};
+  --tifo-color-primary-icon: #{$color-primary-icon};
+  --tifo-color-primary-icon-disabled: #{$color-primary-icon-disabled};
+  --tifo-color-primary-specialdisabled: #{$color-primary-specialdisabled};
+
+  // 背景面 — 奶油 / 暖米 / 浅金
+  --tifo-color-surface-cream-soft: #{$color-surface-cream-soft};
+  --tifo-color-surface-cream: #{$color-surface-cream};
+  --tifo-color-surface-cream-strong: #{$color-surface-cream-strong};
+  --tifo-color-surface-warm-soft: #{$color-surface-warm-soft};
+  --tifo-color-surface-warm: #{$color-surface-warm};
+  --tifo-color-surface-warm-strong: #{$color-surface-warm-strong};
+  --tifo-color-surface-gold-soft: #{$color-surface-gold-soft};
+  --tifo-color-surface-gold: #{$color-surface-gold};
+  --tifo-color-surface-gold-strong: #{$color-surface-gold-strong};
+
+  // 品牌色 — 深绿 / 暖橙 / 草地绿
+  --tifo-color-brand-deep-soft: #{$color-brand-deep-soft};
+  --tifo-color-brand-deep: #{$color-brand-deep};
+  --tifo-color-brand-deep-strong: #{$color-brand-deep-strong};
+  --tifo-color-brand-accent-soft: #{$color-brand-accent-soft};
+  --tifo-color-brand-accent: #{$color-brand-accent};
+  --tifo-color-brand-accent-strong: #{$color-brand-accent-strong};
+  --tifo-color-brand-field-soft: #{$color-brand-field-soft};
+  --tifo-color-brand-field: #{$color-brand-field};
+  --tifo-color-brand-field-strong: #{$color-brand-field-strong};
+
+  // 天空蓝系
+  --tifo-color-sky-soft: #{$color-sky-soft};
+  --tifo-color-sky: #{$color-sky};
+  --tifo-color-sky-strong: #{$color-sky-strong};
+  --tifo-color-sky-mist-soft: #{$color-sky-mist-soft};
+  --tifo-color-sky-mist: #{$color-sky-mist};
+  --tifo-color-sky-mist-strong: #{$color-sky-mist-strong};
+  --tifo-color-sky-clear-soft: #{$color-sky-clear-soft};
+  --tifo-color-sky-clear: #{$color-sky-clear};
+  --tifo-color-sky-clear-strong: #{$color-sky-clear-strong};
+  --tifo-color-sky-night-soft: #{$color-sky-night-soft};
+  --tifo-color-sky-night: #{$color-sky-night};
+  --tifo-color-sky-night-strong: #{$color-sky-night-strong};
+
+  // 其他
+  --tifo-color-inactive: #7d7e80;
+
+  // 领域语义色 — 球员(绿) / 球队(蓝) / 赛事(橙)
+  --tifo-color-domain-player: #{$color-domain-player};
+  --tifo-color-domain-player-soft: #{$color-domain-player-soft};
+  --tifo-color-domain-player-strong: #{$color-domain-player-strong};
+  --tifo-color-domain-player-bg: #{$color-domain-player-bg};
+  --tifo-color-domain-player-bg-strong: #{$color-domain-player-bg-strong};
+  --tifo-color-domain-team: #{$color-domain-team};
+  --tifo-color-domain-team-soft: #{$color-domain-team-soft};
+  --tifo-color-domain-team-strong: #{$color-domain-team-strong};
+  --tifo-color-domain-team-bg: #{$color-domain-team-bg};
+  --tifo-color-domain-team-bg-strong: #{$color-domain-team-bg-strong};
+  --tifo-color-domain-match: #{$color-domain-match};
+  --tifo-color-domain-match-soft: #{$color-domain-match-soft};
+  --tifo-color-domain-match-strong: #{$color-domain-match-strong};
+  --tifo-color-domain-match-bg: #{$color-domain-match-bg};
+  --tifo-color-domain-match-bg-strong: #{$color-domain-match-bg-strong};
+
+  // ── 第二层：NutUI 主题桥接 ──────────────────────────────────────────────
+  // 将 --tifo-* 映射到 --nutui-*，让 NutUI 组件跟随品牌色。
+  // stop-1/2 统一为 primary 色值 → 消除 NutUI 默认的渐变效果。
+
+  // Primary
+  --nutui-color-primary: var(--tifo-color-primary);
+  --nutui-color-primary-stop-1: var(--tifo-color-primary);   // 同色 = 去渐变
+  --nutui-color-primary-stop-2: var(--tifo-color-primary);   // 同色 = 去渐变
+  --nutui-tag-primary-background-color: var(--tifo-color-primary); // Tag 独有变量，覆盖硬编码渐变
+  --nutui-color-primary-pressed: var(--tifo-color-primary-pressed);
+  --nutui-color-primary-disabled: var(--tifo-color-primary-disabled);
+  --nutui-color-primary-disabled-special: var(--tifo-color-primary-disabled-special);
+  --nutui-color-primary-light-pressed: var(--tifo-color-primary-light-pressed);
+  --nutui-color-primary-icon: var(--tifo-color-primary-icon);
+  --nutui-color-primary-icon-disabled: var(--tifo-color-primary-icon-disabled);
+  --nutui-color-primary-specialdisabled: var(--tifo-color-primary-specialdisabled);
+
+  // Info (天空蓝)
+  --nutui-color-info: var(--tifo-color-sky-clear);
+  --nutui-color-info-pressed: var(--tifo-color-sky-clear-strong);
+  --nutui-color-info-disabled: var(--tifo-color-sky-mist);
+  --nutui-color-info-light: var(--tifo-color-sky-soft);
+  --nutui-color-info-background: var(--tifo-color-sky-clear);
+
+  // Success (草地绿)
+  --nutui-color-success: var(--tifo-color-brand-field);
+  --nutui-color-success-pressed: var(--tifo-color-brand-field-strong);
+  --nutui-color-success-disabled: var(--tifo-color-brand-field-soft);
+  --nutui-color-success-light: var(--tifo-color-surface-cream-soft);
+  --nutui-color-success-background: var(--tifo-color-brand-field);
+  --nutui-color-success-text: var(--tifo-color-brand-field-strong);
+
+  // Warning (浅金)
+  --nutui-color-warning: var(--tifo-color-surface-gold-strong);
+  --nutui-color-warning-pressed: var(--tifo-color-brand-accent);
+  --nutui-color-warning-disabled: var(--tifo-color-surface-gold);
+  --nutui-color-warning-light: var(--tifo-color-surface-gold-soft);
+  --nutui-color-warning-background: var(--tifo-color-surface-gold-strong);
+  --nutui-color-warning-text: var(--tifo-color-brand-accent-strong);
+
+  // Danger (暖橙)
+  --nutui-color-danger: var(--tifo-color-brand-accent);
+  --nutui-color-danger-pressed: var(--tifo-color-brand-accent-strong);
+  --nutui-color-danger-disabled: var(--tifo-color-brand-accent-soft);
+  --nutui-color-danger-light: var(--tifo-color-surface-gold-soft);
+  --nutui-color-danger-background: var(--tifo-color-brand-accent);
+  --nutui-color-danger-text: var(--tifo-color-brand-accent-strong);
+
+  // 背景 & 边框 & 文字
+  --nutui-color-background: var(--tifo-color-surface-warm-soft);
+  --nutui-color-background-overlay: var(--tifo-color-surface-cream);
+  --nutui-color-background-sunken: var(--tifo-color-surface-warm);
+  --nutui-color-border: rgba(20, 53, 42, 0.08);
+  --nutui-color-border-disabled: var(--tifo-color-sky-mist);
+  --nutui-color-title: #{$color-title};
+  --nutui-color-text: #{$color-text};
+  --nutui-color-text-help: #{$color-text-help};
+  --nutui-color-text-disabled: #{$color-text-disabled};
+  --nutui-color-text-dark: #{$color-text-dark};
+  --nutui-color-text-link: var(--tifo-color-sky-night);
+
+  // ── Button 尺寸 & 圆角规范 ──
+  // xlarge: 登录、核心 CTA
+  --nutui-button-xlarge-height: 48px;
+  --nutui-button-xlarge-font-size: 16px;
+  --nutui-button-xlarge-border-radius: 12px;
+  --nutui-button-xlarge-padding: 0 24px;
+  // large: 页面底部操作（发起私聊、提交）
+  --nutui-button-large-height: 44px;
+  --nutui-button-large-font-size: 15px;
+  --nutui-button-large-border-radius: 10px;
+  --nutui-button-large-padding: 0 16px;
+  // default: 表单确认、次要操作
+  --nutui-button-default-height: 36px;
+  --nutui-button-default-font-size: 14px;
+  --nutui-button-border-radius: 8px;
+  --nutui-button-normal-padding: 0 14px;
+  // small: 聊天发送、筛选器按钮
+  --nutui-button-small-height: 28px;
+  --nutui-button-small-font-size: 12px;
+  --nutui-button-small-border-radius: 6px;
+  --nutui-button-small-padding: 0 10px;
+  // mini
+  --nutui-button-mini-height: 24px;
+  --nutui-button-mini-font-size: 11px;
+  --nutui-button-mini-border-radius: 4px;
+}
+
+// ── 全局基础样式 ─────────────────────────────────────────────────────────
+
+body,
+page,
+taro-page-core {
+  background-color: var(--tifo-color-surface-warm-soft);
+  color: var(--tifo-color-brand-deep);
+}
+
+// Override Taro H5 router's white page background (needs !important to beat Taro's late-loading CSS)
+.taro_router > .taro_page {
+  background-color: var(--tifo-color-surface-warm-soft) !important;
+}
+
+// NutUI plain tags: clear gradient background-image so white bg shows through
+.nut-tag-plain {
+  background-image: none;
+}
+
+// 页面通用容器默认内边距（各页面 SCSS 可按需覆盖，如 home.scss 覆盖为 12px）
+.page-container {
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+// ── NutUI H5 TextArea autoSize 修正 ──────────────────────────────────────────
+// H5 包装层固定为 40px，需随内部输入框增高；仅匹配 H5 标签，
+// 避免 height: auto !important 覆盖微信原生 textarea 的自动高度。
+.nut-textarea taro-textarea-core.nut-textarea-textarea {
+  height: auto !important;
+}

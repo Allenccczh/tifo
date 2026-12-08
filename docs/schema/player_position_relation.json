@@ -1,0 +1,16 @@
+{
+  "table": "player_position_relation",
+  "comment": "球员 <-> 场上位置 多对多关联",
+  "columns": [
+    { "name": "id",          "type": "INT UNSIGNED", "primaryKey": true, "autoIncrement": true },
+    { "name": "player_id",   "type": "INT UNSIGNED", "nullable": false, "comment": "FK -> player_profile.id" },
+    { "name": "position_id", "type": "INT UNSIGNED", "nullable": false, "comment": "FK -> position.id" }
+  ],
+  "indexes": [
+    { "name": "uk_player_position", "columns": ["player_id", "position_id"], "unique": true }
+  ],
+  "foreignKeys": [
+    { "columns": ["player_id"],   "references": "player_profile(id)", "onDelete": "CASCADE" },
+    { "columns": ["position_id"], "references": "position(id)",       "onDelete": "CASCADE" }
+  ]
+}

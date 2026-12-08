@@ -1,0 +1,30 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "tasks": {
+    "build": {
+      "outputs": ["dist/**", ".taro/**"]
+    },
+    "build:weapp": {
+      "outputs": ["dist/**", ".taro/**"]
+    },
+    "build:h5": {
+      "outputs": ["dist/**", ".taro/**"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    },
+    "dev:weapp": {
+      "cache": false,
+      "persistent": true
+    },
+    "dev:h5": {
+      "cache": false,
+      "persistent": true
+    },
+    "test": {
+      "outputs": ["coverage/**"]
+    },
+    "lint": {}
+  }
+}

@@ -1,0 +1,99 @@
+@import '@/styles/_page-mixins.scss';
+
+.home-page {
+  @include page-fixed;
+}
+
+// 顶部三个 tab：球员、球队/经纪、职位
+// 简化版：去掉装饰性 hero 卡片，只保留紧凑的 segmented 控件，腾出空间展示更多列表
+.home-tabs {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 0;
+  background: rgba($color-brand-deep, 0.06);
+  border-radius: 20px;
+  padding: 3px;
+  margin: 8px 0 12px;
+
+  &__item {
+    flex: 1;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border-radius: 18px;
+    font-size: 14px;
+    color: rgba($color-brand-deep, 0.6);
+    transition: all 0.25s ease;
+
+    &--active {
+      color: $color-surface-cream;
+      font-weight: bold;
+      background: linear-gradient(145deg, $color-brand-deep 0%, $color-brand-field 100%);
+    }
+  }
+
+  // 各 tab 激活时的主题色
+  &--job .home-tabs__item--active {
+    background: linear-gradient(145deg, $color-brand-accent-strong 0%, $color-brand-accent 100%);
+  }
+
+  &--team .home-tabs__item--active {
+    background: linear-gradient(145deg, $color-sky-night-strong 0%, $color-sky-night-soft 100%);
+  }
+
+  &--player .home-tabs__item--active {
+    background: linear-gradient(145deg, $color-brand-deep 0%, $color-brand-field 100%);
+  }
+}
+
+
+
+.list-container {
+  flex: 1;
+  height: 0;
+  @include hide-scrollbar;
+
+  &--team .entity-card {
+    background: linear-gradient(168deg, $color-surface-gold-soft 30%, rgba($color-sky-strong, 0.20) 100%);
+  }
+
+  &--team .entity-card__header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 8px;
+  }
+
+  &--team .entity-card__badge {
+    position: static;
+    grid-area: 1 / 2;
+    align-self: start;
+  }
+
+  &--player .entity-card {
+    background: linear-gradient(168deg, $color-surface-gold-soft 30%, rgba($color-brand-field, 0.16) 100%);
+  }
+
+  .nut-cell-group,
+  .nut-cellgroup {
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .entity-card {
+    margin-bottom: 12px;
+  }
+}
+
+.home-list-content {
+  padding-bottom: calc(60px + env(safe-area-inset-bottom));
+}
+
+.home-list-status {
+  padding: 16px 0;
+  text-align: center;
+  color: var(--tifo-color-primary);
+}

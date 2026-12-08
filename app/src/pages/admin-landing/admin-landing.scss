@@ -1,0 +1,38 @@
+.admin-landing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 64px 32px;
+  text-align: center;
+
+  &__icon {
+    font-size: 72px;
+    margin-bottom: 16px;
+  }
+
+  &__title {
+    font-size: 36px;
+    font-weight: 600;
+    color: var(--tifo-text-strong, #1a1a1a);
+    margin-bottom: 16px;
+  }
+
+  &__desc {
+    font-size: 26px;
+    color: var(--tifo-text-base, #666);
+    line-height: 1.6;
+    margin-bottom: 32px;
+  }
+
+  &__url {
+    font-size: 24px;
+    color: var(--tifo-primary-base, #2b6cb0);
+    word-break: break-all;
+    background: var(--tifo-bg-soft, #f5f7fa);
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 32px;
+    width: 100%;
+    box-sizing: border-box;
+  }
+}

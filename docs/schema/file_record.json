@@ -1,0 +1,20 @@
+{
+  "table": "file_record",
+  "comment": "文件上传记录",
+  "columns": [
+    { "name": "id",         "type": "INT UNSIGNED",  "primaryKey": true, "autoIncrement": true },
+    { "name": "user_id",    "type": "INT UNSIGNED",  "nullable": false, "comment": "FK -> user.id, 上传者" },
+    { "name": "file_url",   "type": "VARCHAR(500)",  "nullable": false, "comment": "COS 文件 URL" },
+    { "name": "file_type",  "type": "VARCHAR(20)",   "nullable": true,  "comment": "MIME 类型" },
+    { "name": "file_size",  "type": "INT UNSIGNED",  "nullable": true,  "comment": "文件大小 (bytes)" },
+    { "name": "purpose",    "type": "VARCHAR(50)",   "nullable": true,  "comment": "用途:avatar / logo / business_license / contract_proof / social_qr / gallery" },
+    { "name": "created_at", "type": "DATETIME",      "nullable": false, "default": "CURRENT_TIMESTAMP" }
+  ],
+  "indexes": [
+    { "name": "idx_file_user",    "columns": ["user_id"] },
+    { "name": "idx_file_purpose", "columns": ["purpose"] }
+  ],
+  "foreignKeys": [
+    { "columns": ["user_id"], "references": "user(id)", "onDelete": "CASCADE" }
+  ]
+}

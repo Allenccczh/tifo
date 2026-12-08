@@ -1,0 +1,61 @@
+{
+  "table": "player_profile",
+  "comment": "球员档案 - 与 user 1:1",
+  "columns": [
+    { "name": "id",                "type": "INT UNSIGNED",   "primaryKey": true, "autoIncrement": true },
+    { "name": "user_id",           "type": "INT UNSIGNED",   "nullable": false, "unique": true, "comment": "FK -> user.id" },
+
+    { "name": "real_name",         "type": "VARCHAR(50)",    "nullable": false, "comment": "姓名" },
+    { "name": "nationality",       "type": "VARCHAR(50)",    "nullable": false, "comment": "国籍" },
+    { "name": "id_number",         "type": "VARCHAR(30)",    "nullable": false, "comment": "身份证/护照号(加密存储)" },
+    { "name": "gender",            "type": "TINYINT",        "nullable": false, "comment": "性别:1=男, 2=女" },
+    { "name": "birth_date",        "type": "DATE",           "nullable": false, "comment": "出生日期" },
+    { "name": "height",            "type": "SMALLINT UNSIGNED", "nullable": false, "comment": "身高 cm" },
+    { "name": "weight",            "type": "SMALLINT UNSIGNED", "nullable": false, "comment": "体重 kg" },
+    { "name": "preferred_foot",    "type": "VARCHAR(10)",    "nullable": false, "comment": "惯用脚:left / right" },
+
+    { "name": "hukou_province",    "type": "VARCHAR(30)",    "nullable": false, "comment": "户籍-省" },
+    { "name": "hukou_city",        "type": "VARCHAR(30)",    "nullable": true,  "comment": "户籍-市" },
+    { "name": "hukou_district",    "type": "VARCHAR(30)",    "nullable": true,  "comment": "户籍-区" },
+    { "name": "hukou_street",      "type": "VARCHAR(50)",    "nullable": true,  "comment": "户籍-街镇" },
+    { "name": "current_locations", "type": "JSON",           "nullable": true,  "comment": "当前所在地(多选)[{province,city,district,street}]" },
+
+    { "name": "education_status",  "type": "VARCHAR(20)",    "nullable": true,  "comment": "学籍状态:enrolled / graduated" },
+    { "name": "education_detail",  "type": "VARCHAR(200)",   "nullable": true,  "comment": "学校名称/城市" },
+    { "name": "social_insurance",  "type": "VARCHAR(10)",    "nullable": true,  "comment": "社保状态:yes / no" },
+    { "name": "insurance_location","type": "VARCHAR(100)",   "nullable": true,  "comment": "社保所在地" },
+    { "name": "property_locations","type": "JSON",           "nullable": true,  "comment": "房产所在城市(多选)" },
+
+    { "name": "match_types",       "type": "JSON",           "nullable": false, "comment": "比赛类型(多选)['11v11','6-10','5v5','<5']" },
+
+    { "name": "career_status",     "type": "VARCHAR(20)",    "nullable": true,  "comment": "职业状态:active / former / amateur" },
+    { "name": "last_contract_end", "type": "DATE",           "nullable": true,  "comment": "最后一份职业合同到期日期" },
+    { "name": "contract_proof_url","type": "VARCHAR(500)",   "nullable": true,  "comment": "合同材料证明图片 URL" },
+    { "name": "played_last_year",  "type": "BOOLEAN",        "nullable": true,  "comment": "近一年是否参赛(业余时显示)" },
+    { "name": "latest_team",       "type": "VARCHAR(100)",   "nullable": true,  "comment": "最近效力球队" },
+
+    { "name": "national_team_exp", "type": "JSON",           "nullable": true,  "comment": "国字号经历(多选)" },
+    { "name": "pro_leagues",       "type": "JSON",           "nullable": true,  "comment": "亚冠/中超/中甲/中乙(多选)" },
+    { "name": "pro_highlights",    "type": "JSON",           "nullable": false, "comment": "职业高光(字符串数组，默认[])" },
+    { "name": "amateur_highlights","type": "JSON",           "nullable": false, "comment": "业余高光(字符串数组，默认[])" },
+    { "name": "campus_highlights", "type": "JSON",           "nullable": false, "comment": "校园高光(字符串数组，默认[])" },
+
+    { "name": "availability_types","type": "JSON",           "nullable": true,  "comment": "可参与类型(多选)['fulltime','weekend','short_term','relocate']" },
+    { "name": "social_qr_url",     "type": "VARCHAR(500)",   "nullable": true,  "comment": "抖音/小红书二维码图片 URL" },
+
+    { "name": "audit_status",      "type": "TINYINT",        "nullable": false, "default": 0, "comment": "审核状态:0=待审核, 1=通过, 2=驳回" },
+    { "name": "reject_reason",     "type": "TEXT",           "nullable": true,  "comment": "驳回原因" },
+    { "name": "created_at",        "type": "DATETIME",       "nullable": false, "default": "CURRENT_TIMESTAMP" },
+    { "name": "updated_at",        "type": "DATETIME",       "nullable": false, "default": "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" }
+  ],
+  "indexes": [
+    { "name": "idx_player_career_status",  "columns": ["career_status"] },
+    { "name": "idx_player_audit_status",   "columns": ["audit_status"] },
+    { "name": "idx_player_nationality",    "columns": ["nationality"] },
+    { "name": "idx_player_birth_date",     "columns": ["birth_date"] },
+    { "name": "idx_player_hukou_province", "columns": ["hukou_province"] }
+  ],
+  "foreignKeys": [
+    { "columns": ["user_id"], "references": "user(id)", "onDelete": "CASCADE" }
+  ]
+}

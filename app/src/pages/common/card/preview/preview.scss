@@ -1,0 +1,100 @@
+.card-preview {
+  padding-bottom: 16px;
+
+  &__canvas {
+    display: block;
+    width: 100%;
+    max-width: 375px;
+    margin: 0 auto;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 8px;
+    padding: 16px;
+  }
+
+  &__action {
+    flex: 1;
+  }
+
+  &__fields {
+    margin-top: 8px;
+    padding: 0 16px;
+  }
+
+  &__fields-title {
+    padding: 12px 0 8px;
+    color: var(--tifo-color-brand-deep);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  &__field {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 58px;
+    padding: 10px 12px;
+    background: #fff;
+    border-bottom: 1px solid rgba(20, 53, 42, 0.08);
+
+    &:first-of-type {
+      border-radius: 6px 6px 0 0;
+    }
+
+    &:last-child {
+      border-bottom: 0;
+      border-radius: 0 0 6px 6px;
+    }
+  }
+
+  &__field-copy {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__field-label {
+    color: var(--tifo-color-brand-deep);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  &__field-hint {
+    color: rgba(20, 53, 42, 0.58);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  &__photo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 12px 16px 0;
+    padding: 12px;
+    background: #fff;
+    border-radius: 6px;
+  }
+
+  &__photo-copy {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__photo-thumb {
+    width: 56px;
+    height: 68px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    background: rgba(20, 53, 42, 0.06);
+  }
+}

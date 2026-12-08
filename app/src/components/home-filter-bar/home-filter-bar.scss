@@ -1,0 +1,39 @@
+.home-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 12px;
+  background: $color-background;
+}
+
+.home-toolbar__search {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border-radius: 18px;
+  background: $color-background-overlay;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  overflow: hidden;
+
+  .nut-input {
+    padding: 0;
+    height: 36px;
+    font-size: 14px;
+    background: transparent;
+  }
+}
+
+.home-toolbar__action {
+  flex-shrink: 0;
+  height: 36px;
+  border-radius: 18px;
+  background: $color-background-overlay;
+  color: $color-brand-deep-soft;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 14px;
+  font-size: 14px;
+}

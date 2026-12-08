@@ -1,0 +1,16 @@
+{
+  "table": "player_tactical_role_relation",
+  "comment": "球员 <-> 战术角色 多对多关联",
+  "columns": [
+    { "name": "id",               "type": "INT UNSIGNED", "primaryKey": true, "autoIncrement": true },
+    { "name": "player_id",        "type": "INT UNSIGNED", "nullable": false, "comment": "FK -> player_profile.id" },
+    { "name": "tactical_role_id", "type": "INT UNSIGNED", "nullable": false, "comment": "FK -> tactical_role.id" }
+  ],
+  "indexes": [
+    { "name": "uk_player_tactical", "columns": ["player_id", "tactical_role_id"], "unique": true }
+  ],
+  "foreignKeys": [
+    { "columns": ["player_id"],        "references": "player_profile(id)", "onDelete": "CASCADE" },
+    { "columns": ["tactical_role_id"], "references": "tactical_role(id)",  "onDelete": "CASCADE" }
+  ]
+}

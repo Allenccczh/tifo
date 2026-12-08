@@ -1,0 +1,16 @@
+{
+  "table": "admin_permission",
+  "comment": "管理员权限表(V1.0 结构预留)",
+  "columns": [
+    { "name": "id",         "type": "INT UNSIGNED", "primaryKey": true, "autoIncrement": true },
+    { "name": "user_id",    "type": "INT UNSIGNED", "nullable": false, "comment": "FK -> user.id, 管理员用户" },
+    { "name": "permission", "type": "VARCHAR(50)",  "nullable": false, "comment": "权限标识:player:audit / team:audit / player:edit / team:edit" },
+    { "name": "created_at", "type": "DATETIME",     "nullable": false, "default": "CURRENT_TIMESTAMP" }
+  ],
+  "indexes": [
+    { "name": "uk_admin_perm", "columns": ["user_id", "permission"], "unique": true }
+  ],
+  "foreignKeys": [
+    { "columns": ["user_id"], "references": "user(id)", "onDelete": "CASCADE" }
+  ]
+}

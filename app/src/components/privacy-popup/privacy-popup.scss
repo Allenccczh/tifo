@@ -1,0 +1,61 @@
+.privacy-popup {
+  padding: 24px 20px calc(20px + env(safe-area-inset-bottom));
+
+  &__title {
+    display: block;
+    font-size: 17px;
+    font-weight: 600;
+    text-align: center;
+    color: var(--tifo-color-brand-deep);
+  }
+
+  &__body {
+    margin: 16px 0 24px;
+  }
+
+  &__text {
+    display: block;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--tifo-color-brand-deep-soft);
+
+    & + & {
+      margin-top: 10px;
+    }
+  }
+
+  &__link {
+    color: var(--tifo-color-sky-night);
+    font-weight: 500;
+  }
+
+  &__actions {
+    display: flex;
+    gap: 12px;
+  }
+
+  &__btn {
+    flex: 1;
+    height: 44px;
+    line-height: 44px;
+    margin: 0;
+    padding: 0;
+    font-size: 15px;
+    border-radius: 10px;
+    text-align: center;
+
+    &::after {
+      border: none;
+    }
+
+    &--ghost {
+      color: var(--tifo-color-brand-deep);
+      background-color: var(--tifo-color-surface-warm);
+    }
+
+    &--primary {
+      color: #fff;
+      background-color: var(--tifo-color-primary);
+    }
+  }
+}

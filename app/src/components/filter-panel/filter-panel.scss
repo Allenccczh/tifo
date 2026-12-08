@@ -1,0 +1,114 @@
+@import '@/styles/_page-mixins.scss';
+
+.filter-panel {
+  height: 78vh;
+  display: flex;
+  flex-direction: column;
+  background: $color-background-overlay;
+}
+
+.filter-panel__header {
+  padding: 18px 20px 14px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 600;
+  color: $color-title;
+}
+
+.filter-panel__body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.filter-panel__nav {
+  width: 104px;
+  background: $color-background-sunken;
+  overflow-y: auto;
+  @include hide-scrollbar;
+}
+
+.filter-panel__nav-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 18px 12px;
+  color: $color-brand-deep-soft;
+  font-size: 14px;
+  border-left: 3px solid transparent;
+}
+
+.filter-panel__count {
+  min-width: 18px;
+  height: 18px;
+  line-height: 18px;
+  border-radius: 9px;
+  text-align: center;
+  background: $color-primary;
+  color: $color-surface-cream;
+  font-size: 11px;
+}
+
+.filter-panel__nav-item--active {
+  background: $color-background-overlay;
+  color: $color-primary;
+  font-weight: 600;
+  border-left-color: $color-primary;
+}
+
+.filter-panel__content {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  padding: 16px;
+}
+
+.filter-panel__section-title {
+  display: block;
+  flex-shrink: 0;
+  margin-bottom: 14px;
+  color: $color-title;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.filter-panel__options-scroll {
+  flex: 1;
+  height: 0;
+}
+
+.filter-panel__options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.filter-panel__option {
+  padding: 12px 10px;
+  border-radius: 10px;
+  background: $color-background;
+  text-align: center;
+  color: $color-brand-deep-soft;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.filter-panel__option--active {
+  background: $color-info-light;
+  color: $color-primary;
+  border: 1px solid $color-sky;
+}
+
+.filter-panel__footer {
+  display: flex;
+  gap: 12px;
+  padding: 14px 16px 18px;
+  border-top: 1px solid $color-surface-cream-strong;
+}
+
+.filter-panel__button {
+  flex: 1;
+}

@@ -1,0 +1,16 @@
+{
+  "table": "user_role_relation",
+  "comment": "用户 <-> 职业类别 多对多关联",
+  "columns": [
+    { "name": "id",               "type": "INT UNSIGNED", "primaryKey": true, "autoIncrement": true },
+    { "name": "user_id",          "type": "INT UNSIGNED", "nullable": false, "comment": "FK -> user.id" },
+    { "name": "role_category_id", "type": "INT UNSIGNED", "nullable": false, "comment": "FK -> role_category.id" }
+  ],
+  "indexes": [
+    { "name": "uk_user_role", "columns": ["user_id", "role_category_id"], "unique": true }
+  ],
+  "foreignKeys": [
+    { "columns": ["user_id"],          "references": "user(id)",          "onDelete": "CASCADE" },
+    { "columns": ["role_category_id"], "references": "role_category(id)", "onDelete": "CASCADE" }
+  ]
+}

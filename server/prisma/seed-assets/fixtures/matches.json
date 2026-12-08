@@ -1,0 +1,137 @@
+[
+  {
+    "competition": "中超联赛", "competitionType": "professional",
+    "homeTeam": "武汉三镇", "homeTeamShort": "三镇", "homeTeamLogo": "seed-avatar-fixture-logo-wuhansz.png",
+    "awayTeam": "北京国安", "awayTeamShort": "国安", "awayTeamLogo": "seed-avatar-fixture-logo-guoan.png",
+    "homeScore": null, "awayScore": null,
+    "matchDate": "2025-03-22", "matchTime": "19:35",
+    "venue": "武汉五环体育中心", "city": "武汉",
+    "status": "upcoming", "round": "第3轮", "highlight": null
+  },
+  {
+    "competition": "中超联赛", "competitionType": "professional",
+    "homeTeam": "成都蓉城", "homeTeamShort": "蓉城", "homeTeamLogo": "seed-avatar-fixture-logo-rongcheng.png",
+    "awayTeam": "上海海港", "awayTeamShort": "海港", "awayTeamLogo": "seed-avatar-fixture-logo-shanghaiport.png",
+    "homeScore": null, "awayScore": null,
+    "matchDate": "2025-03-23", "matchTime": "15:00",
+    "venue": "凤凰山体育公园", "city": "成都",
+    "status": "upcoming", "round": "第3轮", "highlight": null
+  },
+  {
+    "competition": "中甲联赛", "competitionType": "professional",
+    "homeTeam": "浙江绿城", "homeTeamShort": "绿城", "homeTeamLogo": "seed-avatar-fixture-logo-lvcheng.png",
+    "awayTeam": "申鑫体育", "awayTeamShort": "申鑫", "awayTeamLogo": null,
+    "homeScore": null, "awayScore": null,
+    "matchDate": "2025-03-24", "matchTime": "18:00",
+    "venue": "杭州黄龙体育中心", "city": "杭州",
+    "status": "upcoming", "round": "第2轮", "highlight": null
+  },
+  {
+    "competition": "深圳业余联赛", "competitionType": "amateur",
+    "homeTeam": "深圳雷霆", "homeTeamShort": "雷霆", "homeTeamLogo": null,
+    "awayTeam": "南山猎豹", "awayTeamShort": "猎豹", "awayTeamLogo": null,
+    "homeScore": 3, "awayScore": 1,
+    "matchDate": "2025-03-15", "matchTime": "15:00",
+    "venue": "南山体育中心", "city": "深圳",
+    "status": "finished", "round": "第5轮", "highlight": "陈伟明梅开二度"
+  },
+  {
+    "competition": "中超联赛", "competitionType": "professional",
+    "homeTeam": "北京国安", "homeTeamShort": "国安", "homeTeamLogo": "seed-avatar-fixture-logo-guoan.png",
+    "awayTeam": "山东泰山", "awayTeamShort": "泰山", "awayTeamLogo": "seed-avatar-fixture-logo-taishan.png",
+    "homeScore": 2, "awayScore": 2,
+    "matchDate": "2025-03-15", "matchTime": "19:35",
+    "venue": "工人体育场", "city": "北京",
+    "status": "finished", "round": "第2轮", "highlight": "补时绝平，精彩对决"
+  },
+  {
+    "competition": "中超联赛", "competitionType": "professional",
+    "homeTeam": "上海申花", "homeTeamShort": "申花", "homeTeamLogo": "seed-avatar-fixture-logo-shenhua.png",
+    "awayTeam": "成都蓉城", "awayTeamShort": "蓉城", "awayTeamLogo": "seed-avatar-fixture-logo-rongcheng.png",
+    "homeScore": 1, "awayScore": 0,
+    "matchDate": "2025-03-08", "matchTime": "16:00",
+    "venue": "虹口足球场", "city": "上海",
+    "status": "finished", "round": "第1轮", "highlight": null
+  },
+  {
+    "competition": "全国大学生联赛", "competitionType": "campus",
+    "homeTeam": "上海体育大学", "homeTeamShort": "体大", "homeTeamLogo": null,
+    "awayTeam": "北京体育大学", "awayTeamShort": "北体", "awayTeamLogo": null,
+    "homeScore": null, "awayScore": null,
+    "matchDate": "2025-03-25", "matchTime": "14:00",
+    "venue": "上体大操场", "city": "上海",
+    "status": "upcoming", "round": "小组赛", "highlight": null
+  },
+  {
+    "competition": "广东省业余联赛", "competitionType": "amateur",
+    "homeTeam": "广州星火", "homeTeamShort": "星火", "homeTeamLogo": null,
+    "awayTeam": "深圳速度", "awayTeamShort": "速度", "awayTeamLogo": null,
+    "homeScore": 2, "awayScore": 0,
+    "matchDate": "2025-03-10", "matchTime": "16:00",
+    "venue": "广州天河体育中心", "city": "广州",
+    "status": "finished", "round": "第4轮", "highlight": "星火主场大胜"
+  },
+  {
+    "competition": "欧洲冠军联赛", "competitionType": "professional",
+    "homeTeam": "Real Madrid", "homeTeamShort": "皇马", "homeTeamLogo": "seed-avatar-fixture-logo-realmadrid.png",
+    "awayTeam": "Manchester City", "awayTeamShort": "曼城", "awayTeamLogo": "seed-avatar-fixture-logo-mancity.png",
+    "homeScore": 3, "awayScore": 3,
+    "matchDate": "2025-04-09", "matchTime": "21:00",
+    "venue": "Santiago Bernabéu", "city": "马德里",
+    "status": "finished", "round": "1/4决赛首回合", "highlight": "六球大战，贝林厄姆帽子戏法"
+  },
+  {
+    "competition": "欧洲冠军联赛", "competitionType": "professional",
+    "homeTeam": "Manchester City", "homeTeamShort": "曼城", "homeTeamLogo": "seed-avatar-fixture-logo-mancity.png",
+    "awayTeam": "Real Madrid", "awayTeamShort": "皇马", "awayTeamLogo": "seed-avatar-fixture-logo-realmadrid.png",
+    "homeScore": 1, "awayScore": 2,
+    "matchDate": "2025-04-16", "matchTime": "21:00",
+    "venue": "Etihad Stadium", "city": "曼彻斯特",
+    "status": "finished", "round": "1/4决赛次回合", "highlight": "皇马客场翻盘晋级"
+  },
+  {
+    "competition": "英超联赛", "competitionType": "professional",
+    "homeTeam": "Liverpool", "homeTeamShort": "利物浦", "homeTeamLogo": "seed-avatar-fixture-logo-liverpool.png",
+    "awayTeam": "Manchester City", "awayTeamShort": "曼城", "awayTeamLogo": "seed-avatar-fixture-logo-mancity.png",
+    "homeScore": 2, "awayScore": 1,
+    "matchDate": "2025-03-30", "matchTime": "17:30",
+    "venue": "Anfield", "city": "利物浦",
+    "status": "finished", "round": "第30轮", "highlight": "安菲尔德逆转，孙兴慜绝杀"
+  },
+  {
+    "competition": "西甲联赛", "competitionType": "professional",
+    "homeTeam": "FC Barcelona", "homeTeamShort": "巴萨", "homeTeamLogo": "seed-avatar-fixture-logo-barcelona.png",
+    "awayTeam": "Real Madrid", "awayTeamShort": "皇马", "awayTeamLogo": "seed-avatar-fixture-logo-realmadrid.png",
+    "homeScore": null, "awayScore": null,
+    "matchDate": "2025-05-03", "matchTime": "21:00",
+    "venue": "Spotify Camp Nou", "city": "巴塞罗那",
+    "status": "upcoming", "round": "第34轮", "highlight": null
+  },
+  {
+    "competition": "德甲联赛", "competitionType": "professional",
+    "homeTeam": "Bayern München", "homeTeamShort": "拜仁", "homeTeamLogo": "seed-avatar-fixture-logo-bayern.png",
+    "awayTeam": "Borussia Dortmund", "awayTeamShort": "多特", "awayTeamLogo": "seed-avatar-fixture-logo-dortmund.png",
+    "homeScore": 4, "awayScore": 0,
+    "matchDate": "2025-03-22", "matchTime": "18:30",
+    "venue": "Allianz Arena", "city": "慕尼黑",
+    "status": "finished", "round": "第27轮", "highlight": "哈兰德旧队友大四喜"
+  },
+  {
+    "competition": "法甲联赛", "competitionType": "professional",
+    "homeTeam": "Paris Saint-Germain", "homeTeamShort": "巴黎", "homeTeamLogo": "seed-avatar-fixture-logo-psg.png",
+    "awayTeam": "Olympique Lyonnais", "awayTeamShort": "里昂", "awayTeamLogo": "seed-avatar-fixture-logo-lyon.png",
+    "homeScore": 3, "awayScore": 1,
+    "matchDate": "2025-03-16", "matchTime": "21:00",
+    "venue": "Parc des Princes", "city": "巴黎",
+    "status": "finished", "round": "第28轮", "highlight": null
+  },
+  {
+    "competition": "意甲联赛", "competitionType": "professional",
+    "homeTeam": "Inter Milan", "homeTeamShort": "国米", "homeTeamLogo": "seed-avatar-fixture-logo-inter.png",
+    "awayTeam": "AC Milan", "awayTeamShort": "AC米兰", "awayTeamLogo": "seed-avatar-fixture-logo-acmilan.png",
+    "homeScore": 2, "awayScore": 1,
+    "matchDate": "2025-04-06", "matchTime": "20:45",
+    "venue": "San Siro", "city": "米兰",
+    "status": "finished", "round": "第31轮", "highlight": "米兰德比，国米主场胜"
+  }
+]

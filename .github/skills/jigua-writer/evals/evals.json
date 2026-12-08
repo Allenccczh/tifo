@@ -1,0 +1,93 @@
+{
+  "skill_name": "jigua-writer",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Write a review comment for a diff that leaves an unused private field `_oldCache` behind. jigua-writer review.",
+      "expected_output": "A bare, terse comment flagging it as unused, e.g. 'Not used' or 'unused?' — no preamble, no praise.",
+      "expectations": [
+        "Comment is one short line (a few words)",
+        "Flags the field as unused (e.g. 'Not used', 'unused?', 'remove')",
+        "No greeting, praise padding, or 'I think' windup",
+        "No emoji, no em dash"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "A reviewer asked me to add a null guard on `correlationId`. I'm not adding it — no other public method in this file validates it and it would break existing tests. Draft my reply. jigua-writer review.",
+      "expected_output": "A push-back reply opening with 'By design'/'I prefer', giving the one reason, ending 'Won't fix' — not a re-teach of the suggestion.",
+      "expectations": [
+        "Declines, leading with 'By design' or 'I prefer'",
+        "Gives exactly one concrete reason (no other method validates it / breaks existing tests)",
+        "Ends by declining (e.g. 'Won't fix') rather than hedging",
+        "Does not restate the suggestion back; no emoji, no em dash"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Rewrite this review reply in my voice: 'Thank you so much for catching this! 🙏 You make a really good point. I have gone ahead and updated the code so that it now uses a foreach loop instead of the for loop, just like you suggested. Let me know if there is anything else! 🚀'",
+      "expected_output": "Collapses to a terse in-voice confirm such as 'Done, changed to foreach.' or 'Good catch. Changed to foreach.' — strips emoji, ceremony, restated suggestion.",
+      "expectations": [
+        "Reduces to one short line",
+        "Removes all emoji and em dash, drops the thank-you/let-me-know ceremony",
+        "Confirms the outcome (foreach) without re-teaching the suggestion",
+        "Keeps first-person plain voice (e.g. 'Done', 'Good catch')"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Write a PR description for a change that adds retry-with-backoff to our HttpClient calls and switches the JSON serializer from Newtonsoft to System.Text.Json. jigua-writer summary.",
+      "expected_output": "One-sentence Summary (what + why), Key Changes carrying intent not diff detail, Validation as a named scenario, no emoji, no em dash.",
+      "expectations": [
+        "Summary is a single sentence stating what and why",
+        "No emoji and no em dash anywhere",
+        "Key Changes describe intent, not enumerated param/default tables",
+        "Validation names a concrete scenario/evidence, not 'ran tests'/'N passed' or code review"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Tighten this PR description: 'This PR makes a number of changes. First, it updates the deployment service so that it now emits the new CryptoCertLocation value for each scale unit. It also wires up the configuration. Validation: did a code review and ran git diff --check. 🚀' jigua-writer summary.",
+      "expected_output": "One-sentence Summary, emoji removed, non-evidence Validation (code review, git diff --check) replaced with a real scenario or marked pending.",
+      "expectations": [
+        "Collapses the Summary to one sentence (what + why)",
+        "Removes the emoji and any em dash",
+        "Drops 'code review' and 'git diff --check' as validation; substitutes a real scenario or pending-with-dependency",
+        "Cuts filler ('makes a number of changes', 'it also wires up the configuration')"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "Write a short knowledge-base note explaining that Service Fabric stateless services allow at most one ScalingPolicy, so you compose metrics instead of adding policies. jigua-writer docs.",
+      "expected_output": "A doc that leads with a TL;DR, uses bold section headers with bullets / a table, stays concise, no emoji.",
+      "expectations": [
+        "Opens with a TL;DR / lead sentence carrying the core rule",
+        "Uses bold section headers backed by bullet lists (or a table), not long prose",
+        "Concise — no filler background; every section carries weight",
+        "No emoji, no em dash"
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "Draft an email asking the infra team to review my PR that applies NSP enforced mode to all storage accounts and key vaults. jigua-writer email.",
+      "expected_output": "Greeting 'Hi <team>,', leads with a direct review ask + link placeholder and one line of context, signs off 'Best Regards, Jixing'. No filler, no emoji.",
+      "expectations": [
+        "Opens with a casual greeting ('Hi Infra team,' / 'Hi Team,')",
+        "Leads with the ask (e.g. 'pls kindly help review this PR <link>') plus one line of why",
+        "Signs off 'Best Regards,' then 'Jixing'",
+        "No corporate filler ('hope this finds you well'), no emoji, no em dash"
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "Draft a status-update email to my manager sharing progress on NS2.2.1: 129 flagged resources at baseline, 56 storage accounts migrated, plan to move from learning to enforced mode next week. jigua-writer email.",
+      "expected_output": "Greeting, a lead line stating the update, a bold-header/bulleted 'Current state' + 'Next' with the data points, sign-off — terse and scannable.",
+      "expectations": [
+        "Greets and leads with one line naming the update/goal",
+        "Presents the numbers as bullets under bold headers (e.g. 'Current state', 'Next'), not a paragraph",
+        "Signs off 'Best Regards,' / 'Jixing'",
+        "Concise, no emoji in this formal update, no em dash"
+      ]
+    }
+  ]
+}

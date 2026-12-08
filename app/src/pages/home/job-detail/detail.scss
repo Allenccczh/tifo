@@ -1,0 +1,88 @@
+.job-detail {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--tifo-background, #f7f5ee);
+
+  &__body {
+    flex: 1;
+    padding: 16px 14px 80px;
+    box-sizing: border-box;
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  &__head {
+    margin-bottom: 8px;
+  }
+
+  &__title {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--tifo-text-primary, #111);
+  }
+
+  &__salary {
+    display: block;
+    margin-top: 6px;
+    font-size: 16px;
+    color: var(--tifo-accent, #f4711a);
+    font-weight: 600;
+  }
+
+  &__meta {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  &__section {
+    margin-top: 16px;
+
+    &-title {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--tifo-text-primary, #111);
+    }
+  }
+
+  &__paragraph {
+    display: block;
+    max-width: 100%;
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--tifo-text-secondary, #444);
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  &__team-link {
+    color: var(--tifo-accent, #f4711a);
+    font-size: 14px;
+  }
+
+  &__footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    gap: 10px;
+    padding: 12px 14px env(safe-area-inset-bottom);
+    background: #fff;
+    box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.04);
+  }
+
+  &__footer-button {
+    flex: 1;
+  }
+
+  &__loading {
+    padding: 48px 0;
+    text-align: center;
+    color: var(--tifo-text-tertiary, #999);
+  }
+}

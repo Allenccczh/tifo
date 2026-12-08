@@ -1,0 +1,20 @@
+{
+  "table": "user",
+  "comment": "用户基础表 - 所有角色共用",
+  "columns": [
+    { "name": "id",         "type": "INT UNSIGNED",   "primaryKey": true, "autoIncrement": true },
+    { "name": "openid",     "type": "VARCHAR(64)",    "nullable": false, "unique": true, "comment": "微信 OpenID" },
+    { "name": "unionid",    "type": "VARCHAR(64)",    "nullable": true,  "unique": true, "comment": "微信 UnionID(跨应用, 预留)" },
+    { "name": "phone",      "type": "VARCHAR(20)",    "nullable": true,  "comment": "手机号" },
+    { "name": "user_type",  "type": "TINYINT",        "nullable": false, "default": 0,   "comment": "用户类型:0=未选择, 1=球员, 2=球队, 9=管理员" },
+    { "name": "nickname",   "type": "VARCHAR(50)",    "nullable": true,  "comment": "微信昵称" },
+    { "name": "avatar_url", "type": "VARCHAR(500)",   "nullable": true,  "comment": "头像 URL" },
+    { "name": "is_active",  "type": "BOOLEAN",        "nullable": false, "default": true },
+    { "name": "created_at", "type": "DATETIME",       "nullable": false, "default": "CURRENT_TIMESTAMP" },
+    { "name": "updated_at", "type": "DATETIME",       "nullable": false, "default": "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP" }
+  ],
+  "indexes": [
+    { "name": "idx_user_phone",     "columns": ["phone"] },
+    { "name": "idx_user_user_type", "columns": ["user_type"] }
+  ]
+}
