@@ -308,6 +308,7 @@ export default function ProfilePage() {
     [UserType.Admin]: { main: ADMIN_MAIN_GRID, other: ADMIN_OTHER_GRID },
   }
   const { main: mainGrid = [], other: otherGrid = [] } = GRID_BY_ROLE[userType] ?? {}
+  const profileEditUrl = mainGrid.find((item) => item.key === (userType === UserType.Team ? 'edit-team' : 'onboarding'))?.url
 
   const handleGridClick = (item: GridItemConfig) => {
     if (userType === UserType.Agent && item.key === 'publish' && agentProfile?.auditStatus !== 1) {
@@ -477,7 +478,8 @@ export default function ProfilePage() {
     <View key="authenticated" className="profile-page page-container">
       {process.env.TARO_ENV === 'weapp' && <Canvas id={AVATAR_RESIZE_CANVAS_ID} type="2d" className="profile-avatar-canvas" />}
       <ProfileHeader
-        profile={profile}
+        profileScore={(userType === UserType.Team ? teamProfile : profile)?.profileScore}
+        profileEditUrl={profileEditUrl}
         isVerified={userType === UserType.Player
           ? profile?.isVerified === true
           : userType === UserType.Team
