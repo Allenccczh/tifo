@@ -8,14 +8,14 @@ import { useShallow } from 'zustand/react/shallow'
 import { UserType, USER_TYPE_LABELS, USER_TYPE_TO_ROLE } from '@/types'
 import { getAvatarInitial, getAvatarColor } from '@/utils/helpers'
 import { resolveFileUrl } from '@/utils/request'
-import type { PlayerProfile } from '@/types'
 import VerifiedAvatar from '@/components/verified-avatar/verified-avatar'
 import AvatarPicker from './avatar-picker'
 import AvatarSetupPopup from './avatar-setup-popup'
 import type { AvatarSelection } from './use-profile-avatar'
 
 type Props = {
-  profile: PlayerProfile | null
+  profileScore?: number
+  profileEditUrl?: string
   isVerified: boolean
   applicationsUnread?: number
   onRoleSwitch: () => void
@@ -24,7 +24,7 @@ type Props = {
   isSavingAvatar: boolean
 }
 
-export default function ProfileHeader({ profile, isVerified, applicationsUnread = 0, onRoleSwitch, onEditNickname, onAvatarSelect, isSavingAvatar }: Props) {
+export default function ProfileHeader({ profileScore = 0, profileEditUrl, isVerified, applicationsUnread = 0, onRoleSwitch, onEditNickname, onAvatarSelect, isSavingAvatar }: Props) {
   const [showAvatarOptions, setShowAvatarOptions] = useState(false)
   const openAvatarOptions = () => setShowAvatarOptions(true)
   const { token, nickname, avatarUrl, userType, isGuest, phone } = useAuthStore(
@@ -38,7 +38,6 @@ export default function ProfileHeader({ profile, isVerified, applicationsUnread 
     })),
   )
   const displayName = isGuest ? '游客' : nickname || phone || '用户'
-  const profileScore = profile?.profileScore ?? 0
   const isProfileComplete = profileScore >= 100
 
   const headerClass = userType === UserType.Team
@@ -80,10 +79,10 @@ export default function ProfileHeader({ profile, isVerified, applicationsUnread 
           {isGuest && (
             <Text className="profile-header__score">登录后查看完整功能</Text>
           )}
-          {userType === UserType.Player && !isGuest && (
+          {profileEditUrl && !isGuest && (
             <Text
               className="profile-header__score"
-              onClick={() => Taro.navigateTo({ url: '/pages/profile/player/edit/onboarding/onboarding' })}
+              onClick={() => Taro.navigateTo({ url: profileEditUrl })}
             >
               {isProfileComplete ? `档案评分${profileScore}分，已完善 >` : `档案评分${profileScore}分，继续完善 >`}
             </Text>
