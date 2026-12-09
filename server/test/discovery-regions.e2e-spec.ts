@@ -109,4 +109,45 @@ describe('Discovery multi-region filters (MySQL)', () => {
     const result = await search('jobs', { keyword: prefix, regions: manyRegions, positionIds: [3, 5] }).expect(200);
     expect(result.body.data.items.map((job: { title: string }) => job.title)).toEqual([`${prefix}-0`]);
   });
+
+  it('matches team job coverage before pagination while preserving legacy location queries', async () => {
+    const { teamId } = await prisma.job.findUniqueOrThrow({ where: { id: jobIds[2] }, select: { teamId: true } });
+    const { agentId } = await prisma.job.findUniqueOrThrow({ where: { id: jobIds[1] }, select: { agentId: true } });
+    const keyword = `${prefix}-coverage`;
+    const fixtures = [
+      ['none', null, null],
+      ['elsewhere', '浙江省', null],
+      ['province', '广东省', ''],
+      ['province-null', '广东省', null],
+      ['national', '全国', ''],
+      ['municipality', '北京市', ''],
+      ['neighbor', '广东省', '深圳市'],
+      ['city', '广东省', '广州市'],
+      ['agent-location', '广东省', null],
+    ] as const;
+    for (const [index, [label, locationProvince, locationCity]] of fixtures.entries()) {
+      const owner = label === 'agent-location' ? { agentId } : { teamId };
+      const { id } = await prisma.job.create({ data: {
+        ...owner, title: `${keyword}-${label}`, locationProvince, locationCity,
+        positions: [3], headcount: 1, status: 'published', auditStatus: 1,
+        createdAt: new Date(1700000000000 + index * 1000),
+      } });
+      jobIds.push(id);
+    }
+
+    const labels = (response: request.Response) => response.body.data.items.map(({ title }: { title: string }) => title.slice(keyword.length + 1));
+    const city = { province: '广东省', city: '广州市' };
+    const filters = { keyword, regions: [city], pageSize: 2 };
+    const first = await search('jobs', filters).expect(200);
+    const second = await search('jobs', { ...filters, page: 2 }).expect(200);
+    expect(labels(first)).toEqual(['city', 'national']);
+    expect(labels(second)).toEqual(['province-null', 'province']);
+    expect(second.body.data.total).toBe(4);
+    expect(labels(await query('jobs', { keyword, regions: regionParam({ province: '广东省' }) }).expect(200)))
+      .toEqual(['agent-location', 'city', 'neighbor', 'national', 'province-null', 'province']);
+    expect(labels(await search('jobs', { keyword, regions: [{ province: '北京市', city: '朝阳区' }] }).expect(200)))
+      .toEqual(['municipality', 'national']);
+    expect(labels(await query('jobs', { keyword, ...city }).expect(200))).toEqual(['city']);
+    expect((await search('jobs', { keyword, regions: [] }).expect(200)).body.data.total).toBe(fixtures.length);
+  });
 });

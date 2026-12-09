@@ -48,7 +48,7 @@ Residence region matching uses structured province/city fields first. When both 
 - `POST /teams/me/submit` validates the team name and submits review; `POST /teams/me/cancel-review` mirrors player cancellation and rejects approved profiles. Both return no profile data and use conditional state updates. Hidden teams remain hidden through save, submit and cancellation, with the owner-facing rejected/pending projection unchanged.
 - `GET /matches` -- match browse with competition, status, city, date-range, and keyword filters
 - `GET /jobs` -- approved job (招聘) browse; `GET /jobs/:id` -- job detail
-- `GET /jobs` 和 `GET /discovery/teams-agents` 支持 `regions`。参数为省份及可选城市组成的 JSON 数组，例如 `[{"province":"广东省"},{"province":"浙江省","city":"杭州市"}]`。命中任一地区即可，直辖市按全市匹配。空数组表示全国，省略时仍接受原有的 `province`、`city` 参数。职位按工作地点查询，球队和经纪按各自所在地查询。
+- `GET /jobs` 和 `GET /discovery/teams-agents` 支持 `regions`。参数为省份及可选城市组成的 JSON 数组，例如 `[{"province":"广东省"},{"province":"浙江省","city":"杭州市"}]`。命中任一地区即可，直辖市按全市匹配。空数组表示全国，省略时仍接受原有的 `province`、`city` 参数。球队职位按覆盖范围匹配，因此城市筛选也匹配同省全省职位和全国职位。经纪职位、球队和经纪资料仍按各自地点查询。
 - 新版客户端使用 `POST /jobs/search` 和 `POST /discovery/teams-agents/search` 以 JSON 请求体提交筛选与分页参数，支持大量地区和职位的 `positionIds` 数组。两个搜索接口复用对应 GET 接口的筛选与返回格式。
 - `GET /ad-banners` -- enabled home banners within their time window
 - `GET /team-members/by-player/:playerId`, `GET /team-members/by-team/:teamId` -- public team-membership reads
@@ -72,6 +72,7 @@ Residence region matching uses structured province/city fields first. When both 
 
 - `GET /jobs/mine/list` and `GET /jobs/mine/:id` -- jobs managed by the current team or agent identity
 - `POST /jobs` -- create a job posting. The server binds agent postings to the authenticated, approved agent. Public agent postings also require job approval and an open deadline.
+- 球队职位使用 `locationProvince`、`locationCity` 保存区域。全国的省字段为 `全国`，全省和直辖市全市的省字段为对应省级行政区名称。选择以上范围时将城市字段显式写为空字符串。没有省市数据的旧职位仍表示未填写。
 - `PUT /jobs/:id` -- edit a job posting
 - `POST /jobs/:id/close` -- close an open posting
 - `DELETE /jobs/:id` -- delete a job posting
