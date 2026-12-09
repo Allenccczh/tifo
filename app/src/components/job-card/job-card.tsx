@@ -1,6 +1,7 @@
 import { View, Text } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { Tag } from '@nutui/nutui-react-taro'
+import { formatJobRegion } from '@/utils/job-region'
 import type { Job } from '@/types'
 import './job-card.scss'
 
@@ -20,6 +21,7 @@ function formatSalary(job: Job) {
 }
 
 export default function JobCard({ job, onClick }: JobCardProps) {
+  const region = formatJobRegion(job)
   const handleTap = () => {
     if (onClick) {
       onClick()
@@ -38,7 +40,7 @@ export default function JobCard({ job, onClick }: JobCardProps) {
         <Text>{job.agent?.name || job.team?.teamName || '-'}</Text>
       </View>
       <View className='job-card__meta'>
-        {job.locationCity && <Tag type='primary'>{job.locationCity}</Tag>}
+        {region && <Tag type='primary'>{region}</Tag>}
         <Tag>招 {job.headcount} 人</Tag>
         {job.deadline && (
           <Text className='job-card__deadline'>截止 {job.deadline.slice(0, 10)}</Text>

@@ -1,9 +1,10 @@
 import { useState, useCallback, useRef } from 'react'
 import { View, Text, Picker } from '@tarojs/components'
 import Taro, { useLoad } from '@tarojs/taro'
-import { Input, Radio, Form, Button, TextArea } from '@nutui/nutui-react-taro'
+import { Input, Radio, Form, Button, TextArea, Popup } from '@nutui/nutui-react-taro'
 import MultiPicker from '@/components/multi-picker/multi-picker'
 import LocationPicker from '@/components/location-picker/location-picker'
+import PlayerRegionFilter from '@/components/player-region-filter/player-region-filter'
 import { createJob, updateJob, getMyJobById } from '@/services/job.service'
 import { getMyAgent } from '@/services/agent.service'
 import { useAuthStore } from '@/stores/auth'
@@ -13,8 +14,10 @@ import { useGuestGuard } from '@/utils/guestGuard'
 import { executeWithLoading } from '@/utils/toast'
 import { getErrorMessage } from '@/utils/error'
 import { jobReviewSubmissionRoute } from '@/utils/profile-review-route'
+import { formatJobRegion, NATIONWIDE_JOB_REGION } from '@/utils/job-region'
 import { getActiveTeamId, setActiveTeamId } from '@/utils/teamContext'
 import type { CreateJobPayload, Position, TeamIdentity } from '@/types'
+import type { PlayerRegionFilter as Region } from '@/types/player'
 import './job-form.scss'
 
 type ExtForm = {
@@ -29,6 +32,7 @@ export default function TeamJobFormPage() {
   const [agentName, setAgentName] = useState('')
   const [loadError, setLoadError] = useState('')
   const [extForm, setExtForm] = useState<ExtForm>({ positions: [] })
+  const [regionDraft, setRegionDraft] = useState<Region[] | null>(null)
   const [positionOptions, setPositionOptions] = useState<Position[]>([])
   const [identities, setIdentities] = useState<TeamIdentity[]>([])
   const [selectedTeamId, setSelectedTeamId] = useState<number | undefined>(getActiveTeamId())
@@ -98,6 +102,26 @@ export default function TeamJobFormPage() {
     setExtForm((prev) => ({ ...prev, locationProvince: province, locationCity: city }))
   }, [])
 
+  const openRegionPicker = () => {
+    const { locationProvince, locationCity } = extForm
+    setRegionDraft(locationProvince ? [{
+      province: locationProvince === NATIONWIDE_JOB_REGION ? '' : locationProvince,
+      city: locationCity || undefined,
+    }] : [])
+  }
+
+  const confirmRegion = () => {
+    const selected = regionDraft?.[0]
+    if (selected) {
+      const province = selected.province || NATIONWIDE_JOB_REGION
+      const city = selected.city ?? ''
+      if (province !== extForm.locationProvince || city !== (extForm.locationCity ?? '')) {
+        setLocation(province, city)
+      }
+    }
+    setRegionDraft(null)
+  }
+
   const setPositions = useCallback((ids: (number | string)[]) => {
     setExtForm((prev) => ({ ...prev, positions: ids }))
   }, [])
@@ -166,7 +190,9 @@ export default function TeamJobFormPage() {
     if (first) Taro.showToast({ title: first, icon: 'none' })
   }
 
-  const locationDisplay = [extForm.locationProvince, extForm.locationCity].filter(Boolean).join(' ')
+  const locationDisplay = agentRole
+    ? [extForm.locationProvince, extForm.locationCity].filter(Boolean).join(' ')
+    : formatJobRegion(extForm)
   const positionPickerOptions = positionOptions.map((p) => ({ id: p.id, name: p.name }))
 
   if (loadError) return <View className="job-form__loading">{loadError}</View>
@@ -233,11 +259,17 @@ export default function TeamJobFormPage() {
           </Radio.Group>
         </Form.Item>
 
-        <LocationPicker province={extForm.locationProvince} city={extForm.locationCity} title="区域" onConfirm={setLocation}>
-          <Form.Item label="区域">
+        {agentRole ? (
+          <LocationPicker province={extForm.locationProvince} city={extForm.locationCity} title="区域" onConfirm={setLocation}>
+            <Form.Item label="区域">
+              <View>{locationDisplay || '请选择'}</View>
+            </Form.Item>
+          </LocationPicker>
+        ) : (
+          <Form.Item label="区域" onClick={openRegionPicker}>
             <View>{locationDisplay || '请选择'}</View>
           </Form.Item>
-        </LocationPicker>
+        )}
 
         <Form.Item label="资质要求" name="description">
           <TextArea placeholder="选填" maxLength={500} rows={4} showCount />
@@ -259,6 +291,17 @@ export default function TeamJobFormPage() {
         </View>
       </Form>
 
+      <Popup visible={regionDraft !== null} position="bottom" round onClose={() => setRegionDraft(null)}>
+        {regionDraft && (
+          <View className="job-form__region">
+            <PlayerRegionFilter single value={regionDraft} onChange={setRegionDraft} />
+            <View className="job-form__region-actions">
+              <Button onClick={() => setRegionDraft(null)}>取消</Button>
+              <Button type="primary" onClick={confirmRegion}>确定</Button>
+            </View>
+          </View>
+        )}
+      </Popup>
     </View>
   )
 }

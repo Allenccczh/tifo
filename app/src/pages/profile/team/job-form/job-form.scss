@@ -51,6 +51,20 @@
     font-size: 13px;
   }
 
+  &__region {
+    display: flex;
+    flex-direction: column;
+    height: 55vh;
+    padding: 16px;
+  }
+
+  &__region-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding-top: 12px;
+  }
+
   &__deadline {
     position: relative;
   }

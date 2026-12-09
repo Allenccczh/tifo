@@ -9,6 +9,7 @@ import { useFavorite } from '@/hooks/useFavorite'
 import { useGuestGuard } from '@/utils/guestGuard'
 import { authStore } from '@/stores/auth'
 import { clearJobReminder, rememberJobReminder } from '@/utils/job-reminder-route'
+import { formatJobRegion } from '@/utils/job-region'
 import TifoEmpty from '@/components/tifo-empty/tifo-empty'
 import type { Job } from '@/types'
 import './detail.scss'
@@ -70,6 +71,7 @@ export default function JobDetailPage() {
     )
   }
   if (!job) return <View className='job-detail__loading'>加载中…</View>
+  const region = formatJobRegion(job)
 
   return (
     <View className='job-detail'>
@@ -80,7 +82,7 @@ export default function JobDetailPage() {
         </View>
 
         <View className='job-detail__meta'>
-          {job.locationCity && <Tag type='primary'>{job.locationCity}</Tag>}
+          {region && <Tag type='primary'>{region}</Tag>}
           <Tag>招 {job.headcount} 人</Tag>
           {job.deadline && <Tag type='default'>截止 {job.deadline.slice(0, 10)}</Tag>}
         </View>
