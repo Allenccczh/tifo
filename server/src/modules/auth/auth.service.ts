@@ -93,6 +93,7 @@ async function hasUserData(
       UNION ALL SELECT 1 FROM profile_view WHERE viewer_id = ${userId}
       UNION ALL SELECT 1 FROM referral WHERE referrer_id = ${userId} OR referred_user_id = ${userId}
       UNION ALL SELECT 1 FROM referral_reward WHERE user_id = ${userId}
+      UNION ALL SELECT 1 FROM referral_reward_link WHERE assigned_user_id = ${userId} OR created_by = ${userId}
       UNION ALL SELECT 1 FROM job WHERE published_by_id = ${userId}
     ) AS hasData
   `);
