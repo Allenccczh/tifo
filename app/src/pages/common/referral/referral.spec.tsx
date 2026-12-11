@@ -1,0 +1,176 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import React, { act } from 'react'
+import { createRoot } from 'react-dom/client'
+
+;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+
+let didShowCb: (() => void) | undefined
+const setClipboardDataMock = vi.fn(() => Promise.resolve())
+const showToastMock = vi.fn()
+const navigateToMock = vi.fn()
+const getReferralTasksMock = vi.fn()
+const claimReferralRewardMock = vi.fn()
+
+vi.mock('@tarojs/taro', () => ({
+  default: {
+    setClipboardData: (...a: unknown[]) => setClipboardDataMock(...a),
+    showToast: (...a: unknown[]) => showToastMock(...a),
+    navigateTo: (...a: unknown[]) => navigateToMock(...a),
+  },
+  useDidShow: (cb: () => void) => { didShowCb = cb },
+  useLoad: vi.fn(),
+  useUnload: vi.fn(),
+  useShareAppMessage: vi.fn(),
+}))
+
+vi.mock('@tarojs/components', () => ({
+  View: (props: { children?: React.ReactNode; className?: string }) =>
+    React.createElement('div', { className: props.className }, props.children),
+  Text: (props: { children?: React.ReactNode; className?: string }) =>
+    React.createElement('span', { className: props.className }, props.children),
+  Image: (props: { className?: string; src?: string }) =>
+    React.createElement('img', { className: props.className, src: props.src }),
+  Button: (props: { children?: React.ReactNode; className?: string; disabled?: boolean; onClick?: () => void }) =>
+    React.createElement(
+      'button',
+      { className: props.className, disabled: props.disabled, onClick: props.onClick },
+      props.children,
+    ),
+}))
+
+vi.mock('@nutui/nutui-react-taro', () => ({
+  Popup: (props: { visible?: boolean; children?: React.ReactNode; onClose?: () => void }) =>
+    props.visible
+      ? React.createElement(
+          'div',
+          { 'data-testid': 'reward-popup' },
+          React.createElement('button', { 'data-testid': 'popup-close', onClick: props.onClose }, 'close'),
+          props.children,
+        )
+      : null,
+}))
+
+vi.mock('@/services/referral.service', () => ({
+  getReferralTasks: (...a: unknown[]) => getReferralTasksMock(...a),
+  claimReferralReward: (...a: unknown[]) => claimReferralRewardMock(...a),
+}))
+
+vi.mock('@/stores/auth', () => {
+  const state = { token: 'test-token', isGuest: false, userId: 7 }
+  return {
+    authStore: { getState: () => state },
+    useAuthStore: (sel: (s: typeof state) => unknown) => sel(state),
+  }
+})
+
+vi.mock('@/utils/referral', () => ({
+  captureReferralEntryCleanup: () => vi.fn(),
+  referralSharePath: (id: number | null) => `/pages/common/referral/referral${id ? `?ref=${id}` : ''}`,
+  rememberReferralEntry: vi.fn(),
+}))
+
+const flush = async () => {
+  await act(async () => { await new Promise((r) => setTimeout(r, 0)) })
+}
+
+describe('ReferralPage reward link claiming', async () => {
+  const { default: ReferralPage } = await import('./referral')
+  let container: HTMLDivElement
+
+  beforeEach(() => {
+    didShowCb = undefined
+    setClipboardDataMock.mockClear()
+    showToastMock.mockClear()
+    navigateToMock.mockClear()
+    getReferralTasksMock.mockReset()
+    claimReferralRewardMock.mockReset()
+    container = document.createElement('div')
+    document.body.appendChild(container)
+  })
+
+  afterEach(() => { document.body.removeChild(container) })
+
+  const renderAndShow = async () => {
+    await act(async () => { createRoot(container).render(React.createElement(ReferralPage)) })
+    await act(async () => { didShowCb?.() })
+    await flush()
+  }
+
+  it('claims a link, auto-opens the reward popup, and allows reopening and copying repeatedly', async () => {
+    const rewardUrl = 'http://shop.example.com/#/goodsDetail/demo?goodId=1&goodsCode=CODE1'
+    getReferralTasksMock.mockResolvedValue({
+      tasks: { registered: true, playerScore: true, invitedUser: true },
+      completedCount: 3,
+      total: 3,
+      canClaim: true,
+      claimed: false,
+      claimedAt: null,
+      rewardUrl: null,
+      rewardNote: null,
+    })
+    claimReferralRewardMock.mockResolvedValue({
+      claimed: true,
+      claimedAt: '2026-12-11T08:00:00.000Z',
+      rewardUrl,
+      rewardNote: '首批兑换券',
+    })
+
+    await renderAndShow()
+
+    const rewardBtn = container.querySelector('.referral-reward__button') as HTMLButtonElement
+    expect(rewardBtn.disabled).toBe(false)
+    expect(rewardBtn.textContent).toBe('领取奖励')
+
+    await act(async () => { rewardBtn.click() })
+    await flush()
+
+    expect(claimReferralRewardMock).toHaveBeenCalledTimes(1)
+    expect(container.querySelector('[data-testid="reward-popup"]')?.textContent).toContain(rewardUrl)
+    expect(container.querySelector('[data-testid="reward-popup"]')?.textContent).toContain('首批兑换券')
+
+    // Copy reward link
+    const copyBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent === '复制兑换链接')!
+    await act(async () => { copyBtn.click() })
+    await flush()
+    expect(setClipboardDataMock).toHaveBeenCalledWith({ data: rewardUrl })
+
+    // Close popup and reopen repeatedly without calling claim API again
+    const closeBtn = container.querySelector('[data-testid="popup-close"]') as HTMLButtonElement
+    await act(async () => { closeBtn.click() })
+    expect(container.querySelector('[data-testid="reward-popup"]')).toBeNull()
+
+    const reopenBtn = container.querySelector('.referral-reward__button') as HTMLButtonElement
+    expect(reopenBtn.disabled).toBe(false)
+    expect(reopenBtn.textContent).toBe('打开兑换券领取界面')
+
+    await act(async () => { reopenBtn.click() })
+    expect(container.querySelector('[data-testid="reward-popup"]')?.textContent).toContain(rewardUrl)
+    expect(claimReferralRewardMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('surfaces backend out-of-stock message when claiming fails', async () => {
+    getReferralTasksMock.mockResolvedValue({
+      tasks: { registered: true, playerScore: true, invitedUser: true },
+      completedCount: 3,
+      total: 3,
+      canClaim: true,
+      claimed: false,
+      claimedAt: null,
+      rewardUrl: null,
+      rewardNote: null,
+    })
+    claimReferralRewardMock.mockRejectedValue(new Error('奖励暂已领完，请稍后重试或联系客服'))
+
+    await renderAndShow()
+
+    const rewardBtn = container.querySelector('.referral-reward__button') as HTMLButtonElement
+    await act(async () => { rewardBtn.click() })
+    await flush()
+
+    expect(showToastMock).toHaveBeenCalledWith({
+      title: '奖励暂已领完，请稍后重试或联系客服',
+      icon: 'none',
+    })
+    expect(container.querySelector('[data-testid="reward-popup"]')).toBeNull()
+  })
+})
