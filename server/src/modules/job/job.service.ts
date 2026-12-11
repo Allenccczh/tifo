@@ -12,7 +12,7 @@ import { TeamMemberService } from '../team-member/team-member.service';
 import { ContentSecurityService } from '../content-security/content-security.service';
 import type { Prisma } from '@prisma/client';
 import type { Role } from '../../common/roles';
-import { browseLocationWhere } from '../../common/utils/browse-region';
+import { browseLocationWhere, browseRegionCity } from '../../common/utils/browse-region';
 import { acceptingJob, jobFilterWhere, publicAgentOrTeamJob, publicJob } from './job-publication';
 import { finishProfileReview } from '../profile-review/profile-review-round';
 
@@ -22,6 +22,26 @@ const JOB_PUBLISHER = {
   agent: { select: { id: true, userId: true, name: true } },
 } as const;
 const PUBLIC_JOB_OMIT = { publishedById: true } as const;
+
+function jobLocationWhere({ regions, province, city }: JobFilterDto): Prisma.JobWhereInput {
+  if (!regions?.length) return browseLocationWhere({ regions, province, city });
+  return {
+    OR: [
+      { teamId: { not: null }, locationProvince: '全国' },
+      ...regions.map((region): Prisma.JobWhereInput => {
+        const locationCity = browseRegionCity(region);
+        return {
+          locationProvince: region.province,
+          ...(locationCity && { OR: [
+            { locationCity },
+            { teamId: { not: null }, locationCity: null },
+            { teamId: { not: null }, locationCity: '' },
+          ] }),
+        };
+      }),
+    ],
+  };
+}
 
 @Injectable()
 export class JobService {
@@ -60,7 +80,7 @@ export class JobService {
 
     const where = {
       ...publicJob,
-      AND: [includeAgent ? publicAgentOrTeamJob() : { agentId: null }, jobFilterWhere(filters), browseLocationWhere({ regions, province, city })],
+      AND: [includeAgent ? publicAgentOrTeamJob() : { agentId: null }, jobFilterWhere(filters), jobLocationWhere({ regions, province, city })],
       ...(teamId && { teamId }),
     };
 

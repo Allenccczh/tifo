@@ -1,14 +1,17 @@
-import { act, type ReactNode } from 'react'
+import { act, useState, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FilterSection } from '@/pages/home/home-filtering'
+import type { PlayerRegionFilter as Region } from '@/types/player'
 
 vi.mock('@nutui/nutui-react-taro', () => ({
   Popup: ({ visible, children }: { visible: boolean; children: ReactNode }) => visible ? <div>{children}</div> : null,
   Button: ({ children, onClick }: { children: ReactNode; onClick: () => void }) => <button onClick={onClick}>{children}</button>,
   Checkbox: ({ label, checked, disabled, onChange }: { label: string; checked: boolean; disabled?: boolean; onChange: (value: boolean) => void }) => <button aria-pressed={checked} disabled={disabled} onClick={() => onChange(!checked)}>{label}</button>,
+  Radio: ({ children, checked, onChange }: { children: ReactNode; checked: boolean; onChange: () => void }) => <button aria-pressed={checked} onClick={onChange}>{children}</button>,
 }))
 import FilterPanel from './filter-panel'
+import PlayerRegionFilter from '../player-region-filter/player-region-filter'
 
 const sections: FilterSection[] = [{ key: 'positionIds', label: '场上位置', mode: 'multiple', options: [{ label: '中锋', value: 1 }] }]
 const value = { positionIds: [] }
@@ -105,5 +108,28 @@ describe('FilterPanel region drafts', () => {
     expect(onChange).toHaveBeenCalledWith({
       positionIds: [1], regions: [{ province: '广东省' }, { province: '浙江省', city: '杭州市' }],
     })
+  })
+
+  it('keeps nationwide explicit and replaces the selected range in single mode', () => {
+    function SingleRegion() {
+      const [regions, setRegions] = useState<Region[]>([])
+      return <PlayerRegionFilter single value={regions} onChange={setRegions} />
+    }
+
+    const selected = () => Array.from(container.querySelectorAll('button[aria-pressed="true"]'), item => item.textContent)
+    act(() => root.render(<SingleRegion />))
+    expect(selected()).toEqual([])
+    province('广东省'); click('button', '广州市')
+    expect(selected()).toEqual(['广州市'])
+    click('button', '全省')
+    expect(selected()).toEqual(['全省'])
+    click('button', '深圳市')
+    expect(selected()).toEqual(['深圳市'])
+    province('全国')
+    expect(selected()).toEqual(['全国'])
+    province('上海市'); click('button', '全市')
+    expect(selected()).toEqual(['全市'])
+    province('广东省')
+    expect(selected()).toEqual([])
   })
 })
