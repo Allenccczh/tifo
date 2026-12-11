@@ -114,8 +114,9 @@ Residence region matching uses structured province/city fields first. When both 
 
 ### 拉新活动
 
-- `GET /referrals/tasks` 返回注册登录、球队或球员任一角色的资料评分达到 70 分、邀请好友完成招募三项进度。本人直接邀请注册的好友创建球队，并亲自发布一个后台审核通过、仍在发布且未删除的球队职位，即完成招募任务。
-- `POST /referrals/reward` 在三项任务全部完成后记录领取，同一账号重复请求返回已领取。奖励内容暂未配置。
+- `GET /referrals/tasks` 返回注册登录、球队或球员任一角色的资料评分达到 70 分、邀请好友完成招募三项进度，以及领取状态与当前用户已绑定的专属奖励链接（`rewardUrl`、`rewardNote`）。本人直接邀请注册的好友创建球队，并亲自发布一个后台审核通过、仍在发布且未删除的球队职位，即完成招募任务。
+- `POST /referrals/reward` 在三项任务全部完成后于事务内原子分配一条未发放的 `referral_reward_link` 并绑定到当前用户，返回 `{ claimed: true, claimedAt, rewardUrl, rewardNote }`；同一账号重复请求幂等返回原链接；库存耗尽返回 400。
+- `GET /admin/referral-rewards`、`POST /admin/referral-rewards/batch`、`DELETE /admin/referral-rewards/:id`（仅管理员）：分页查询奖励链接库存与发货情况（含领取用户信息）、批量校验去重导入链接、删除未发放链接（已发放不可删除）。
 - 手机号和微信登录接受可选的 `referrerId`。服务端仅在创建新账号的事务内记录邀请归属，已注册账号登录时保持原有归属。活动进度和领取接口需要登录。
 
 ### Protected profile and workflow routes
