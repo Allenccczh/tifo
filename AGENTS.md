@@ -47,7 +47,7 @@ See [SKILLS.md](SKILLS.md) for the slash commands used in this project.
 2. **多次提交**：按逻辑拆分多个小 commit，保留完整改动历史，不要 squash 到本地。
 3. **发起 PR**：推送分支后开 Pull Request 到 `main`，在描述里说明意图、改动范围与验证方式。
 4. **Subagent Review**：开一个独立的 subagent（如 `code-reviewer` / `SE: Security` / `Explore`）对该 PR 进行单独 review，不要在主对话里自审。
-5. **Copilot Review**：PR 创建后，触发 Copilot 对该 PR 进行 review，**等待 review 结果**，并**逐条回应/解决所有 comment**（修复代码或说明原因并 reply），确认无未处理 comment 后再继续。
+5. ~~**Copilot Review**~~（**已暂行禁用**）：当前仓库未启用 GitHub Copilot Code Review，暂跳过此步；以第 4 步独立 Subagent Review 与测试验收为准（后续如在 GitHub 开启 Copilot Reviewer，再恢复触发并逐条回应/解决所有 comment）。
 6. **根据 review 修改**：在同一分支继续追加 commit 来响应 review 意见，保持讨论可追溯。
 7. **合并方式**：合 PR 时使用 **merge commit（保留所有 commit）**，禁止 squash merge / rebase merge，确保历史完整。
 8. 合并后删除分支（本地 + 远端）。
