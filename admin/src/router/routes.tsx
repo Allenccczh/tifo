@@ -18,6 +18,7 @@ import JobEditPage from '@/pages/content/jobs/[id]'
 import ApplicationListPage from '@/pages/content/applications'
 import AdBannerListPage from '@/pages/content/ad-banners'
 import AdBannerEditPage from '@/pages/content/ad-banners/[id]'
+import ReferralRewardListPage from '@/pages/content/referral-rewards'
 import DictPage from '@/pages/content/dict'
 import CompetitionSuggestionsPage from '@/pages/content/competition-suggestions'
 import FilesPage from '@/pages/content/files'
@@ -53,6 +54,7 @@ export const routes: RouteObject[] = [
           { path: 'content/applications', element: <ApplicationListPage /> },
           { path: 'content/ad-banners', element: <AdBannerListPage /> },
           { path: 'content/ad-banners/:id', element: <AdBannerEditPage /> },
+          { path: 'content/referral-rewards', element: <ReferralRewardListPage /> },
           { path: 'content/dict', element: <DictPage /> },
           { path: 'content/competition-suggestions', element: <CompetitionSuggestionsPage /> },
           { path: 'content/files', element: <FilesPage /> },
