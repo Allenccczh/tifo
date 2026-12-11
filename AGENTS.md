@@ -37,9 +37,13 @@ See [SKILLS.md](SKILLS.md) for the slash commands used in this project.
 
 ## Git Workflow
 
+**唯一主线约定：**
+- **权威远端与主分支**：统一以 GitHub `origin`（`https://github.com/Allenccczh/tifo.git`）的 `origin/main`（本地 `main`）为准。
+- **弃用旧 Gitea**：旧自建 Gitea 远端（`gitea`）与历史分支 `gitea-main` 已正式弃用，**禁止**再拉取、基于其切分支、合并或推送到 `gitea`（旧历史与当前 GitHub 主线无关且含迁移前敏感文件）。
+
 **代码改动**按以下流程执行，**禁止直接在 `main` 上提交代码改动**：
 
-1. **新建分支**：从最新 `main` 切出 feature/fix 分支（`feat/*`、`fix/*`、`chore/*` 等命名）。**禁止在 feature 分支上再切新分支** —— 开新分支前必须先 `git checkout main && git pull --ff-only`，否则容易把上一条 PR 的改动带到新分支、历史混乱。如果当前 feature 分支有未提交改动，先 `git stash --include-untracked`，切到 main 拉新分支再 `git stash pop`。
+1. **新建分支**：从最新 `origin/main` 切出 feature/fix 分支（`feat/*`、`fix/*`、`chore/*` 等命名）。**禁止在 feature 分支上再切新分支** —— 开新分支前必须先 `git checkout main && git pull --ff-only origin main`，否则容易把上一条 PR 的改动带到新分支、历史混乱。如果当前 feature 分支有未提交改动，先 `git stash --include-untracked`，切到 `main` 拉新分支再 `git stash pop`。
 2. **多次提交**：按逻辑拆分多个小 commit，保留完整改动历史，不要 squash 到本地。
 3. **发起 PR**：推送分支后开 Pull Request 到 `main`，在描述里说明意图、改动范围与验证方式。
 4. **Subagent Review**：开一个独立的 subagent（如 `code-reviewer` / `SE: Security` / `Explore`）对该 PR 进行单独 review，不要在主对话里自审。

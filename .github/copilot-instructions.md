@@ -95,6 +95,12 @@ State: Zustand vanilla store (`createStore` + `useStore` wrapper).
 - Server `.env` files: `server/.env` (local), `server/.env.production` (prod secrets) — neither is committed; template is `server/.env.example`. Required vars: `DATABASE_URL`, `JWT_SECRET`, `WECHAT_APPID`, `WECHAT_SECRET`, `UPLOAD_DIR`, `ENCRYPTION_KEY`, `ADMIN_PHONE`.
 - Never commit secrets. Local credentials live in the ignored `conf/` directory — treat as sensitive.
 
+## Git workflow
+
+- **Canonical remote & branch:** GitHub `origin` (`https://github.com/Allenccczh/tifo.git`) / `origin/main` (local `main`) is the sole source of truth. Legacy `gitea` remote and `gitea-main` are deprecated — never branch from, merge, or push to them.
+- **Code changes:** branch off latest `origin/main` (`git checkout main && git pull --ff-only origin main`), push, open a PR to `main`, complete independent subagent review + Copilot review, and merge with a **merge commit** (no squash/rebase), then delete local & remote feature branches.
+- **Docs-only changes:** commit and push directly on `main`.
+
 ## Preferred slash-command skills
 
 See `SKILLS.md`: `/prd` (design docs + task breakdown), `/docs` (hierarchical doc bootstrap/audit), `/document-review`.
