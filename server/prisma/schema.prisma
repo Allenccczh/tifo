@@ -46,6 +46,8 @@ model User {
   referralsMade    Referral[]         @relation("ReferralsMade")
   referralReceived Referral?          @relation("ReferralReceived")
   referralReward   ReferralReward?
+  referralRewardLinksAssigned ReferralRewardLink[] @relation("ReferralRewardLinkAssignee")
+  referralRewardLinksCreated  ReferralRewardLink[] @relation("ReferralRewardLinkCreator")
   teamMatchReminders TeamMatchReminder[]
   publishedJobs    Job[]              @relation("JobPublisher")
     favorites        Favorite[]
@@ -96,12 +98,34 @@ model Referral {
 
 model ReferralReward {
   id        Int      @id @default(autoincrement()) @db.UnsignedInt
-  userId    Int      @unique(map: "uk_referral_reward_user") @map("user_id") @db.UnsignedInt
+  userId       Int      @unique(map: "uk_referral_reward_user") @map("user_id") @db.UnsignedInt
+  rewardLinkId Int?     @unique(map: "uk_referral_reward_link") @map("reward_link_id") @db.UnsignedInt
   claimedAt DateTime @default(now()) @map("claimed_at")
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade, map: "fk_referral_reward_user")
+  user       User                @relation(fields: [userId], references: [id], onDelete: Cascade, map: "fk_referral_reward_user")
+  rewardLink ReferralRewardLink? @relation(fields: [rewardLinkId], references: [id], onDelete: Restrict, map: "fk_referral_reward_link")
 
   @@map("referral_reward")
+}
+
+model ReferralRewardLink {
+  id             Int       @id @default(autoincrement()) @db.UnsignedInt
+  url            String    @db.VarChar(1000)
+  urlHash        String    @unique(map: "uk_referral_reward_link_url_hash") @map("url_hash") @db.Char(64)
+  note           String?   @db.VarChar(100)
+  status         String    @default("available") @db.VarChar(20) // 'available' | 'assigned'
+  assignedUserId Int?      @unique(map: "uk_referral_reward_link_user") @map("assigned_user_id") @db.UnsignedInt
+  assignedAt     DateTime? @map("assigned_at")
+  createdBy      Int?      @map("created_by") @db.UnsignedInt
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  assignedUser User?           @relation("ReferralRewardLinkAssignee", fields: [assignedUserId], references: [id], onDelete: SetNull, map: "fk_referral_reward_link_assignee")
+  creator      User?           @relation("ReferralRewardLinkCreator", fields: [createdBy], references: [id], onDelete: SetNull, map: "fk_referral_reward_link_creator")
+  reward       ReferralReward?
+
+  @@index([status, id], map: "idx_referral_reward_link_status_id")
+  @@index([assignedAt], map: "idx_referral_reward_link_assigned_at")
+  @@map("referral_reward_link")
 }
 
 // ============================================================

@@ -1,8 +1,10 @@
 import { useCallback, useRef, useState } from 'react'
 import { Button, Image, Text, View } from '@tarojs/components'
 import Taro, { useDidShow, useLoad, useShareAppMessage, useUnload } from '@tarojs/taro'
+import { Popup } from '@nutui/nutui-react-taro'
 import { claimReferralReward, getReferralTasks } from '@/services/referral.service'
 import { authStore, useAuthStore } from '@/stores/auth'
+import { getErrorMessage } from '@/utils/error'
 import { captureReferralEntryCleanup, referralSharePath, rememberReferralEntry } from '@/utils/referral'
 import referralBanner from '@/assets/referral-banner.jpg'
 import type { ReferralTaskStatus } from '@/types'
@@ -15,6 +17,8 @@ const INITIAL_STATUS: ReferralTaskStatus = {
   canClaim: false,
   claimed: false,
   claimedAt: null,
+  rewardUrl: null,
+  rewardNote: null,
 }
 
 const TASKS = [
@@ -25,11 +29,20 @@ const TASKS = [
 
 const isH5 = process.env.TARO_ENV === 'h5'
 
+function formatClaimedTime(iso: string | null): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
 export default function ReferralPage() {
   const [status, setStatus] = useState<ReferralTaskStatus>(INITIAL_STATUS)
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [claiming, setClaiming] = useState(false)
+  const [rewardPopupOpen, setRewardPopupOpen] = useState(false)
   const signedIn = useAuthStore((state) => Boolean(state.token && !state.isGuest))
   const clearEntryOnUnload = useRef<() => void>()
 
@@ -65,19 +78,46 @@ export default function ReferralPage() {
     path: referralSharePath(signedIn ? authStore.getState().userId : null),
   }))
 
-  const handleClaim = async () => {
-    if (claiming || status.claimed || !status.canClaim) return
+  const handleRewardAction = async () => {
+    if (status.claimed && status.rewardUrl) {
+      setRewardPopupOpen(true)
+      return
+    }
+    if (claiming || !status.canClaim) return
     setClaiming(true)
     try {
-      await claimReferralReward()
-      setStatus((current) => ({ ...current, claimed: true }))
+      const result = await claimReferralReward()
+      setStatus((current) => ({
+        ...current,
+        claimed: true,
+        canClaim: false,
+        claimedAt: result.claimedAt,
+        rewardUrl: result.rewardUrl,
+        rewardNote: result.rewardNote,
+      }))
+      setRewardPopupOpen(true)
       Taro.showToast({ title: '领取成功', icon: 'success' })
-    } catch {
+    } catch (error) {
+      Taro.showToast({ title: getErrorMessage(error, '领取失败，请稍后重试'), icon: 'none' })
       await loadStatus()
-      Taro.showToast({ title: '领取失败，请稍后重试', icon: 'none' })
     } finally {
       setClaiming(false)
     }
+  }
+
+  const copyRewardLink = async () => {
+    if (!status.rewardUrl) return
+    try {
+      await Taro.setClipboardData({ data: status.rewardUrl })
+      Taro.showToast({ title: '链接已复制，请粘贴到浏览器或微信打开', icon: 'none' })
+    } catch {
+      Taro.showToast({ title: '复制失败，请长按链接手动复制', icon: 'none' })
+    }
+  }
+
+  const openRewardLinkInH5 = () => {
+    if (!status.rewardUrl || !/^https?:\/\//i.test(status.rewardUrl)) return
+    window.open(status.rewardUrl, '_blank', 'noopener,noreferrer')
   }
 
   const copyInvite = async () => {
@@ -90,6 +130,10 @@ export default function ReferralPage() {
       Taro.showToast({ title: '复制失败，请稍后重试', icon: 'none' })
     }
   }
+
+  const hasClaimedLink = Boolean(status.claimed && status.rewardUrl)
+  const rewardBtnDisabled = !hasClaimedLink && (claiming || !status.canClaim)
+  const claimedTimeText = formatClaimedTime(status.claimedAt)
 
   return (
     <View className='referral-page'>
@@ -139,13 +183,16 @@ export default function ReferralPage() {
 
         <View className='referral-reward'>
           <Button
-            className='referral-reward__button'
+            className={`referral-reward__button${rewardBtnDisabled ? ' referral-reward__button--disabled' : ''}`}
             loading={claiming}
-            disabled={claiming || status.claimed || !status.canClaim}
-            onClick={handleClaim}
+            disabled={rewardBtnDisabled}
+            onClick={handleRewardAction}
           >
-            {status.claimed ? '已领取' : '领取奖励'}
+            {hasClaimedLink ? '打开兑换券领取界面' : '领取奖励'}
           </Button>
+          {hasClaimedLink && (
+            <Text className='referral-reward__hint'>已发放专属兑换券链接，可随时反复点击查看</Text>
+          )}
         </View>
       </>}
 
@@ -154,6 +201,46 @@ export default function ReferralPage() {
       ) : (
         <Button className='referral-share' onClick={() => Taro.navigateTo({ url: '/pages/profile/profile' })}>注册或登录</Button>
       )}
+
+      <Popup
+        visible={rewardPopupOpen && hasClaimedLink}
+        position='bottom'
+        round
+        closeable
+        onClose={() => setRewardPopupOpen(false)}
+      >
+        <View className='referral-popup'>
+          <Text className='referral-popup__title'>专属兑换券已发放</Text>
+          {status.rewardNote && (
+            <Text className='referral-popup__note'>{status.rewardNote}</Text>
+          )}
+          {claimedTimeText && (
+            <Text className='referral-popup__time'>领取时间：{claimedTimeText}</Text>
+          )}
+
+          <View className='referral-popup__url-box'>
+            <Text className='referral-popup__url-label'>专属兑换链接</Text>
+            <Text className='referral-popup__url' selectable userSelect>{status.rewardUrl}</Text>
+          </View>
+
+          <View className='referral-popup__steps'>
+            <Text className='referral-popup__step'>1. 复制上方专属兑换链接（仅限本人使用，可随时在此页重开查看）</Text>
+            <Text className='referral-popup__step'>2. 粘贴至手机浏览器或微信聊天窗口打开，即可领取对应兑换券</Text>
+          </View>
+
+          {isH5 && (
+            <Button className='referral-popup__primary' onClick={openRewardLinkInH5}>
+              立即前往领取兑换券
+            </Button>
+          )}
+          <Button
+            className={isH5 ? 'referral-popup__secondary' : 'referral-popup__primary'}
+            onClick={copyRewardLink}
+          >
+            复制兑换链接
+          </Button>
+        </View>
+      </Popup>
     </View>
   )
 }

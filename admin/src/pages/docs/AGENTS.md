@@ -21,6 +21,7 @@
 | [content/jobs](../content/jobs/) | `/content/jobs`, `/content/jobs/:id` | 招聘职位 CRUD（列表、创建、编辑） | `services/job.ts` |
 | [content/applications](../content/applications/) | `/content/applications` | 求职申请列表（查看、状态流转） | `services/application.ts` |
 | [content/ad-banners](../content/ad-banners/) | `/content/ad-banners`, `/content/ad-banners/:id` | 首页轮播广告 CRUD；支持无跳转图片，以及“我们是谁”“使用手册”“让更多人看见你”和旧介绍入口 | `services/ad-banner.ts` |
+| [content/referral-rewards](../content/referral-rewards/) | `/content/referral-rewards` | 拉新奖励兑换券链接池：批量粘贴导入、去重校验、查看库存与发货状态及领取用户、删除未发放链接 | `services/referral-reward.ts` |
 | [content/dict](../content/dict/) | `/content/dict` | 字典数据管理（位置、战术角色、赛事分类等） | `services/dict.ts` |
 | [content/files](../content/files/) | `/content/files` | 上传文件库（查看、删除、从 ImageBackup 恢复） | `services/file.ts` |
 | [settings](../settings/) | `/settings` | 系统设置 — 目前主要是 AuditLog 列表 | `services/admin.ts` |

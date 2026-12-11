@@ -75,5 +75,37 @@
 }
 
 .referral-share { background: #173c31; }
-.referral-reward__button[disabled] { color: #53635a; background: #e4ebe6; }
+.referral-reward__button--disabled { color: #53635a; background: #e4ebe6; }
+.referral-reward__hint { display: block; margin-top: 8px; color: #175c47; font-size: 12px; text-align: center; }
 .referral-feedback { display: block; padding: 20px 0; color: #53635a; text-align: center; }
+
+.referral-popup {
+  padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+
+  &__title { display: block; color: #173c31; font-size: 18px; font-weight: 700; }
+  &__note { display: block; margin-top: 6px; color: #0a8c65; font-size: 14px; font-weight: 600; }
+  &__time { display: block; margin-top: 4px; color: #81918a; font-size: 12px; }
+
+  &__url-box {
+    margin-top: 16px;
+    padding: 12px 14px;
+    border: 1px solid #d7e6de;
+    border-radius: 12px;
+    background: #f4f9f6;
+  }
+  &__url-label { display: block; color: #53635a; font-size: 12px; margin-bottom: 6px; }
+  &__url { display: block; color: #173c31; font-size: 13px; line-height: 1.5; word-break: break-all; }
+
+  &__steps { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+  &__step { color: #53635a; font-size: 12px; line-height: 1.5; }
+
+  &__primary,
+  &__secondary {
+    width: 100%;
+    margin-top: 16px;
+    border-radius: 24px;
+    font-size: 15px;
+  }
+  &__primary { border: 0; color: #fff; background: #0a8c65; }
+  &__secondary { margin-top: 10px; border: 1px solid #0a8c65; color: #0a8c65; background: #fff; }
+}
