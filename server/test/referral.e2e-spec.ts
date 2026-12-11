@@ -138,14 +138,15 @@ describe('referral tasks & reward links', () => {
       const secondLink = listBefore.items.find((i) => i.url === createdLinkUrls[1])!;
       await service.deleteLink(admin.id, secondLink.id);
 
-      // 3. First qualified user claims reward -> gets link 1, repeated claim is idempotent
-      const firstClaim = await service.claimReward(inviter1.id);
+      // 3. First qualified user claims concurrently with stock = 1 -> both succeed idempotently with same link
+      const [firstClaim, concurrentClaim] = await Promise.all([
+        service.claimReward(inviter1.id),
+        service.claimReward(inviter1.id),
+      ]);
       expect(firstClaim.claimed).toBe(true);
       expect(firstClaim.rewardUrl).toBe(createdLinkUrls[0]);
       expect(firstClaim.rewardNote).toBe(`批次-${tag}`);
-
-      const secondClaimSameUser = await service.claimReward(inviter1.id);
-      expect(secondClaimSameUser.rewardUrl).toBe(firstClaim.rewardUrl);
+      expect(concurrentClaim.rewardUrl).toBe(firstClaim.rewardUrl);
 
       const tasksAfterClaim = await service.getTasks(inviter1.id);
       expect(tasksAfterClaim.claimed).toBe(true);

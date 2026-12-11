@@ -10,8 +10,10 @@ describe('normalizeRewardUrl', () => {
     );
   });
 
-  it('rejects empty, non-http(s), or invalid URLs', () => {
+  it('rejects empty, embedded whitespace/control chars, non-http(s), or invalid URLs', () => {
     expect(() => normalizeRewardUrl('   ')).toThrow('链接不能为空');
+    expect(() => normalizeRewardUrl('http://shop.example.com/a http://shop.example.com/b')).toThrow('链接不能包含空格或控制字符');
+    expect(() => normalizeRewardUrl('http://shop.example.com/\t/a')).toThrow('链接不能包含空格或控制字符');
     expect(() => normalizeRewardUrl('ftp://shop.example.com/a')).toThrow('仅支持 http:// 或 https:// 链接');
     expect(() => normalizeRewardUrl('not-a-url')).toThrow('不是有效的网址格式');
     expect(() => normalizeRewardUrl(`https://shop.example.com/${'a'.repeat(1000)}`)).toThrow('链接长度不能超过');

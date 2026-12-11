@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let didShowCb: (() => void) | undefined
-const setClipboardDataMock = vi.fn(() => Promise.resolve())
+const setClipboardDataMock = vi.fn((..._args: unknown[]) => Promise.resolve())
 const showToastMock = vi.fn()
 const navigateToMock = vi.fn()
 const getReferralTasksMock = vi.fn()

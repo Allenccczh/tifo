@@ -98,8 +98,8 @@ export default function ReferralPage() {
       setRewardPopupOpen(true)
       Taro.showToast({ title: '领取成功', icon: 'success' })
     } catch (error) {
-      await loadStatus()
       Taro.showToast({ title: getErrorMessage(error, '领取失败，请稍后重试'), icon: 'none' })
+      await loadStatus()
     } finally {
       setClaiming(false)
     }
@@ -116,7 +116,7 @@ export default function ReferralPage() {
   }
 
   const openRewardLinkInH5 = () => {
-    if (!status.rewardUrl) return
+    if (!status.rewardUrl || !/^https?:\/\//i.test(status.rewardUrl)) return
     window.open(status.rewardUrl, '_blank', 'noopener,noreferrer')
   }
 
@@ -220,7 +220,7 @@ export default function ReferralPage() {
 
           <View className='referral-popup__url-box'>
             <Text className='referral-popup__url-label'>专属兑换链接</Text>
-            <Text className='referral-popup__url' selectable>{status.rewardUrl}</Text>
+            <Text className='referral-popup__url' selectable userSelect>{status.rewardUrl}</Text>
           </View>
 
           <View className='referral-popup__steps'>

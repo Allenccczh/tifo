@@ -20,6 +20,7 @@ import {
 import { PlusOutlined } from '@ant-design/icons'
 import { useNavigate } from 'react-router-dom'
 import {
+  MAX_BATCH_REWARD_URLS,
   batchCreateReferralRewardLinks,
   deleteReferralRewardLink,
   getReferralRewardLinks,
@@ -62,6 +63,10 @@ export default function ReferralRewardListPage() {
     await form.validateFields()
     if (parsedUrls.length === 0) {
       message.warning('请至少输入一条有效链接')
+      return
+    }
+    if (parsedUrls.length > MAX_BATCH_REWARD_URLS) {
+      message.error(`单次最多批量添加 ${MAX_BATCH_REWARD_URLS} 条链接，当前为 ${parsedUrls.length} 条`)
       return
     }
     if (invalidUrls.length > 0) {
@@ -213,10 +218,7 @@ export default function ReferralRewardListPage() {
             <span>拉新奖励链接</span>
             <Segmented
               value={status}
-              onChange={(val) => {
-                setStatus(val as StatusFilter)
-                actionRef.current?.reloadAndRest?.()
-              }}
+              onChange={(val) => setStatus(val as StatusFilter)}
               options={[
                 { label: '全部', value: 'all' },
                 { label: '待发放', value: 'available' },
@@ -236,10 +238,7 @@ export default function ReferralRewardListPage() {
             placeholder="搜链接 / 备注 / 领取用户 / 手机号 / ID"
             allowClear
             style={{ width: 280 }}
-            onSearch={(val) => {
-              setKeyword(val.trim())
-              actionRef.current?.reloadAndRest?.()
-            }}
+            onSearch={(val) => setKeyword(val.trim())}
           />,
           <Button key="batch" type="primary" icon={<PlusOutlined />} onClick={openBatchModal}>
             批量添加链接
@@ -286,12 +285,14 @@ export default function ReferralRewardListPage() {
 
         {parsedUrls.length > 0 && (
           <Alert
-            type={invalidUrls.length > 0 ? 'error' : 'info'}
+            type={invalidUrls.length > 0 || parsedUrls.length > MAX_BATCH_REWARD_URLS ? 'error' : 'info'}
             showIcon
             message={
-              invalidUrls.length > 0
-                ? `共识别 ${parsedUrls.length} 条，其中 ${invalidUrls.length} 条不是有效的 http(s) 链接`
-                : `已识别 ${parsedUrls.length} 条有效链接，可提交导入`
+              parsedUrls.length > MAX_BATCH_REWARD_URLS
+                ? `共识别 ${parsedUrls.length} 条，超出单次最多 ${MAX_BATCH_REWARD_URLS} 条限制`
+                : invalidUrls.length > 0
+                  ? `共识别 ${parsedUrls.length} 条，其中 ${invalidUrls.length} 条不是有效的 http(s) 链接`
+                  : `已识别 ${parsedUrls.length} 条有效链接，可提交导入`
             }
             description={
               invalidUrls.length > 0

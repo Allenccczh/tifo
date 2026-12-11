@@ -8,13 +8,43 @@ import type {
 } from './dto/referral-reward-admin.dto';
 
 const MAX_REWARD_URL_LENGTH = 1000;
+const MAX_UNSIGNED_INT = 4294967295;
 const WRAPPING_QUOTES_RE = /^[\s"'“”‘’]+|[\s"'“”‘’]+$/g;
+const DISALLOWED_URL_CHARS_RE = /[\s\u0000-\u001F\u007F]/;
+
+const REWARD_SELECT = {
+  id: true,
+  claimedAt: true,
+  rewardLink: { select: { url: true, note: true } },
+} as const;
+
+type ClaimedRewardPayload = {
+  claimed: true;
+  claimedAt: Date;
+  rewardUrl: string;
+  rewardNote: string | null;
+};
+
+function toClaimedPayload(
+  claimedAt: Date,
+  link: { url: string; note: string | null },
+): ClaimedRewardPayload {
+  return {
+    claimed: true,
+    claimedAt,
+    rewardUrl: link.url,
+    rewardNote: link.note,
+  };
+}
 
 export function normalizeRewardUrl(raw: string): string {
   const cleaned = raw.replace(WRAPPING_QUOTES_RE, '').trim();
   if (!cleaned) throw new Error('链接不能为空');
   if (cleaned.length > MAX_REWARD_URL_LENGTH) {
     throw new Error(`链接长度不能超过 ${MAX_REWARD_URL_LENGTH} 个字符`);
+  }
+  if (DISALLOWED_URL_CHARS_RE.test(cleaned)) {
+    throw new Error('链接不能包含空格或控制字符');
   }
   let parsed: URL;
   try {
@@ -51,13 +81,7 @@ export class ReferralService {
         },
         select: { id: true },
       }),
-      db.referralReward.findUnique({
-        where: { userId },
-        select: {
-          claimedAt: true,
-          rewardLink: { select: { url: true, note: true } },
-        },
-      }),
+      db.referralReward.findUnique({ where: { userId }, select: REWARD_SELECT }),
     ]);
 
     const tasks = {
@@ -80,24 +104,19 @@ export class ReferralService {
     };
   }
 
-  async claimReward(userId: number) {
+  async claimReward(userId: number): Promise<ClaimedRewardPayload> {
     try {
       return await this.prisma.$transaction(async (tx) => {
+        // Serialize concurrent claims from the same user so a second request waits
+        // and idempotently returns the first request's assigned link even when stock = 1.
+        await tx.$queryRaw(Prisma.sql`SELECT id FROM user WHERE id = ${userId} FOR UPDATE`);
+
         const existing = await tx.referralReward.findUnique({
           where: { userId },
-          select: {
-            id: true,
-            claimedAt: true,
-            rewardLink: { select: { url: true, note: true } },
-          },
+          select: REWARD_SELECT,
         });
         if (existing?.rewardLink) {
-          return {
-            claimed: true as const,
-            claimedAt: existing.claimedAt,
-            rewardUrl: existing.rewardLink.url,
-            rewardNote: existing.rewardLink.note,
-          };
+          return toClaimedPayload(existing.claimedAt, existing.rewardLink);
         }
 
         if (!existing) {
@@ -140,29 +159,16 @@ export class ReferralService {
           });
         }
 
-        return {
-          claimed: true as const,
-          claimedAt: now,
-          rewardUrl: lockedLink.url,
-          rewardNote: lockedLink.note,
-        };
-      }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
+        return toClaimedPayload(now, lockedLink);
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         const existing = await this.prisma.referralReward.findUnique({
           where: { userId },
-          select: {
-            claimedAt: true,
-            rewardLink: { select: { url: true, note: true } },
-          },
+          select: REWARD_SELECT,
         });
         if (existing?.rewardLink) {
-          return {
-            claimed: true as const,
-            claimedAt: existing.claimedAt,
-            rewardUrl: existing.rewardLink.url,
-            rewardNote: existing.rewardLink.note,
-          };
+          return toClaimedPayload(existing.claimedAt, existing.rewardLink);
         }
       }
       throw error;
@@ -186,7 +192,7 @@ export class ReferralService {
         { playerProfile: { is: { realName: { contains: keyword } } } },
         { teamProfile: { is: { teamName: { contains: keyword } } } },
       ];
-      if (numericId !== null && Number.isSafeInteger(numericId)) {
+      if (numericId !== null && numericId >= 1 && numericId <= MAX_UNSIGNED_INT) {
         userOr.push({ id: numericId });
       }
       where.OR = [
@@ -199,7 +205,7 @@ export class ReferralService {
     const [rows, total, totalAll, availableCount, assignedCount] = await Promise.all([
       this.prisma.referralRewardLink.findMany({
         where,
-        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        orderBy: { id: 'desc' },
         skip: (page - 1) * pageSize,
         take: pageSize,
         select: {
@@ -285,29 +291,32 @@ export class ReferralService {
       throw new BadRequestException(`链接格式校验失败：${preview}${suffix}`);
     }
 
-    const result = await this.prisma.referralRewardLink.createMany({
-      data: toInsert,
-      skipDuplicates: true,
-    });
-    const createdCount = result.count;
-    const skippedDuplicateCount = dto.urls.length - createdCount;
-
-    if (createdCount > 0) {
-      await this.prisma.auditLog.create({
-        data: {
-          operatorId,
-          targetType: 'referral_reward_link',
-          targetId: 0,
-          action: 'batch_create',
-          afterData: {
-            note,
-            totalSubmitted: dto.urls.length,
-            createdCount,
-            skippedDuplicateCount,
-          } as any,
-        },
+    const { createdCount, skippedDuplicateCount } = await this.prisma.$transaction(async (tx) => {
+      const result = await tx.referralRewardLink.createMany({
+        data: toInsert,
+        skipDuplicates: true,
       });
-    }
+      const inserted = result.count;
+      const skipped = dto.urls.length - inserted;
+
+      if (inserted > 0) {
+        await tx.auditLog.create({
+          data: {
+            operatorId,
+            targetType: 'referral_reward_link',
+            targetId: 0,
+            action: 'batch_create',
+            afterData: {
+              note,
+              totalSubmitted: dto.urls.length,
+              createdCount: inserted,
+              skippedDuplicateCount: skipped,
+            } as any,
+          },
+        });
+      }
+      return { createdCount: inserted, skippedDuplicateCount: skipped };
+    });
 
     return {
       totalSubmitted: dto.urls.length,
@@ -317,17 +326,19 @@ export class ReferralService {
   }
 
   async deleteLink(operatorId: number, id: number) {
-    const link = await this.prisma.referralRewardLink.findUnique({ where: { id } });
-    if (!link) throw new NotFoundException('奖励链接不存在');
-    if (link.status !== 'available' || link.assignedUserId !== null) {
-      throw new BadRequestException('已发放的奖励链接不可删除');
-    }
-
     await this.prisma.$transaction(async (tx) => {
+      const link = await tx.referralRewardLink.findUnique({ where: { id } });
+      if (!link) throw new NotFoundException('奖励链接不存在');
+      if (link.status !== 'available' || link.assignedUserId !== null) {
+        throw new BadRequestException('已发放的奖励链接不可删除');
+      }
+
       const deleted = await tx.referralRewardLink.deleteMany({
         where: { id, status: 'available', assignedUserId: null },
       });
       if (deleted.count !== 1) {
+        const current = await tx.referralRewardLink.findUnique({ where: { id }, select: { id: true } });
+        if (!current) throw new NotFoundException('奖励链接不存在');
         throw new BadRequestException('已发放的奖励链接不可删除');
       }
       await tx.auditLog.create({

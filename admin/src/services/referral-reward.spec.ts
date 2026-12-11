@@ -26,9 +26,12 @@ describe('referral-reward service', () => {
     ])
   })
 
-  it('isValidHttpUrl validates http and https links only', () => {
+  it('isValidHttpUrl validates http and https links only and enforces length/whitespace rules', () => {
     expect(isValidHttpUrl('http://shop.example.com/#/goodsDetail/a?goodsCode=1')).toBe(true)
     expect(isValidHttpUrl('https://shop.example.com/a')).toBe(true)
+    expect(isValidHttpUrl('http://shop.example.com/a b')).toBe(false)
+    expect(isValidHttpUrl('http://shop.example.com/\t/a')).toBe(false)
+    expect(isValidHttpUrl(`https://shop.example.com/${'a'.repeat(1000)}`)).toBe(false)
     expect(isValidHttpUrl('ftp://shop.example.com/a')).toBe(false)
     expect(isValidHttpUrl('not-a-url')).toBe(false)
   })
