@@ -1,6 +1,6 @@
 # 微信小程序隐私保护指引
 
-*Updated: 2026-08-09 - 记录官方公告及 TiFo 手机号登录排障结论。*
+*Updated: 2026-12-14 - 更新微信默认隐私授权和兑换链接复制排障说明。*
 
 ## Official post
 
@@ -46,7 +46,7 @@ getPhoneNumber:fail api scope is not declared in the privacy agreement, errno:11
 
 生成内容见 [generated-privacy-agreement.md](generated-privacy-agreement.md)。针对 `errno:112`，微信官方错误说明称补充的隐私类型声明约 5 分钟后生效。现网版本通过「账号设置 - 服务内容声明」单独更新隐私指引，隐私审核通过后即可生效，无需重新发布代码；提审中的开发版本需在代码提审页面维护其独立的隐私指引。
 
-当前源代码还使用 `chooseImage`、`saveImageToPhotosAlbum` 和 `setClipboardData`。正式发布前还应补充“选中的照片或视频信息”“相册（仅写入）”“剪切板”三类声明。
+当前源代码还使用 `chooseImage`、`saveImageToPhotosAlbum` 和 `setClipboardData`。正式发布前应核对“选中的照片或视频信息”“相册（仅写入）”“剪切板”三类声明是否已生效。
 
 ### Required platform configuration
 
@@ -63,10 +63,9 @@ getPhoneNumber:fail api scope is not declared in the privacy agreement, errno:11
 | Area | File | Status |
 |------|------|--------|
 | Enable privacy checks | `app/src/app.config.ts` | `__usePrivacyCheck__: true` |
-| Global authorization UI | `app/src/components/privacy-popup/privacy-popup.tsx` | Uses `agreePrivacyAuthorization` |
-| Privacy event handling | `app/src/hooks/usePrivacyCheck.ts` | Handles `onNeedPrivacyAuthorization` |
-| WeChat API wrapper | `app/src/utils/privacy.ts` | Registers the listener and opens the official contract |
-| Phone number login | `app/src/pages/profile/profile.tsx` | Uses `openType="getPhoneNumber"` |
+| Privacy prompts | `app/src/app.tsx` | Leaves authorization to WeChat without registering `onNeedPrivacyAuthorization` |
+| Phone number login | `app/src/pages/profile/profile.tsx` | Uses `getPhoneNumber\|agreePrivacyAuthorization` after the user accepts the agreement |
+| Reward link copy | `app/src/pages/common/referral/referral.tsx` | Calls `setClipboardData` and keeps the link selectable for manual copy if authorization is denied |
 
 ## Troubleshooting
 

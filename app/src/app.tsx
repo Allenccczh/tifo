@@ -8,7 +8,6 @@ import { captureReferralEntryCleanup, REFERRAL_PAGE, rememberReferralEntry } fro
 import { rememberMatchReminder } from './utils/match-reminder-route'
 import { rememberProfileReview } from './utils/profile-review-route'
 import ErrorBoundary from './components/error-boundary/error-boundary'
-import PrivacyPopup from './components/privacy-popup/privacy-popup'
 import { rememberChatReminder, setChatReminderVisibility, watchChatReminderAccount } from './utils/chat-reminder'
 import './utils/globalShare'
 import "@nutui/nutui-react-taro/dist/styles/theme-default.scss"
@@ -61,12 +60,7 @@ function App(props) {
     }
   })
 
-  return (
-    <ErrorBoundary>
-      {props.children}
-      <PrivacyPopup />
-    </ErrorBoundary>
-  )
+  return <ErrorBoundary>{props.children}</ErrorBoundary>
 }
 
 export default App

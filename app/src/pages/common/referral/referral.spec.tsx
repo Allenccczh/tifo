@@ -128,11 +128,17 @@ describe('ReferralPage reward link claiming', async () => {
     expect(container.querySelector('[data-testid="reward-popup"]')?.textContent).toContain(rewardUrl)
     expect(container.querySelector('[data-testid="reward-popup"]')?.textContent).toContain('首批兑换券')
 
-    // Copy reward link
+    // A denied privacy prompt must leave the link available for manual copy or retry.
     const copyBtn = Array.from(container.querySelectorAll('button')).find((b) => b.textContent === '复制兑换链接')!
+    setClipboardDataMock.mockRejectedValueOnce(new Error('setClipboardData:fail privacy permission is not authorized'))
+    await act(async () => { copyBtn.click() })
+    expect(showToastMock).toHaveBeenLastCalledWith({ title: '复制失败，请长按链接手动复制', icon: 'none' })
+    expect(container.querySelector('[data-testid="reward-popup"]')?.textContent).toContain(rewardUrl)
+
     await act(async () => { copyBtn.click() })
     await flush()
     expect(setClipboardDataMock).toHaveBeenCalledWith({ data: rewardUrl })
+    expect(showToastMock).toHaveBeenLastCalledWith({ title: '链接已复制，请粘贴到浏览器或微信打开', icon: 'none' })
 
     // Close popup and reopen repeatedly without calling claim API again
     const closeBtn = container.querySelector('[data-testid="popup-close"]') as HTMLButtonElement
