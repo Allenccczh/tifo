@@ -16,13 +16,13 @@ vi.mock('@/services/ad-banner.service', () => ({
 vi.mock('@/utils/request', () => ({ resolveFileUrl: (url: string) => url }))
 vi.mock('@tarojs/components', () => ({
   View: 'div',
-  Text: 'span',
   Image: ({ mode, ...props }: { mode: string; src: string; onClick: () => void; className: string }) =>
     React.createElement('img', { ...props, 'data-mode': mode }),
 }))
 vi.mock('@nutui/nutui-react-taro', () => ({
   Swiper: Object.assign(
-    ({ children }: { children: React.ReactNode }) => React.createElement('div', { 'data-testid': 'carousel' }, children),
+    ({ children, height }: { children: React.ReactNode; height: string }) =>
+      React.createElement('div', { 'data-testid': 'carousel', 'data-height': height }, children),
     { Item: 'div' },
   ),
 }))
@@ -46,6 +46,7 @@ describe('HomeBanner', () => {
     vi.mocked(recordAdBannerClick).mockResolvedValue({ ok: true })
   })
   afterEach(async () => {
+    vi.unstubAllEnvs()
     await act(async () => root.unmount())
     container.remove()
   })
@@ -56,10 +57,18 @@ describe('HomeBanner', () => {
   }
   const getAdImages = () => container.querySelectorAll<HTMLImageElement>(`img[src="${banner.imageUrl}"]`)
 
-  it('adds the referral image alongside the existing banner', async () => {
-    await render([banner])
-    expect(container.querySelector('[data-testid="carousel"] .home-banner__referral img')).not.toBeNull()
-    expect(getAdImages()[0]?.getAttribute('data-mode')).toBe('aspectFit')
+  it.each([['weapp', '249rpx'], ['h5', '100%']])('fits every slide to the %s banner frame', async (env, height) => {
+    vi.stubEnv('TARO_ENV', env)
+    const referral = { ...banner, id: 8, imageUrl: '/uploads/reward.png', linkValue: '/pages/common/referral/referral' }
+    await render([banner, referral])
+    const images = Array.from(container.querySelectorAll('img'))
+    expect(images.map(image => image.getAttribute('src'))).toEqual([banner.imageUrl, referral.imageUrl])
+    expect(images.every(image => image.dataset.mode === 'aspectFit')).toBe(true)
+    expect(container.querySelector('[data-testid="carousel"]')?.getAttribute('data-height')).toBe(height)
+    expect(container.querySelectorAll('.home-banner__slide img')).toHaveLength(2)
+    await act(async () => images[1].click())
+    expect(Taro.navigateTo).toHaveBeenCalledWith({ url: referral.linkValue })
+    expect(recordAdBannerClick).toHaveBeenCalledWith(referral.id)
   })
 
   it.each([
@@ -130,11 +139,8 @@ describe('HomeBanner', () => {
     }
   })
 
-  it('opens the referral page directly when there are no remote banners', async () => {
+  it('hides the entire banner area when no banners are active', async () => {
     await render([])
-    expect(container.querySelector('[data-testid="carousel"]')).toBeNull()
-    await act(async () => container.querySelector('img')!.click())
-    expect(Taro.navigateTo).toHaveBeenCalledWith({ url: '/pages/common/referral/referral' })
-    expect(recordAdBannerClick).not.toHaveBeenCalled()
+    expect(container.childElementCount).toBe(0)
   })
 })
