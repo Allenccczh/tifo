@@ -3,12 +3,17 @@
   width: 100%;
   aspect-ratio: 1046 / 371;
   margin-bottom: 16px;
-  border-radius: 16px;
-  overflow: hidden;
+
+  &__slide {
+    border-radius: 16px;
+    overflow: hidden;
+  }
 
   &__image {
     width: 100%;
     height: 100%;
     display: block;
+    // Cover the 4px white strip in the 1046 × 372 artwork.
+    transform: scale(1.025);
   }
 }

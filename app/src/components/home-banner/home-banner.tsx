@@ -42,12 +42,14 @@ export default function HomeBanner() {
 
   if (!banners.length) return null
   const multiple = banners.length > 1
+  // Give the native swiper a definite height after the page's 24rpx padding on each side.
+  const carouselHeight = process.env.TARO_ENV === 'weapp' ? `${Math.round((750 - 2 * 24) * 371 / 1046)}rpx` : '100%'
 
   return (
     <View className='home-banner'>
-      <Swiper height='100%' autoPlay={multiple} interval={5000} loop={multiple}>
+      <Swiper height={carouselHeight} autoPlay={multiple} interval={5000} loop={multiple}>
         {banners.map((b) => (
-          <Swiper.Item key={b.id}>
+          <Swiper.Item key={b.id} className='home-banner__slide'>
             <Image
               className='home-banner__image'
               src={resolveFileUrl(b.imageUrl)}

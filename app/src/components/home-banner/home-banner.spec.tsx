@@ -22,7 +22,7 @@ vi.mock('@tarojs/components', () => ({
 vi.mock('@nutui/nutui-react-taro', () => ({
   Swiper: Object.assign(
     ({ children, height }: { children: React.ReactNode; height: string }) =>
-      React.createElement('div', { 'data-testid': 'carousel', style: { height } }, children),
+      React.createElement('div', { 'data-testid': 'carousel', 'data-height': height }, children),
     { Item: 'div' },
   ),
 }))
@@ -46,6 +46,7 @@ describe('HomeBanner', () => {
     vi.mocked(recordAdBannerClick).mockResolvedValue({ ok: true })
   })
   afterEach(async () => {
+    vi.unstubAllEnvs()
     await act(async () => root.unmount())
     container.remove()
   })
@@ -56,13 +57,15 @@ describe('HomeBanner', () => {
   }
   const getAdImages = () => container.querySelectorAll<HTMLImageElement>(`img[src="${banner.imageUrl}"]`)
 
-  it('keeps the configured order and uses the same frame for referrals', async () => {
+  it.each([['weapp', '249rpx'], ['h5', '100%']])('fits every slide to the %s banner frame', async (env, height) => {
+    vi.stubEnv('TARO_ENV', env)
     const referral = { ...banner, id: 8, imageUrl: '/uploads/reward.png', linkValue: '/pages/common/referral/referral' }
     await render([banner, referral])
     const images = Array.from(container.querySelectorAll('img'))
     expect(images.map(image => image.getAttribute('src'))).toEqual([banner.imageUrl, referral.imageUrl])
     expect(images.every(image => image.dataset.mode === 'aspectFit')).toBe(true)
-    expect(container.querySelector<HTMLElement>('[data-testid="carousel"]')?.style.height).toBe('100%')
+    expect(container.querySelector('[data-testid="carousel"]')?.getAttribute('data-height')).toBe(height)
+    expect(container.querySelectorAll('.home-banner__slide img')).toHaveLength(2)
     await act(async () => images[1].click())
     expect(Taro.navigateTo).toHaveBeenCalledWith({ url: referral.linkValue })
     expect(recordAdBannerClick).toHaveBeenCalledWith(referral.id)
