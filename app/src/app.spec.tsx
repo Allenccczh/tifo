@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 
@@ -7,7 +7,7 @@ import { createRoot, type Root } from 'react-dom/client'
 type Entry = { path: string; query?: Record<string, string> }
 const launch = vi.hoisted(() => ({ current: undefined as ((options: Entry) => void) | undefined, show: undefined as ((options?: Entry) => void) | undefined, activity: vi.fn() }))
 vi.mock('@tarojs/taro', () => ({
-  default: { reLaunch: vi.fn(), nextTick: vi.fn((callback: () => void) => callback()), setStorageSync: vi.fn() },
+  default: { reLaunch: vi.fn(), nextTick: vi.fn((callback: () => void) => callback()), setStorageSync: vi.fn(), onNeedPrivacyAuthorization: vi.fn() },
   useLaunch: (callback: typeof launch.current) => { launch.current = callback },
   useDidShow: (callback: typeof launch.show) => { launch.show = callback },
   useDidHide: vi.fn(),
@@ -15,12 +15,13 @@ vi.mock('@tarojs/taro', () => ({
 vi.mock('./services/auth.service', () => ({ recordActivity: launch.activity }))
 const rehydrate = vi.fn()
 let session = { token: null as string | null, isGuest: false }
-vi.mock('./stores/auth', () => ({ authStore: { getState: () => ({ ...session, rehydrate }) } }))
+vi.mock('./stores/auth', () => ({ authStore: { getState: () => ({ ...session, rehydrate }), subscribe: () => vi.fn() } }))
 vi.mock('./components/error-boundary/error-boundary', () => ({ default: ({ children }: { children: React.ReactNode }) => children }))
-vi.mock('./components/privacy-popup/privacy-popup', () => ({ default: () => null }))
 
 describe('app login entry', async () => {
+  vi.stubEnv('TARO_ENV', 'weapp')
   const { default: App } = await import('./app')
+  afterAll(() => { vi.unstubAllEnvs() })
   const { getAuthSessionEpoch } = await import('./stores/auth-session')
   const { preserveReferralEntry } = await import('./utils/referral')
   const Taro = (await import('@tarojs/taro')).default
@@ -37,6 +38,10 @@ describe('app login entry', async () => {
   })
 
   afterEach(async () => { await act(async () => root.unmount()) })
+
+  it('leaves privacy prompts to WeChat so clipboard requests can complete', () => {
+    expect(Taro.onNeedPrivacyAuthorization).not.toHaveBeenCalled()
+  })
 
   it.each(['pages/home/home', 'pages/home/player-detail/detail'])('redirects an unauthenticated launch from %s', (path) => {
     launch.current?.({ path })
