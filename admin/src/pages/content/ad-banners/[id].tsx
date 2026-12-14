@@ -94,6 +94,7 @@ export default function AdBannerEditPage() {
                   label="跳转页面"
                   rules={[{ required: true, message: '请选择页面' }]}
                   options={[
+                    { label: '拉新奖励', value: '/pages/common/referral/referral' },
                     { label: '我们是谁', value: '/pages/common/introduction/about' },
                     { label: '使用手册', value: '/pages/common/introduction/manual' },
                     { label: '让更多人看见你', value: '/pages/common/introduction/visibility' },
