@@ -76,9 +76,10 @@ export class FileService implements OnModuleInit {
     // Screen the image with WeChat content-security before persisting it.
     await this.contentSecurity.assertImageSafe(file.buffer, file.mimetype, userId);
 
+    const image = { data: new Uint8Array(file.buffer), mimeType: file.mimetype };
     if (purpose === AGENT_PROOF_PURPOSE) {
       const { id } = await this.prisma.agentProof.create({
-        data: { userId, mimeType: file.mimetype, data: new Uint8Array(file.buffer) }, select: { id: true },
+        data: { userId, ...image }, select: { id: true },
       });
       return { id, url: `/files/agent-proofs/${id}`, fileType: file.mimetype, fileSize: file.size };
     }
@@ -93,27 +94,16 @@ export class FileService implements OnModuleInit {
     fs.writeFileSync(filePath, file.buffer);
 
     try {
-      // Create FileRecord + ImageBackup atomically
-      const record = await this.prisma.$transaction(async (tx) => {
-        const fileRecord = await tx.fileRecord.create({
-          data: {
-            userId,
-            fileUrl: `/uploads/${filename}`,
-            fileType: file.mimetype,
-            fileSize: file.size,
-            purpose: purpose || null,
-          },
-        });
-
-        await tx.imageBackup.create({
-          data: {
-            fileRecordId: fileRecord.id,
-            data: new Uint8Array(file.buffer),
-            mimeType: file.mimetype,
-          },
-        });
-
-        return fileRecord;
+      // A nested write stays atomic without timing large BLOBs against an interactive transaction.
+      const record = await this.prisma.fileRecord.create({
+        data: {
+          userId,
+          fileUrl: `/uploads/${filename}`,
+          fileType: file.mimetype,
+          fileSize: file.size,
+          purpose: purpose || null,
+          backup: { create: image },
+        },
       });
 
       return {
