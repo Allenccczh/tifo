@@ -446,7 +446,7 @@ Set these alerts in the Sentry project (Alerts → Create Alert):
 | `401` on all requests after restart | JWT secret changed or token expired | Re-login on the app; verify `JWT_SECRET` matches |
 | Prisma `P1001` connection refused | MySQL not running or wrong `DATABASE_URL` | Check MySQL service; verify connection string |
 | `pnpm run dev:weapp` CSS order warnings | Webpack chunk ordering — bundler noise | Ignore unless behavior regresses |
-| Upload returns 413 | File exceeds `UPLOAD_MAX_SIZE` | Increase the env var or reject in frontend |
+| Upload returns 413 | Nginx rejected the request body | Check the active `client_max_body_size` (15M in the template) and the size of the selected file. The API separately rejects files above `UPLOAD_MAX_SIZE` (10 MiB by default) with HTTP 400. |
 | Deploy upload appears stuck | Network path to the cloud server is unstable | Enable VPN and retry; deploy uses `rsync` over SSH by default, then verify with `bash server/deploy.sh --status` |
 | Chat messages not arriving live | WebSocket disconnected or token missing | App reconnects automatically with backoff; verify `/ws/chat?token=<jwt>` is reachable and the nginx `/ws` proxy is configured |
 | Mini-program white screen | Page not registered in `app.config.ts` | Add the page path to the pages array |
