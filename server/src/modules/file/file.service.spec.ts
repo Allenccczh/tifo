@@ -45,6 +45,9 @@ describe('FileService', () => {
   });
 
   describe('uploadFile', () => {
+    const create = jest.fn(({ data }) => ({ id: 7, ...data }));
+    const service = () => makeService({ fileRecord: { create } });
+
     it('rejects unsupported mime types', async () => {
       const service = makeService({});
       await expect(
@@ -53,29 +56,32 @@ describe('FileService', () => {
     });
 
     it('derives the extension from the mimetype, not the (extensionless) original name', async () => {
-      let createdUrl = '';
-      const prisma = {
-        $transaction: async (cb: any) =>
-          cb({
-            fileRecord: {
-              create: ({ data }: any) => {
-                createdUrl = data.fileUrl;
-                return { id: 7, ...data };
-              },
-            },
-            imageBackup: { create: jest.fn() },
-          }),
-      };
-      const service = makeService(prisma);
-
-      const result = await service.uploadFile(
+      const result = await service().uploadFile(
         makeFile({ originalname: 'wxfile://tmp_abc', mimetype: 'image/png' }),
         1,
       );
 
-      expect(createdUrl).toMatch(/^\/uploads\/\d+-[a-z0-9]+\.png$/);
-      expect(result.url).toBe(createdUrl);
+      expect(result.url).toMatch(/^\/uploads\/\d+-[a-z0-9]+\.png$/);
       expect(mockedFs.writeFileSync).toHaveBeenCalled();
+    });
+
+    it('writes an at-limit logo and its backup atomically without returning the blob', async () => {
+      const buffer = Buffer.alloc(10 * 1024 * 1024, 42);
+      const result = await service().uploadFile(
+        makeFile({ size: buffer.length, buffer }), 1, 'logo',
+      );
+
+      const { data } = create.mock.calls[0][0];
+      expect(data.purpose).toBe('logo');
+      expect(buffer.equals(data.backup.create.data)).toBe(true);
+      expect(data.backup.create.mimeType).toBe('image/jpeg');
+      expect(result).toEqual({ url: data.fileUrl, fileType: 'image/jpeg', fileSize: buffer.length });
+    });
+
+    it('removes the disk file if the nested backup write fails', async () => {
+      create.mockImplementationOnce(() => { throw new Error('backup failed') });
+      await expect(service().uploadFile(makeFile(), 1)).rejects.toThrow('backup failed');
+      expect(mockedFs.unlinkSync).toHaveBeenCalledWith(mockedFs.writeFileSync.mock.calls[0][0]);
     });
   });
 
