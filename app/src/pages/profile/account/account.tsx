@@ -37,7 +37,8 @@ export default function AccountPage() {
                 </Text>
               }
               description={item.description}
-              isLink
+              clickable
+              extra={<Text>›</Text>}
               onClick={() => handleClick(item)}
             />
             {item.key === 'password' && <ReviewReminderView settings />}

@@ -62,14 +62,14 @@ export default function ReviewReminderView({ settings = false }: { settings?: bo
   const guide = state.available && state.enabled && !state.following && (
     <View className="review-reminder__guide">
       {weapp && !nativeFailed && <OfficialAccount onError={() => setNativeFailed(true)} />}
-      <Text>请在微信搜索并关注服务号「{state.name}」，关注后返回小程序即可。</Text>
+      <Text>请在微信搜索并关注「{state.name}」</Text>
       <Button size="small" fill="outline" loading={busy} onClick={() => run(refreshReminder)}>刷新关注状态</Button>
     </View>
   )
   const description = !state.available ? '服务暂未开放，可关闭已保存的提醒设置'
-    : !state.enabled ? '通过服务号接收球员、球队和经纪人的资料审核结果'
+    : !state.enabled ? '通过服务号接收审核结果，所有角色共用'
     : state.following ? '审核通过或未通过时，服务号「' + state.name + '」会通知你'
-    : '关注服务号后即可接收审核结果'
+    : '关注服务号后生效'
 
   if (settings) return (
     <>
