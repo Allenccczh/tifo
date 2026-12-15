@@ -23,6 +23,7 @@ import {
 import { PaginatedResult } from '../../common/types/paginated-result.type';
 import { decrypt } from '../../common/utils/encryption';
 import { getEncryptionKey } from '../../config/secrets.config';
+import { DeliveryService } from '../review-notification/delivery.service';
 import { ConfigService } from '@nestjs/config';
 import { finishProfileReview, settleJobReview } from '../profile-review/profile-review-round';
 
@@ -62,7 +63,7 @@ const EDITABLE_PLAYER_FIELDS = new Set([
 type ProfileAuditDelegate = {
   findUnique(args: {
     where: { id: number };
-  }): Promise<{ id: number; auditStatus: number; takedownReviewPending: boolean; updatedAt: Date } | null>;
+  }): Promise<{ id: number; userId: number; auditStatus: number; takedownReviewPending: boolean; updatedAt: Date } | null>;
   updateMany(args: {
     where: { id: number; auditStatus: number; takedownReviewPending: boolean; updatedAt: Date };
     data: { auditStatus: number; takedownReviewPending: boolean; rejectReason: string | null };
@@ -93,6 +94,7 @@ export class AdminService {
     private prisma: PrismaService,
     private fileService: FileService,
     private configService: ConfigService,
+    private notifications?: DeliveryService,
   ) {}
 
   private decryptIdNumber(ciphertext: string | null | undefined): string | null {
@@ -380,6 +382,7 @@ export class AdminService {
 
       const pending = profile.auditStatus === 0 || (profile.auditStatus === 3 && profile.takedownReviewPending);
       if (pending) {
+        if (action !== 'takedown') await this.notifications?.enqueue(tx, targetType, id, profile.userId);
         await finishProfileReview(tx, targetType, id, action === 'takedown' ? 'cancel' : action,
           action === 'reject' ? reason : undefined);
       }
