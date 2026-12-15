@@ -17,8 +17,6 @@ import { getPositions } from '@/services/dict.service'
 import { useGuestGuard } from '@/utils/guestGuard'
 import type { Position } from '@/types'
 import { useJobList, usePlayerList, useTeamAgentList } from './hooks'
-import { buildJobFilters } from './hooks/useJobList'
-import JobReminderBar from './job-reminder-bar'
 import {
   buildFilterSections,
   createInitialTabState,
@@ -184,7 +182,6 @@ export default function HomePage() {
         filterCount={currentFilterCount}
         onFilterClick={() => setFilterVisible(true)}
       />
-      {tab === 'job' && <JobReminderBar filters={buildJobFilters(tabState.job)} positions={positions} />}
 
       <FilterPanel
         type={tab}

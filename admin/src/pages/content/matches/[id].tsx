@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { ProForm, ProFormCheckbox, ProFormText, ProFormDatePicker, ProFormDigit, ProFormSelect } from '@ant-design/pro-components'
+import { ProForm, ProFormText, ProFormDatePicker, ProFormDigit, ProFormSelect } from '@ant-design/pro-components'
 import { Form, Spin, message } from 'antd'
 import { getMatchDetail, createMatch, editMatch, getMatchTeams } from '@/services/match'
 import { MATCH_STATUS_MAP } from '@/utils/constants'
@@ -16,7 +16,6 @@ export default function MatchEditPage() {
   const [form] = Form.useForm()
   const homeTeamId = Form.useWatch('homeTeamId', form)
   const awayTeamId = Form.useWatch('awayTeamId', form)
-  const requestId = useRef('')
 
   useEffect(() => {
     if (!isNew && id) {
@@ -33,10 +32,9 @@ export default function MatchEditPage() {
     <ProForm
       form={form}
       title={isNew ? '新建赛事' : '编辑赛事'}
-      initialValues={isNew ? { status: 'upcoming', notifyNewSchedule: false } : initialValues}
-      onFinish={async (values) => {
+      initialValues={isNew ? { status: 'upcoming' } : initialValues}
+      onFinish={async (fields) => {
         try {
-          const { notifyNewSchedule, ...fields } = values
           const payload = {
             ...fields,
             homeTeamId: fields.homeTeamId ?? (isNew ? undefined : null),
@@ -45,12 +43,7 @@ export default function MatchEditPage() {
             awayTeamShort: shortName(fields.awayTeamShort || fields.awayTeam),
           }
           if (isNew) {
-            if (notifyNewSchedule && !(fields.homeTeamId || fields.awayTeamId)) {
-              message.error('请从平台球队中至少选择一支参赛球队')
-              return
-            }
-            requestId.current ||= `${Date.now().toString(36)}-${Math.random().toString(36).slice(2).padEnd(12, '0')}`
-            await createMatch({ ...payload, ...(notifyNewSchedule && { notifyNewSchedule, reminderRequestId: requestId.current }) })
+            await createMatch(payload)
             message.success('创建成功')
           } else {
             await editMatch(Number(id), payload)
@@ -122,14 +115,6 @@ export default function MatchEditPage() {
         rules={[{ required: true }]}
         options={Object.entries(MATCH_STATUS_MAP).map(([value, label]) => ({ value, label }))}
       />
-      {isNew && (
-        <ProFormCheckbox
-          name="notifyNewSchedule"
-          extra="只提醒已订阅参赛球队的用户。请关联至少一支平台球队，并填写未来的开赛时间。"
-        >
-          发送新活动提醒
-        </ProFormCheckbox>
-      )}
     </ProForm>
   )
 }

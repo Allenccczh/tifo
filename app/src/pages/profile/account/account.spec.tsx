@@ -2,18 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import React, { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import Taro from '@tarojs/taro'
-import { manageChatReminder } from '@/utils/chat-reminder'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 vi.mock('@tarojs/taro', () => ({
   default: { navigateTo: vi.fn(), showModal: vi.fn() },
-  useDidShow: vi.fn(),
-}))
-
-vi.mock('@/utils/chat-reminder', () => ({
-  manageChatReminder: vi.fn().mockResolvedValue(undefined),
-  refreshChatReminder: vi.fn().mockResolvedValue(undefined),
 }))
 
 vi.mock('@nutui/nutui-react-taro', () => ({
@@ -63,15 +56,7 @@ describe('AccountPage (second-level 账户管理, #151)', async () => {
 
     expect(container.textContent).toContain('更新密码')
     expect(container.textContent).toContain('注销账户')
-  })
-
-  it('lets WeChat users manage private chat reminders from the account page', async () => {
-    vi.stubEnv('TARO_ENV', 'weapp')
-    await act(async () => root.render(React.createElement(AccountPage)))
-
-    await clickRow(container, '私聊提醒')
-
-    expect(manageChatReminder).toHaveBeenCalledOnce()
+    expect(container.textContent).not.toContain('私聊提醒')
   })
 
   it('keeps 更新密码 visible on H5 instead of hiding the feature', async () => {

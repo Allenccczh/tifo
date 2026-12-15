@@ -31,7 +31,6 @@ export interface Job {
   match?: { id: number; competition?: string };
   _count?: { applications: number };
   unreadCount?: number;
-  canSubscribeJobReview?: boolean;
 }
 
 export interface JobFilterParams {
@@ -46,8 +45,6 @@ export interface JobFilterParams {
   positionIds?: number[];
   teamId?: number;
 }
-
-export type JobReminderFilters = Pick<JobFilterParams, 'keyword' | 'province' | 'city' | 'positionIds' | 'salaryUnit' | 'salaryMin'>
 
 export interface CreateJobPayload {
   teamId?: number

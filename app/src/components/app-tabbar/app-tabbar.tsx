@@ -3,7 +3,6 @@ import Taro from '@tarojs/taro'
 import { Tabbar } from '@nutui/nutui-react-taro'
 import { Home, Comment, User, Setting } from '@nutui/icons-react-taro'
 import { useUnreadStore, unreadStore } from '@/stores/unread'
-import { requestChatReminder, shouldPromptChatReminder } from '@/utils/chat-reminder'
 import './app-tabbar.scss'
 
 export type TabKey = 'home' | 'chat' | 'profile' | 'dev'
@@ -61,14 +60,7 @@ function AppTabbar({ current }: AppTabbarProps) {
   const handleSwitch = (index: number) => {
     const target = tabs[index]
     if (!target) return
-    const navigate = () => {
-      if (target.key !== current) Taro.redirectTo({ url: target.url })
-    }
-    if (target.key === 'chat' && shouldPromptChatReminder()) {
-      void requestChatReminder().finally(navigate)
-    } else {
-      navigate()
-    }
+    if (target.key !== current) Taro.redirectTo({ url: target.url })
   }
 
   return (

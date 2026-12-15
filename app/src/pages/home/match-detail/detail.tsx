@@ -6,7 +6,7 @@ import TifoEmpty from '@/components/tifo-empty/tifo-empty'
 import { getMatchById } from '@/services/match.service'
 import { authStore } from '@/stores/auth'
 import type { Match } from '@/types'
-import { positiveMatchId, rememberMatchReminder } from '@/utils/match-reminder-route'
+import { positiveMatchId, rememberMatchDetail } from '@/utils/match-detail-route'
 import './detail.scss'
 
 const statusLabels: Record<string, string> = {
@@ -26,7 +26,7 @@ export default function MatchDetailPage() {
     if (!id) { setError('赛事链接无效'); return }
     const { token, isGuest } = authStore.getState()
     if (!token || isGuest) {
-      rememberMatchReminder('pages/home/match-detail/detail', query)
+      rememberMatchDetail('pages/home/match-detail/detail', query)
       void Taro.reLaunch({ url: '/pages/profile/profile' })
       return
     }
