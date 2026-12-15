@@ -16,10 +16,10 @@ interface Props {
 const GROUP_ORDER: MatchStatus[] = ['live', 'upcoming', 'finished']
 
 export default function TeamMatchStatus({ teamId, teamName }: Props) {
-  const [matches, setMatches] = useState<Match[]>([])
-  const [loaded, setLoaded] = useState(false)
+  const [matches, setMatches] = useState<Match[] | null>(null)
 
   useEffect(() => {
+    setMatches(null)
     if (!teamId && !teamName) return
     let cancelled = false
     // Prefer teamId (exact FK match). Fall back to name matching only if id not known.
@@ -27,20 +27,19 @@ export default function TeamMatchStatus({ teamId, teamName }: Props) {
     fetcher
       .then(({ items }) => { if (!cancelled) setMatches(items) })
       .catch(() => { /* no-op */ })
-      .finally(() => { if (!cancelled) setLoaded(true) })
     return () => { cancelled = true }
   }, [teamId, teamName])
 
   const grouped = useMemo(() => {
     const g: Record<MatchStatus, Match[]> = { live: [], upcoming: [], finished: [] }
-    for (const m of matches) {
+    for (const m of matches ?? []) {
       const s = deriveMatchStatus(m.matchDate)
       g[s].push(m)
     }
     return g
   }, [matches])
 
-  if (!loaded) return null
+  if (!matches) return null
 
   return (
     <View className='tms'>
