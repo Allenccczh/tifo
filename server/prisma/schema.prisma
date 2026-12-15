@@ -1013,7 +1013,7 @@ model ReviewNotificationSetting {
   userId      Int      @id @map("user_id") @db.UnsignedInt
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   appId       String   @map("app_id") @db.VarChar(64)
-  unionid     String   @db.VarChar(64)
+  identityKey String   @map("identity_key") @db.Char(64)
   enabled     Boolean
   consentedAt DateTime @map("consented_at")
   updatedAt   DateTime @updatedAt @map("updated_at")

@@ -63,7 +63,9 @@ export class FollowersService implements OnModuleInit, OnModuleDestroy {
     const appId = this.oa.appId;
     const key = digest(appId, user.openid);
     const followedAt = user.subscribe === 1 && user.subscribe_time ? new Date(user.subscribe_time * 1000) : null;
-    const eventAt = event ?? followedAt ?? observed;
+    // An API snapshot supersedes older events, even when subscribe_time precedes
+    // the subscribe callback. A callback committed during the request wins.
+    const eventAt = event ?? new Date(Math.floor(observed.getTime() / 1000) * 1000);
     const data = {
       appId, eventAt, followedAt, openid: followedAt ? user.openid : null,
       unionid: followedAt && user.unionid ? user.unionid : null,
@@ -72,16 +74,16 @@ export class FollowersService implements OnModuleInit, OnModuleDestroy {
     const table = this.db.wechatOfficialFollower;
     const inserted = await table.createMany({ data: [{ key, ...data }], skipDuplicates: true });
     if (!inserted.count) await table.updateMany({
-      where: {
-        key, ...(event ? {} : { updatedAt: { lte: observed } }),
-        OR: [{ eventAt: { lt: eventAt } }, { eventAt, ...(followedAt && { openid: { not: null } }) }],
-      },
+      where: event
+        ? { key, OR: [{ eventAt: { lt: eventAt } }, { eventAt, ...(followedAt && { openid: { not: null } }) }] }
+        : { key, updatedAt: { lte: observed } },
       data,
     });
   }
 
   async event(openid: string, subscribed: boolean, at: Date) {
     const user = subscribed ? await this.oa.follower(openid) : { openid, subscribe: 0 };
+    if (subscribed && (!user.subscribe || !user.subscribe_time)) throw new Error('Subscription not yet visible');
     await this.record(user, new Date(), at);
   }
 

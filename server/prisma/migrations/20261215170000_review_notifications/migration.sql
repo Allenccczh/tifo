@@ -16,7 +16,7 @@ CREATE TABLE `wechat_official_follower` (
 CREATE TABLE `review_notification_setting` (
     `user_id` INTEGER UNSIGNED NOT NULL,
     `app_id` VARCHAR(64) NOT NULL,
-    `unionid` VARCHAR(64) NOT NULL,
+    `identity_key` CHAR(64) NOT NULL,
     `enabled` BOOLEAN NOT NULL,
     `consented_at` DATETIME(3) NOT NULL,
     `updated_at` DATETIME(3) NOT NULL,

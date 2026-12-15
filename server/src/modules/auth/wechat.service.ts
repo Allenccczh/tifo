@@ -36,7 +36,7 @@ export class WechatService {
       `https://api.weixin.qq.com/sns/jscode2session` +
       `?appid=${this.appId}` +
       `&secret=${this.appSecret}` +
-      `&js_code=${code}` +
+      `&js_code=${encodeURIComponent(code)}` +
       `&grant_type=authorization_code`;
 
     const response = await fetch(url);

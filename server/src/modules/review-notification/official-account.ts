@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { ReviewNotificationSetting, User } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { WechatTokenCache } from '../../common/wechat/wechat-access-token.service';
 
@@ -53,6 +54,15 @@ export class OfficialAccount {
       /^[A-Za-z0-9+/]{43}$/.test(this.aes);
   }
 
+  identityKey(openid: string, unionid: string) {
+    return digest(this.miniId, openid, unionid);
+  }
+
+  consented(setting: ReviewNotificationSetting | null, user: Pick<User, 'openid' | 'unionid'>) {
+    return !!(setting?.enabled && setting.appId === this.appId && user.unionid &&
+      setting.identityKey === this.identityKey(user.openid, user.unionid));
+  }
+
   allows(userId: number) {
     return this.enabled && (this.allowAll || this.testUsers.has(String(userId)));
   }
@@ -79,7 +89,7 @@ export class OfficialAccount {
     return this.checking ??= this.request<{ template_list: Template[] }>('template/get_all_private_template')
       .then(({ template_list }) => {
         const matches = (id: string, title: string, ...keys: string[]) => template_list.some(t =>
-          t.template_id === id && t.title === title && keys.every(key => t.content.includes('{{' + key + '.DATA}}')));
+          t.template_id === id && t.title === title && keys.every(key => t.content.replace(/\s/g, '').includes('{{' + key + '.DATA}}')));
         if (!matches(this.approved, '账号审核通过通知', 'thing9', 'time7') ||
             !matches(this.rejected, '认证资料审核未通过通知', 'time8', 'thing10')) {
           throw new Error('Invalid review templates');

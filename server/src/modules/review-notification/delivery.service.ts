@@ -17,7 +17,7 @@ export function message(oa: OfficialAccount, review: ProfileReview, openid: stri
   return {
     touser: openid,
     template_id: approved ? oa.approved : oa.rejected,
-    client_msg_id: digest(oa.appId, oa.miniId, 'profile-review', String(review.id)).slice(0, 32),
+    client_msg_id: digest(oa.appId, oa.miniId, 'profile-review', String(review.id), review.resolvedAt.toISOString()).slice(0, 32),
     miniprogram: { appid: oa.miniId, pagepath: 'pages/profile/review-result/review-result?id=' + review.id },
     data: approved ? { thing9: { value: role }, time7: time } : { time8: time, thing10: { value: role + '资料认证' } },
   };
@@ -40,13 +40,14 @@ export class DeliveryService implements OnModuleInit, OnModuleDestroy {
   private async recipient(tx: Prisma.TransactionClient, userId: number, at: Date) {
     if (!this.oa.allows(userId)) return;
     const setting = await tx.reviewNotificationSetting.findUnique({
-      where: { userId }, include: { user: { select: { isActive: true, unionid: true } } },
+      where: { userId }, include: { user: { select: { isActive: true, unionid: true, openid: true } } },
     });
-    if (!setting?.enabled || !setting.user.isActive || setting.appId !== this.oa.appId ||
-        setting.consentedAt > at || setting.unionid !== setting.user.unionid) return;
-    const match = await this.followers.find(tx, setting.unionid);
-    if (match?.openid && match.unionid === setting.unionid && match.followedAt && match.followedAt <= at) {
-      return { key: match.key, openid: match.openid, unionid: setting.unionid };
+    const unionid = setting?.user.unionid;
+    if (!setting || !setting.user.isActive || !unionid || setting.consentedAt > at ||
+        !this.oa.consented(setting, setting.user)) return;
+    const match = await this.followers.find(tx, unionid);
+    if (match?.openid && match.unionid === unionid && match.followedAt && match.followedAt <= at) {
+      return { key: match.key, openid: match.openid, unionid };
     }
   }
 
@@ -132,7 +133,9 @@ export class DeliveryService implements OnModuleInit, OnModuleDestroy {
         status.includes('user block') ? 'user_block' : 'delivery_failed' },
     });
     // A receipt may arrive while the send response is still being persisted.
-    if (!result.count && await table.findFirst({ where: { appId, recipientKey, status: 'sending' } })) {
+    if (!result.count && await table.findFirst({
+      where: { appId, recipientKey, OR: [{ status: 'sending' }, { status: 'accepted', msgId }] },
+    })) {
       throw new Error('Receipt arrived before message ID');
     }
   }
