@@ -6,6 +6,7 @@ import Taro from '@tarojs/taro'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 vi.mock('@tarojs/taro', () => ({
+  useDidShow: vi.fn(),
   default: { navigateTo: vi.fn(), showModal: vi.fn() },
 }))
 

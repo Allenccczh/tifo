@@ -273,8 +273,11 @@ export default function ProfilePage() {
   const handleSubmit = async () => {
     try {
       await reviewActions.submit()
-      Taro.showToast({ title: '已提交审核', icon: 'success' })
-      if (authStore.getState().userType === userType) await refreshProfile()
+      const current = authStore.getState()
+      if (current.userType !== userType || current.userId !== userId) return
+      const kind = userType === UserType.Team ? 'team' : 'player'
+      void Taro.navigateTo({ url: '/pages/profile/' + kind + '/result/result?from=profile' })
+      await refreshProfile()
     } catch (e) {
       Taro.showToast({ title: getErrorMessage(e, '提交失败'), icon: 'none' })
     }

@@ -1,3 +1,5 @@
+import { Fragment } from 'react'
+import ReviewReminderView from '@/components/review-reminder/review-reminder'
 import { View, Text } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { CellGroup, Cell } from '@nutui/nutui-react-taro'
@@ -27,17 +29,19 @@ export default function AccountPage() {
     <View className="account-page page-container">
       <CellGroup>
         {ACCOUNT_SECTION.map((item) => (
-          <Cell
-            key={item.key}
-            title={
-              <Text className={item.danger ? 'account-cell--danger' : undefined}>
-                {item.title}
-              </Text>
-            }
-            description={item.description}
-            isLink
-            onClick={() => handleClick(item)}
-          />
+          <Fragment key={item.key}>
+            <Cell
+              title={
+                <Text className={item.danger ? 'account-cell--danger' : undefined}>
+                  {item.title}
+                </Text>
+              }
+              description={item.description}
+              isLink
+              onClick={() => handleClick(item)}
+            />
+            {item.key === 'password' && <ReviewReminderView settings />}
+          </Fragment>
         ))}
       </CellGroup>
     </View>

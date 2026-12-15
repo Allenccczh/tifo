@@ -14,7 +14,7 @@ const editRoutes = {
   team: '/pages/profile/team/form/form',
   agent: '/pages/profile/agent/form',
 }
-const kindLabels = { player: '球员资料审核', team: '球队资料审核', agent: '经纪资料审核', job: '职位审核' }
+const kindLabels = { player: '球员资料审核', team: '球队资料审核', agent: '经纪人资料审核', job: '职位审核' }
 const labels = { approve: '审核通过', reject: '审核未通过', cancel: '审核已取消' }
 
 export default function ReviewResultPage() {
