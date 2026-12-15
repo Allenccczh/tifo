@@ -11,6 +11,8 @@ export async function createTestApp(): Promise<INestApplication> {
   // throttler (#144) would otherwise 429 unrelated suites that log in from
   // loopback. The dedicated throttle e2e test enables it explicitly.
   process.env.THROTTLE_DISABLED = '1';
+  // Never start real official-account workers against test data.
+  process.env.WECHAT_OA_ENABLED = 'false';
   const moduleFixture: TestingModule = await Test.createTestingModule({
     imports: [AppModule],
   }).compile();
