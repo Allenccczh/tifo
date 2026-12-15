@@ -57,7 +57,7 @@ export class JobController {
   @Get(':id')
   @Header('Vary', 'Origin, X-TiFo-Agent')
   findOne(@Param('id', ParseIntPipe) id: number, @Headers(AGENT_CLIENT_HEADER) supported?: string) {
-    return this.jobService.findOne(id, false, supported === '1');
+    return this.jobService.findOne(id, supported === '1');
   }
 
   @Post()

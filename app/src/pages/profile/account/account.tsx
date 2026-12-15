@@ -1,14 +1,11 @@
 import { View, Text } from '@tarojs/components'
-import Taro, { useDidShow } from '@tarojs/taro'
+import Taro from '@tarojs/taro'
 import { CellGroup, Cell } from '@nutui/nutui-react-taro'
-import { manageChatReminder, refreshChatReminder } from '@/utils/chat-reminder'
 import { ACCOUNT_SECTION } from '../profile-grid-config'
 import './account.scss'
 
 export default function AccountPage() {
   const isH5 = process.env.TARO_ENV === 'h5'
-  const isWeapp = process.env.TARO_ENV === 'weapp'
-  useDidShow(() => { if (isWeapp) void refreshChatReminder() })
 
   // weappOnly rows stay visible on H5 so the feature is discoverable, but tapping
   // one explains why it can't run here instead of navigating to a dead end
@@ -29,9 +26,6 @@ export default function AccountPage() {
   return (
     <View className="account-page page-container">
       <CellGroup>
-        {isWeapp && <Cell title="私聊提醒" isLink onClick={() => {
-          void manageChatReminder().catch(() => Taro.showToast({ title: '暂时无法更新提醒', icon: 'none' }))
-        }} />}
         {ACCOUNT_SECTION.map((item) => (
           <Cell
             key={item.key}

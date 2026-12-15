@@ -3,12 +3,9 @@ import { View, Text, ScrollView } from '@tarojs/components'
 import Taro, { useLoad } from '@tarojs/taro'
 import { Button, Tag, Divider } from '@nutui/nutui-react-taro'
 import { getJobById } from '@/services/job.service'
-import { getReminderJob } from '@/services/job-reminder.service'
 import { getFavoriteStatus } from '@/services/favorite.service'
 import { useFavorite } from '@/hooks/useFavorite'
 import { useGuestGuard } from '@/utils/guestGuard'
-import { authStore } from '@/stores/auth'
-import { clearJobReminder, rememberJobReminder } from '@/utils/job-reminder-route'
 import { formatJobRegion } from '@/utils/job-region'
 import TifoEmpty from '@/components/tifo-empty/tifo-empty'
 import type { Job } from '@/types'
@@ -30,23 +27,18 @@ export default function JobDetailPage() {
   const { checkGuest } = useGuestGuard()
 
   useLoad(async (options) => {
-    const fromReminder = options.fromReminder === '1'
     const id = Number(options.id)
-    if (fromReminder) rememberJobReminder('pages/home/job-detail/detail', options)
     if (await checkGuest()) return
     if (!Number.isInteger(id) || id <= 0 || id > 0xffffffff) {
       setLoadError('职位链接无效')
       return
     }
     try {
-      const data = await (fromReminder ? getReminderJob(id) : getJobById(id))
+      const data = await getJobById(id)
       setJob(data)
-      if (fromReminder) clearJobReminder(id)
       const status = await getFavoriteStatus('job', id).catch(() => null)
       if (status) setFavorited(status.favorited)
     } catch (error) {
-      if (fromReminder && !authStore.getState().token) return
-      if (fromReminder) clearJobReminder(id)
       const unavailable = (error as { statusCode?: number })?.statusCode === 404
       setLoadError(unavailable ? '职位已下架或停止招聘' : '职位加载失败')
     }

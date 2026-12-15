@@ -9,7 +9,6 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ConversationStateService } from './conversation-state.service';
 import { ChatGateway } from './chat.gateway';
-import { ChatReminderService } from './chat-reminder.service';
 import { ContentSecurityService } from '../content-security/content-security.service';
 import type { GetRoleMessagesDto, MessageType } from './dto/chat.dto';
 import { acceptingAgentJob } from '../job/job-publication';
@@ -93,7 +92,6 @@ export class ChatService {
     private readonly gateway: ChatGateway,
     private readonly contentSecurity: ContentSecurityService,
     @Optional() private readonly config?: ConfigService,
-    @Optional() private readonly reminders?: ChatReminderService,
   ) {}
 
   async getConversations(userId: number) {
@@ -312,7 +310,7 @@ export class ChatService {
       if (!gate.allow) throw new ForbiddenException(gate.reason ?? '等待对方回复后才能继续聊天');
       const data = { conversationId, senderId: userId, recipientId: targetId, senderRole: 'player', recipientRole: 'agent',
         type, content: validated, submissionId };
-      const row = this.reminders ? await this.reminders.saveMessage(data, tx) : await tx.message.create({ data });
+      const row = await tx.message.create({ data });
       await tx.application.create({
         data: { jobId, playerId: player.id, agentId: job.agentId, conversationId,
           resumeType: type === 'resume_link' ? 'profile_link' : 'status_image' },
@@ -351,9 +349,7 @@ export class ChatService {
       type,
       content,
     };
-    const row = this.reminders
-      ? await this.reminders.saveMessage(data)
-      : await this.prisma.message.create({ data });
+    const row = await this.prisma.message.create({ data });
 
     return this.publishMessage(row, senderRole, recipientRole);
   }

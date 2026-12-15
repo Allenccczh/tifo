@@ -37,22 +37,11 @@ See [SKILLS.md](SKILLS.md) for the slash commands used in this project.
 
 ## Git Workflow
 
-**唯一主线约定：**
-- **权威远端与主分支**：统一以 GitHub `origin`（`https://github.com/Allenccczh/tifo.git`）的 `origin/main`（本地 `main`）为准。
-- **弃用旧 Gitea**：旧自建 Gitea 远端（`gitea`）与历史分支 `gitea-main` 已正式弃用，**禁止**再拉取、基于其切分支、合并或推送到 `gitea`（旧历史与当前 GitHub 主线无关且含迁移前敏感文件）。
-
-**代码改动**按以下流程执行，**禁止直接在 `main` 上提交代码改动**：
-
-1. **新建分支**：从最新 `origin/main` 切出 feature/fix 分支（`feat/*`、`fix/*`、`chore/*` 等命名）。**禁止在 feature 分支上再切新分支** —— 开新分支前必须先 `git checkout main && git pull --ff-only origin main`，否则容易把上一条 PR 的改动带到新分支、历史混乱。如果当前 feature 分支有未提交改动，先 `git stash --include-untracked`，切到 `main` 拉新分支再 `git stash pop`。
-2. **多次提交**：按逻辑拆分多个小 commit，保留完整改动历史，不要 squash 到本地。
-3. **发起 PR**：推送分支后开 Pull Request 到 `main`，在描述里说明意图、改动范围与验证方式。
-4. **Subagent Review**：开一个独立的 subagent（如 `code-reviewer` / `SE: Security` / `Explore`）对该 PR 进行单独 review，不要在主对话里自审。
-5. ~~**Copilot Review**~~（**已暂行禁用**）：当前仓库未启用 GitHub Copilot Code Review，暂跳过此步；以第 4 步独立 Subagent Review 与测试验收为准（后续如在 GitHub 开启 Copilot Reviewer，再恢复触发并逐条回应/解决所有 comment）。
-6. **根据 review 修改**：在同一分支继续追加 commit 来响应 review 意见，保持讨论可追溯。
-7. **合并方式**：合 PR 时使用 **merge commit（保留所有 commit）**，禁止 squash merge / rebase merge，确保历史完整。
-8. 合并后删除分支（本地 + 远端）。
-
-**纯文档改动**（`*.md`、`docs/**`、`AGENTS.md`、`README.md`、`SKILLS.md`、plan/spec/meeting 等）**不走 PR**，直接在 `main` 上提交并推送即可，避免噪音。混合改动（代码 + 文档）仍按代码流程走 PR。
+- **本地唯一分支为 `r-develop`**。所有代码和文档改动都在该分支完成，按逻辑拆分本地提交。不要为每次修改新建分支，不创建本地 `main`，上传后继续保留并使用 `r-develop`。
+- **默认仅在本地工作**。完成修改和验证后汇报结果，等待用户明确要求上传。未经用户本次明确指示，不推送任何分支、不创建 PR、不更新远端 `main`。纯文档改动也适用。
+- **远端主线**为 GitHub `origin`（`https://github.com/Allenccczh/tifo.git`）的 `origin/main`。用户要求上传时先核对远端最新状态及本地待上传提交，按用户指定范围操作，保留提交历史。
+- **代码审查**由独立 subagent 完成，修正仍追加提交到 `r-develop`。如用户要求走 PR，说明改动范围及验证结果，使用 merge commit 合并，禁止 squash merge 和 rebase merge。Copilot Review 暂停。
+- **旧 Gitea 已弃用**。禁止从 `gitea` 或 `gitea-main` 拉取、切分支、合并或向其推送。
 
 ## Common Commands
 
@@ -249,7 +238,7 @@ After completing any feature or plan phase, run a **manual functional test throu
 3. **Exercise the new flow end-to-end** (navigate, tap, submit, verify lists/empty states/error toasts). Use `read_page` / `click_element` / `type_in_page` to drive it; capture a screenshot to `.playwright/screenshots/` for evidence.
 4. **Validate the build:** `cd app; pnpm run build:weapp` must pass (the WeChat Mini Program is the primary target; H5 passing is not sufficient).
 5. **Run touched-package unit tests** (`pnpm test` in app/server/admin as applicable).
-6. Only after the functional test passes do you open the PR / move to the next phase. Record the test result (pass + screenshot path) in the PR description.
+6. Record the functional test result and screenshot path in the local handoff before moving to the next phase. Include them in the PR description if the user requests a PR.
 
 ## Platform Considerations
 

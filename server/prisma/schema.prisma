@@ -48,15 +48,15 @@ model User {
   referralReward   ReferralReward?
   referralRewardLinksAssigned ReferralRewardLink[] @relation("ReferralRewardLinkAssignee")
   referralRewardLinksCreated  ReferralRewardLink[] @relation("ReferralRewardLinkCreator")
-  teamMatchReminders TeamMatchReminder[]
+  teamMatchReminders TeamMatchReminder[] @ignore
   publishedJobs    Job[]              @relation("JobPublisher")
     favorites        Favorite[]
   competitionSuggestions CompetitionSuggestion[] @relation("UserCompetitionSuggestions")
   reviewedSuggestions    CompetitionSuggestion[] @relation("ReviewerCompetitionSuggestions")
-  chatReminders          ChatReminder[]
-  chatReminderDevices    ChatReminderDevice[]
+  chatReminders          ChatReminder[] @ignore
+  chatReminderDevices    ChatReminderDevice[] @ignore
   profileReviews         ProfileReview[]
-  jobReminders           JobReminder[]
+  jobReminders           JobReminder[] @ignore
 
   @@index([phone], map: "idx_user_phone")
   @@index([userType], map: "idx_user_user_type")
@@ -329,7 +329,7 @@ model Match {
   homeTeamRef      TeamProfile? @relation("MatchHomeTeam", fields: [homeTeamId], references: [id], onDelete: SetNull)
   awayTeamRef      TeamProfile? @relation("MatchAwayTeam", fields: [awayTeamId], references: [id], onDelete: SetNull)
   jobs             Job[]
-  reminderPublication TeamMatchPublication?
+  reminderPublication TeamMatchPublication? @ignore
 
   @@index([competitionType], map: "idx_match_competition_type")
   @@index([status], map: "idx_match_status")
@@ -351,6 +351,7 @@ model TeamMatchPublication {
 
   @@index([completedAt, publishedAt])
   @@map("team_match_publication")
+  @@ignore
 }
 
 model TeamMatchReminder {
@@ -369,6 +370,7 @@ model TeamMatchReminder {
   @@id([userId, templateId])
   @@index([templateId, teamId, availableSince, userId])
   @@map("team_match_reminder")
+  @@ignore
 }
 
 model TeamMatchReminderDecision {
@@ -382,6 +384,7 @@ model TeamMatchReminderDecision {
 
   @@id([userId, templateId, attemptId])
   @@map("team_match_reminder_decision")
+  @@ignore
 }
 
 model TeamMatchReminderDelivery {
@@ -397,6 +400,7 @@ model TeamMatchReminderDelivery {
   @@id([userId, templateId, matchId])
   @@index([templateId, status, createdAt])
   @@map("team_match_reminder_delivery")
+  @@ignore
 }
 
 // ============================================================
@@ -476,7 +480,7 @@ model Job {
   publishedBy   User?       @relation("JobPublisher", fields: [publishedById], references: [id], onDelete: SetNull, map: "fk_job_publisher")
   match         Match?      @relation(fields: [matchId], references: [id])
   applications  Application[]
-  publication   JobPublication?
+  publication   JobPublication? @ignore
 
   @@index([teamId], map: "idx_job_team")
   @@index([agentId], map: "idx_job_agent")
@@ -502,6 +506,7 @@ model JobPublication {
 
   @@index([completedAt, publishedAt])
   @@map("job_publication")
+  @@ignore
 }
 
 model JobReminder {
@@ -522,6 +527,7 @@ model JobReminder {
   @@id([userId, templateId])
   @@index([templateId, availableSince, userId])
   @@map("job_reminder")
+  @@ignore
 }
 
 model JobReminderDecision {
@@ -534,6 +540,7 @@ model JobReminderDecision {
 
   @@id([userId, templateId, attemptId])
   @@map("job_reminder_decision")
+  @@ignore
 }
 
 model JobReminderDelivery {
@@ -547,6 +554,7 @@ model JobReminderDelivery {
 
   @@id([userId, templateId, jobId])
   @@map("job_reminder_delivery")
+  @@ignore
 }
 
 // ============================================================
@@ -707,12 +715,12 @@ model ProfileReview {
   outcome         String?  @db.VarChar(10)
   resolvedAt      DateTime? @map("resolved_at")
   reason          String?  @db.Text
-  recipientOpenid String?  @map("recipient_openid") @db.VarChar(64)
-  templateId      String?  @map("template_id") @db.VarChar(64)
-  deliveryState   String?  @map("delivery_state") @db.VarChar(16)
-  claimedAt       DateTime? @map("claimed_at")
+  recipientOpenid String?  @map("recipient_openid") @db.VarChar(64) @ignore
+  templateId      String?  @map("template_id") @db.VarChar(64) @ignore
+  deliveryState   String?  @map("delivery_state") @db.VarChar(16) @ignore
+  claimedAt       DateTime? @map("claimed_at") @ignore
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  decisions       ProfileReviewDecision[]
+  decisions       ProfileReviewDecision[] @ignore
 
   @@index([userId, kind, id])
   @@index([kind, profileId, outcome])
@@ -730,6 +738,7 @@ model ProfileReviewDecision {
 
   @@id([reviewId, attemptId])
   @@map("profile_review_decision")
+  @@ignore
 }
 
 model AuditLog {
@@ -887,6 +896,7 @@ model ChatReminder {
   @@id([userId, templateId])
   @@index([templateId, dueAt])
   @@map("chat_reminder")
+  @@ignore
 }
 
 model ChatReminderDecision {
@@ -899,6 +909,7 @@ model ChatReminderDecision {
 
   @@id([userId, templateId, attemptId])
   @@map("chat_reminder_decision")
+  @@ignore
 }
 
 model ChatReminderDevice {
@@ -911,6 +922,7 @@ model ChatReminderDevice {
 
   @@id([userId, deviceId])
   @@map("chat_reminder_device")
+  @@ignore
 }
 
 // team_member — 球员↔球队 N:M with invitation state (V3)

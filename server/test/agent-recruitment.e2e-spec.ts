@@ -131,7 +131,6 @@ describe('Agent recruitment (MySQL)', () => {
       .send({ action: 'accept' }).expect(200);
     await api.post(auditUrl).auth(adminToken, { type: 'bearer' }).send({ action: 'approve', updatedAt: updated.updatedAt }).expect(201);
     await getJob().expect(200);
-    expect(await db.jobPublication.count({ where: { jobId: job.id } })).toBe(1);
   }, 30000);
 
   it('backfills old agent scores idempotently, preserving stored dates and review status', async () => {

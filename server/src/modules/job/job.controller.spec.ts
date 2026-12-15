@@ -32,7 +32,7 @@ describe('JobController', () => {
   it('delegates findOne to service', async () => {
     svc.findOne.mockResolvedValue({ id: 1 });
     await controller.findOne(1);
-    expect(svc.findOne).toHaveBeenCalledWith(1, false, false);
+    expect(svc.findOne).toHaveBeenCalledWith(1, false);
   });
 
   it('forwards create with current user id', async () => {

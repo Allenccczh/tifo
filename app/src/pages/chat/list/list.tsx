@@ -16,7 +16,6 @@ import { counterpartKind, openCounterpartDetail } from '@/pages/chat/counterpart
 import CounterpartTypeTag from '@/pages/chat/counterpart-tag'
 import VerifiedAvatar from '@/components/verified-avatar/verified-avatar'
 import { formatConvTime } from '@/utils/dateTime'
-import { openPendingChatReminder, refreshChatReminder, rememberChatReminder } from '@/utils/chat-reminder'
 import type { ChatConversation, ChatMessage } from '@/types'
 import './list.scss'
 
@@ -38,10 +37,6 @@ export default function ChatListPage() {
     scopeRef.current = options.scope === 'legacy' ? 'legacy' : 'role'
     setIsLegacy(scopeRef.current === 'legacy')
     Taro.setNavigationBarTitle({ title: scopeRef.current === 'legacy' ? '历史会话' : '消息' })
-    if (options.reminder) {
-      rememberChatReminder(options)
-      Taro.nextTick(openPendingChatReminder)
-    }
   })
 
   const load = useCallback(async () => {
@@ -63,7 +58,6 @@ export default function ChatListPage() {
       return
     }
     load()
-    if (scopeRef.current === 'role') void refreshChatReminder()
   })
 
   // Refresh the list in real time when a new message arrives.

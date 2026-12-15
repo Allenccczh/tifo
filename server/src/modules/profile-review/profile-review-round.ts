@@ -54,8 +54,4 @@ export async function finishProfileReview(
     where: { kind, profileId, outcome: null },
     data: { outcome, resolvedAt: new Date(), reason },
   });
-  if (outcome !== 'cancel') await tx.profileReview.updateMany({
-    where: { kind, profileId, outcome, deliveryState: 'subscribed' },
-    data: { deliveryState: 'queued' },
-  });
 }

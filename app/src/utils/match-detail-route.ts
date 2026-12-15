@@ -9,16 +9,16 @@ export function positiveMatchId(value: unknown) {
   return id <= 0xffffffff ? id : undefined
 }
 
-export const matchReminderRoute = (id: number, teamId?: number, fromTeam = false) =>
+export const matchDetailRoute = (id: number, teamId?: number, fromTeam = false) =>
   `${path}?id=${id}${teamId ? `&teamId=${teamId}` : ''}${fromTeam ? '&fromTeam=1' : ''}`
 
-export function rememberMatchReminder(route: string, query?: Record<string, unknown>) {
+export function rememberMatchDetail(route: string, query?: Record<string, unknown>) {
   if (`/${route.replace(/^\//, '')}` !== path) return
   const id = positiveMatchId(query?.id)
-  pendingUrl = id ? matchReminderRoute(id, positiveMatchId(query?.teamId)) : undefined
+  pendingUrl = id ? matchDetailRoute(id, positiveMatchId(query?.teamId)) : undefined
 }
 
-export function resumeMatchReminder() {
+export function resumeMatchDetail() {
   if (!pendingUrl) return false
   const url = pendingUrl
   pendingUrl = undefined

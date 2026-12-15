@@ -1,14 +1,11 @@
 import { registerAppUpdate } from './utils/app-update'
-import { useEffect } from 'react'
-import Taro, { useLaunch, useDidShow, useDidHide } from '@tarojs/taro'
+import Taro, { useLaunch, useDidShow } from '@tarojs/taro'
 import { authStore } from './stores/auth'
 import { recordActivity } from './services/auth.service'
-import { rememberJobReminder } from './utils/job-reminder-route'
 import { captureReferralEntryCleanup, REFERRAL_PAGE, rememberReferralEntry } from './utils/referral'
-import { rememberMatchReminder } from './utils/match-reminder-route'
+import { rememberMatchDetail } from './utils/match-detail-route'
 import { rememberProfileReview } from './utils/profile-review-route'
 import ErrorBoundary from './components/error-boundary/error-boundary'
-import { rememberChatReminder, setChatReminderVisibility, watchChatReminderAccount } from './utils/chat-reminder'
 import './utils/globalShare'
 import "@nutui/nutui-react-taro/dist/styles/theme-default.scss"
 import './app.scss'
@@ -20,21 +17,14 @@ function rememberReferralLaunch(options: Taro.getLaunchOptionsSync.LaunchOptions
 }
 
 function App(props) {
-  useEffect(() => {
-    return watchChatReminderAccount()
-  }, [])
   useDidShow((options) => {
     const { token, isGuest } = authStore.getState()
     const signedIn = Boolean(token && !isGuest)
     rememberReferralLaunch(options, signedIn)
-    if (process.env.TARO_ENV === 'weapp') setChatReminderVisibility(true)
     if (signedIn) {
       const clearEntry = captureReferralEntryCleanup()
       void recordActivity().then(clearEntry).catch(() => {})
     }
-  })
-  useDidHide(() => {
-    if (process.env.TARO_ENV === 'weapp') setChatReminderVisibility(false)
   })
   useLaunch((options) => {
     registerAppUpdate()
@@ -51,10 +41,8 @@ function App(props) {
     const path = options.path.replace(/^\//, '')
     rememberReferralLaunch(options, signedIn)
     if (!signedIn && path !== 'pages/profile/profile') {
-      rememberMatchReminder(path, options.query)
+      rememberMatchDetail(path, options.query)
       rememberProfileReview(path, options.query)
-      rememberJobReminder(path, options.query)
-      if (path === 'pages/chat/list/list') rememberChatReminder(options.query)
       // H5 installs its route listener after onLaunch.
       Taro.nextTick(() => { Taro.reLaunch({ url: '/pages/profile/profile' }) })
     }

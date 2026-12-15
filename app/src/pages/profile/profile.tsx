@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Canvas, View, Text } from '@tarojs/components'
 import Taro, { useDidHide, useDidShow } from '@tarojs/taro'
-import { cancelChatReminder } from '@/utils/chat-reminder'
 import { Badge, Button, Checkbox, Grid } from '@nutui/nutui-react-taro'
 import AppTabbar from '@/components/app-tabbar/app-tabbar'
 import { useAuthStore, authStore } from '@/stores/auth'
@@ -16,10 +15,8 @@ import { getProfileViewsUnreadCount } from '@/services/profile-view.service'
 import * as authService from '@/services/auth.service'
 import { executeWithLoading } from '@/utils/toast'
 import { getErrorMessage } from '@/utils/error'
-import { resumeMatchReminder } from '@/utils/match-reminder-route'
+import { resumeMatchDetail } from '@/utils/match-detail-route'
 import { resumeProfileReview } from '@/utils/profile-review-route'
-import { resumeJobReminder } from '@/utils/job-reminder-route'
-import ProfileReviewAction from '@/components/profile-review-action/profile-review-action'
 import { UserType } from '@/types'
 import type { PlayerProfile, TeamProfile, LoginResponse, MembershipNotificationCounts } from '@/types'
 import H5LoginForm from '@/components/h5-login-form/H5LoginForm'
@@ -207,7 +204,6 @@ export default function ProfilePage() {
     setAvatarSetupUserId(null)
     agentProfileRequest.current += 1
     setAgentProfile(null)
-    void cancelChatReminder().catch(() => {})
     clearAuth()
     Taro.reLaunch({ url: '/pages/home/home' })
   }
@@ -219,7 +215,7 @@ export default function ProfilePage() {
   }
 
   const continueAfterLogin = () => {
-    if (!resumeMatchReminder() && !resumeProfileReview() && !resumeJobReminder()) promptRoleCreation()
+    if (!resumeMatchDetail() && !resumeProfileReview()) promptRoleCreation()
   }
 
   const handleLoginSuccess = (res: LoginResponse, offerAvatar = false) => {
@@ -392,9 +388,6 @@ export default function ProfilePage() {
                     >
                       {status.label}
                     </Text>
-                  )}
-                  {status?.cls === AUDIT_BADGES.pending.cls && ['onboarding', 'edit-team', 'edit-agent'].includes(item.key) && (
-                    <ProfileReviewAction key={`${userId}:${profile?.updatedAt}:${teamProfile?.updatedAt}`} kind={item.key === 'edit-agent' ? 'agent' : item.key === 'edit-team' ? 'team' : 'player'} compact />
                   )}
                 </View>
               )}

@@ -97,9 +97,10 @@ State: Zustand vanilla store (`createStore` + `useStore` wrapper).
 
 ## Git workflow
 
-- **Canonical remote & branch:** GitHub `origin` (`https://github.com/Allenccczh/tifo.git`) / `origin/main` (local `main`) is the sole source of truth. Legacy `gitea` remote and `gitea-main` are deprecated — never branch from, merge, or push to them.
-- **Code changes:** branch off latest `origin/main` (`git checkout main && git pull --ff-only origin main`), push, open a PR to `main`, complete independent subagent review (Copilot review step is currently disabled), and merge with a **merge commit** (no squash/rebase), then delete local & remote feature branches.
-- **Docs-only changes:** commit and push directly on `main`.
+- Keep `r-develop` as the only local branch for all code and documentation. Make focused commits there and keep using it after uploads. Do not create task branches or a local `main`.
+- Work locally by default. Report results and wait for explicit user instructions before pushing any branch, opening a PR or updating GitHub `origin/main` (`https://github.com/Allenccczh/tifo.git`). Check the latest remote state and pending commits before an authorized upload.
+- Use independent subagent review for code changes. Commit fixes on `r-develop`. If a PR is requested, document scope and verification, and use a merge commit without squashing or rebasing. Copilot review remains disabled.
+- Never fetch, branch from, merge or push to the deprecated `gitea` remote or `gitea-main`.
 
 ## Preferred slash-command skills
 

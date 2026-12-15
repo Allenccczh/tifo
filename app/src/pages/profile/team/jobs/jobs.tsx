@@ -7,7 +7,6 @@ import { authStore } from '@/stores/auth'
 import { getActiveTeamId } from '@/utils/teamContext'
 import { executeWithLoading } from '@/utils/toast'
 import { getErrorMessage } from '@/utils/error'
-import { jobReviewSubmissionRoute } from '@/utils/profile-review-route'
 import { useGuestGuard } from '@/utils/guestGuard'
 import type { Job } from '@/types'
 import './jobs.scss'
@@ -100,9 +99,6 @@ export default function TeamJobsPage() {
             </View>
           </View>
           <View className='team-jobs__actions'>
-            {job.canSubscribeJobReview && process.env.TARO_ENV === 'weapp' && (
-              <Text className='team-jobs__action' onClick={() => Taro.navigateTo({ url: jobReviewSubmissionRoute(job.id) })}>审核结果提醒</Text>
-            )}
             <Text className='team-jobs__action' onClick={() => handleEdit(job)}>编辑</Text>
             {job.status === 'published' && (
               <Text className='team-jobs__action' onClick={() => handleClose(job)}>完结</Text>

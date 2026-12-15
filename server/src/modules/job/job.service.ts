@@ -13,7 +13,7 @@ import { ContentSecurityService } from '../content-security/content-security.ser
 import type { Prisma } from '@prisma/client';
 import type { Role } from '../../common/roles';
 import { browseLocationWhere, browseRegionCity } from '../../common/utils/browse-region';
-import { acceptingJob, jobFilterWhere, publicAgentOrTeamJob, publicJob } from './job-publication';
+import { jobFilterWhere, publicAgentOrTeamJob, publicJob } from './job-publication';
 import { finishProfileReview } from '../profile-review/profile-review-round';
 
 const JOB_TEAM_SELECT = { id: true, userId: true, teamName: true, teamShortName: true } as const;
@@ -99,8 +99,8 @@ export class JobService {
     return { items, total, page, pageSize };
   }
 
-  async findOne(id: number, fromReminder = false, includeAgent = true) {
-    const where = { id, AND: fromReminder ? acceptingJob() : publicAgentOrTeamJob(), ...(!includeAgent && { agentId: null }) };
+  async findOne(id: number, includeAgent = true) {
+    const where = { id, AND: publicAgentOrTeamJob(), ...(!includeAgent && { agentId: null }) };
     const job = await this.prisma.job.findUnique({
       where,
       omit: PUBLIC_JOB_OMIT,
@@ -203,7 +203,7 @@ export class JobService {
 
   async listByAgent(userId: number) {
     const agent = await this.prisma.agentProfile.findUnique({ where: { userId }, select: { id: true } });
-    return agent ? this.listOwned({ agentId: agent.id }, userId, userId) : { items: [], total: 0 };
+    return agent ? this.listOwned({ agentId: agent.id }) : { items: [], total: 0 };
   }
 
   async listByTeam(userId: number, teamId?: number) {
@@ -213,10 +213,10 @@ export class JobService {
     } catch {
       return { items: [], total: 0 };
     }
-    return this.listOwned({ teamId: team.id }, userId, team.userId);
+    return this.listOwned({ teamId: team.id });
   }
 
-  private async listOwned(publisher: Prisma.JobWhereInput, userId: number, ownerId: number) {
+  private async listOwned(publisher: Prisma.JobWhereInput) {
     const items = await this.prisma.job.findMany({
       where: { ...publisher, deletedAt: null },
       orderBy: { createdAt: 'desc' },
@@ -233,8 +233,6 @@ export class JobService {
     );
     const withUnread = items.map((j) => ({
       ...j,
-      ...(j.status === 'published' && j.auditStatus === 0 && (j.publishedById === userId || ownerId === userId)
-        && { canSubscribeJobReview: true }),
       unreadCount: unreadByJob.get(j.id) ?? 0,
     }));
 
