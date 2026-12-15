@@ -7,15 +7,14 @@ interface AccessTokenResult {
   errmsg?: string;
 }
 
-@Injectable()
-export class WechatAccessTokenService {
-  private readonly appId: string;
-  private readonly appSecret: string;
-  private tokenCache: { token: string; expiresAt: number } | null = null;
+export class WechatTokenCache {
+  private tokenCache?: { token: string; expiresAt: number };
+  private fetching?: Promise<string>;
 
-  constructor(config: ConfigService) {
-    this.appId = config.get<string>('WECHAT_APPID', '');
-    this.appSecret = config.get<string>('WECHAT_SECRET', '');
+  constructor(private readonly appId: string, private readonly appSecret: string) {}
+
+  invalidate() {
+    this.tokenCache = undefined;
   }
 
   get enabled(): boolean {
@@ -27,10 +26,15 @@ export class WechatAccessTokenService {
       return this.tokenCache.token;
     }
 
+    return this.fetching ??= this.fetchToken().finally(() => { this.fetching = undefined; });
+  }
+
+  private async fetchToken() {
     const response = await fetch(
       'https://api.weixin.qq.com/cgi-bin/stable_token',
       {
         method: 'POST',
+        signal: AbortSignal.timeout(4000),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           grant_type: 'client_credential',
@@ -50,5 +54,12 @@ export class WechatAccessTokenService {
       expiresAt: Date.now() + (data.expires_in ?? 7200) * 1000,
     };
     return data.access_token;
+  }
+}
+
+@Injectable()
+export class WechatAccessTokenService extends WechatTokenCache {
+  constructor(config: ConfigService) {
+    super(config.get<string>('WECHAT_APPID', ''), config.get<string>('WECHAT_SECRET', ''));
   }
 }

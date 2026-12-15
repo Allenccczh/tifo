@@ -316,6 +316,9 @@ importers:
       rxjs:
         specifier: 7.8.2
         version: 7.8.2
+      saxes:
+        specifier: 6.0.0
+        version: 6.0.0
       tencentcloud-sdk-nodejs-faceid:
         specifier: ^4.1.316
         version: 4.1.316(encoding@0.1.13)

@@ -56,6 +56,7 @@ model User {
   chatReminders          ChatReminder[] @ignore
   chatReminderDevices    ChatReminderDevice[] @ignore
   profileReviews         ProfileReview[]
+  reviewNotification     ReviewNotificationSetting?
   jobReminders           JobReminder[] @ignore
 
   @@index([phone], map: "idx_user_phone")
@@ -720,6 +721,7 @@ model ProfileReview {
   deliveryState   String?  @map("delivery_state") @db.VarChar(16) @ignore
   claimedAt       DateTime? @map("claimed_at") @ignore
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  delivery        ReviewNotificationDelivery?
   decisions       ProfileReviewDecision[] @ignore
 
   @@index([userId, kind, id])
@@ -991,4 +993,49 @@ model AdBanner {
 
   @@index([enabled, sortOrder], map: "idx_banner_enabled_sort")
   @@map("ad_banner")
+}
+
+model WechatOfficialFollower {
+  // Keep only a digest and the event watermark after unsubscribe.
+  key          String    @id @db.Char(64)
+  appId        String    @map("app_id") @db.VarChar(64)
+  openid       String?   @db.VarChar(64)
+  unionid      String?   @db.VarChar(64)
+  followedAt   DateTime? @map("followed_at")
+  eventAt      DateTime  @map("event_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@unique([appId, unionid])
+  @@map("wechat_official_follower")
+}
+
+model ReviewNotificationSetting {
+  userId      Int      @id @map("user_id") @db.UnsignedInt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  appId       String   @map("app_id") @db.VarChar(64)
+  unionid     String   @db.VarChar(64)
+  enabled     Boolean
+  consentedAt DateTime @map("consented_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("review_notification_setting")
+}
+
+model ReviewNotificationDelivery {
+  reviewId     Int           @id @map("review_id") @db.UnsignedInt
+  review       ProfileReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  appId        String        @map("app_id") @db.VarChar(64)
+  recipientKey String        @map("recipient_key") @db.Char(64)
+  status       String        @default("pending") @db.VarChar(16)
+  attempts     Int           @default(0)
+  availableAt  DateTime      @default(now()) @map("available_at")
+  claimedAt    DateTime?     @map("claimed_at")
+  msgId        String?       @map("msg_id") @db.VarChar(64)
+  lastError    String?       @map("last_error") @db.VarChar(64)
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  @@unique([appId, msgId])
+  @@index([status, availableAt])
+  @@map("review_notification_delivery")
 }
