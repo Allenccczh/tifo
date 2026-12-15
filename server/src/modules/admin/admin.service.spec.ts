@@ -396,7 +396,7 @@ describe('AdminService', () => {
 
     it('only forwards editable fields on ordinary create', async () => {
       prisma.match.create.mockResolvedValue({ id: 1 });
-      await service.createMatch({ homeTeam: 'A', reminderPublication: {} });
+      await service.createMatch({ homeTeam: 'A', notifyNewSchedule: true, reminderRequestId: 'ignored' });
       expect(prisma.match.create).toHaveBeenCalledWith({ data: { homeTeam: 'A' } });
     });
   });
@@ -405,7 +405,7 @@ describe('AdminService', () => {
     it('only forwards editable fields on ordinary edit', async () => {
       prisma.match.findUnique.mockResolvedValue({ id: 1, status: 'upcoming' });
       prisma.match.update.mockResolvedValue({ id: 1, status: 'finished' });
-      await service.editMatch(1, 1, { status: 'finished', reminderPublication: {} });
+      await service.editMatch(1, 1, { status: 'finished', notifyNewSchedule: true, reminderRequestId: 'ignored' });
       expect(prisma.match.update).toHaveBeenCalledWith({ where: { id: 1 }, data: { status: 'finished' } });
     });
   });

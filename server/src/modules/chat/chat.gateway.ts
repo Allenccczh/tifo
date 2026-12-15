@@ -101,13 +101,6 @@ export class ChatGateway
     if (set.size === 0) this.clients.delete(userId);
   }
 
-  hasActiveConnection(userId: number): boolean {
-    for (const client of this.clients.get(userId) ?? []) {
-      if (client.readyState === WebSocket.OPEN) return true;
-    }
-    return false;
-  }
-
   /** Push an event frame to every live socket of a user. */
   pushToUser(userId: number, event: string, data: unknown): void {
     this.push(userId, event, data);

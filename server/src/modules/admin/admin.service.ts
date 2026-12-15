@@ -24,9 +24,14 @@ import { PaginatedResult } from '../../common/types/paginated-result.type';
 import { decrypt } from '../../common/utils/encryption';
 import { getEncryptionKey } from '../../config/secrets.config';
 import { ConfigService } from '@nestjs/config';
-import { matchReminderSettings, matchTeamNames, publishMatchReminder } from '../match/match-reminder-publication';
 import { finishProfileReview, settleJobReview } from '../profile-review/profile-review-round';
-import { acceptingAgentJob, recordJobPublication } from '../job/job-publication';
+
+function matchTeamNames(
+  side: 'home' | 'away', team: { teamName: string; teamShortName: string | null }, customShort?: string,
+) {
+  const name = (typeof customShort === 'string' && customShort.trim()) || team.teamShortName?.trim() || team.teamName;
+  return { [`${side}Team`]: team.teamName, [`${side}TeamShort`]: [...name].slice(0, 20).join('') };
+}
 
 const EDITABLE_MATCH_FIELDS = new Set<string>([
   'competition', 'competitionType', 'matchDate', 'matchTime', 'venue', 'city', 'status', 'round', 'highlight',
@@ -372,11 +377,6 @@ export class AdminService {
       });
       if (!result.count) throw new ConflictException('资料状态已更新，请刷新后重试');
       const updated = await delegate.findUnique({ where: { id } });
-
-      if (targetType === 'agent' && action === 'approve') {
-        const jobs = await tx.job.findMany({ where: { agentId: id, ...acceptingAgentJob(), publication: null } });
-        for (const job of jobs) await recordJobPublication(tx, job);
-      }
 
       const pending = profile.auditStatus === 0 || (profile.auditStatus === 3 && profile.takedownReviewPending);
       if (pending) {
@@ -724,37 +724,12 @@ export class AdminService {
     return out;
   }
 
-  async createMatch({ notifyNewSchedule, reminderRequestId, ...input }: Record<string, unknown>) {
-    const data = matchWriteData(input);
-    if (notifyNewSchedule != null && typeof notifyNewSchedule !== 'boolean') {
-      throw new BadRequestException('发送新活动提醒选项无效');
-    }
-    if (notifyNewSchedule) {
-      if (!matchReminderSettings(this.configService).mode) throw new BadRequestException('当前环境未启用新活动提醒');
-      if (typeof reminderRequestId !== 'string' || !/^[a-z0-9-]{16,64}$/.test(reminderRequestId)) {
-        throw new BadRequestException('缺少有效的发布请求编号');
-      }
-      const previous = () => this.prisma.teamMatchPublication.findUnique({
-        where: { requestId: reminderRequestId }, include: { match: true },
-      });
-      const existing = await previous();
-      if (existing) return existing.match;
-      try {
-        return await this.prisma.$transaction((tx) => publishMatchReminder(tx, data, reminderRequestId));
-      } catch (error) {
-        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
-          const retry = await previous();
-          if (retry) return retry.match;
-        }
-        throw error;
-      }
-    }
-    const resolved = await this.resolveMatchTeamIds(data);
+  async createMatch(input: Record<string, unknown>) {
+    const resolved = await this.resolveMatchTeamIds(matchWriteData(input));
     return this.prisma.match.create({ data: resolved });
   }
 
-  async editMatch(operatorId: number, id: number, { notifyNewSchedule, ...input }: Record<string, unknown>) {
-    if (notifyNewSchedule) throw new BadRequestException('新活动提醒只能在新建赛事时发送');
+  async editMatch(operatorId: number, id: number, input: Record<string, unknown>) {
     const match = await this.prisma.match.findUnique({ where: { id } });
     if (!match) throw new NotFoundException('Match not found');
 
@@ -854,11 +829,7 @@ export class AdminService {
   async createJob(data: any) {
     if (data.agentId != null || data.agent != null) throw new BadRequestException('经纪职位由经纪发布');
     if (data.teamId == null && data.team == null) throw new BadRequestException('请选择发布球队');
-    return this.prisma.$transaction(async (tx) => {
-      const created = await tx.job.create({ data });
-      await recordJobPublication(tx, created);
-      return created;
-    });
+    return this.prisma.job.create({ data });
   }
 
   private async lockJobForModeration(tx: Prisma.TransactionClient, id: number, agentId: number | null) {
@@ -886,7 +857,6 @@ export class AdminService {
         await finishProfileReview(tx, 'job', id, 'cancel');
       }
       await settleJobReview(tx, updated);
-      await recordJobPublication(tx, updated);
       await tx.auditLog.create({
         data: {
           operatorId,
@@ -943,7 +913,6 @@ export class AdminService {
         },
       });
       await settleJobReview(tx, updated);
-      await recordJobPublication(tx, updated);
 
       await tx.auditLog.create({
         data: {

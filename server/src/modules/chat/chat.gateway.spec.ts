@@ -86,23 +86,6 @@ describe('ChatGateway', () => {
     expect(client.close).not.toHaveBeenCalled();
   });
 
-  it('reports an account connected only while it has an open authenticated socket', async () => {
-    jwt.verify.mockReturnValue({ sub: 7 });
-    prisma.user.findUnique.mockResolvedValue({ isActive: true });
-    const first = { close: jest.fn(), on: jest.fn(), readyState: WebSocket.OPEN as number };
-    const second = { ...first };
-    for (const client of [first, second]) {
-      await gateway.handleConnection(client as unknown as WebSocket, request);
-    }
-
-    expect(gateway.hasActiveConnection(7)).toBe(true);
-    expect(gateway.hasActiveConnection(17)).toBe(false);
-    gateway.handleDisconnect(first as unknown as WebSocket);
-    expect(gateway.hasActiveConnection(7)).toBe(true);
-    second.readyState = WebSocket.CLOSING;
-    expect(gateway.hasActiveConnection(7)).toBe(false);
-  });
-
   it.each([null, { isActive: false }])(
     'rejects a missing or inactive user',
     async (user) => {
