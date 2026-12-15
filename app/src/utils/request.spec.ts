@@ -2,6 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const requestMock = vi.fn()
 const uploadFileMock = vi.fn()
+const statSync = vi.fn()
+const getImageInfo = vi.fn()
+const compressImage = vi.fn()
 const reLaunchMock = vi.fn()
 const storage = new Map<string, unknown>()
 
@@ -11,6 +14,9 @@ vi.mock('@tarojs/taro', () => ({
   default: {
     request: requestMock,
     uploadFile: uploadFileMock,
+    getFileSystemManager: () => ({ statSync }),
+    getImageInfo,
+    compressImage,
     reLaunch: reLaunchMock,
     setStorageSync: vi.fn((key: string, value: unknown) => storage.set(key, value)),
     getStorageSync: vi.fn((key: string) => storage.get(key)),
@@ -357,6 +363,65 @@ describe('request module', async () => {
   // --- upload ---
 
   describe('upload', () => {
+    describe('WeChat team logo', () => {
+      const original = 'wxfile://original.jpg'
+      const limit = 10 * 1024 * 1024
+      beforeEach(() => {
+        vi.stubEnv('TARO_ENV', 'weapp')
+        statSync.mockReset().mockReturnValue({ size: 12372297 })
+        getImageInfo.mockReset().mockResolvedValue({ type: 'jpeg', width: 5712, height: 4284 })
+        compressImage.mockReset().mockResolvedValue({ tempFilePath: 'wxfile://compressed.jpg' })
+        uploadFileMock.mockResolvedValue({ statusCode: 201, data: JSON.stringify({ code: 0, data: { url: '/uploads/logo.jpg' } }) })
+      })
+
+      it('keeps a logo at the exact limit unchanged', async () => {
+        statSync.mockReturnValue({ size: limit })
+        await upload(original, 'logo')
+        expect(getImageInfo).not.toHaveBeenCalled()
+        expect(compressImage).not.toHaveBeenCalled()
+        expect(uploadFileMock.mock.calls[0][0].filePath).toBe(original)
+      })
+
+      it('only uploads the verified smaller JPEG, preserving resolution first', async () => {
+        statSync.mockImplementation(path => ({ size: path === original ? 12372297 : limit }))
+        await expect(upload(original, 'logo')).resolves.toBe('/uploads/logo.jpg')
+        expect(compressImage).toHaveBeenCalledWith({ src: original, quality: 90 })
+        expect(uploadFileMock).toHaveBeenCalledOnce()
+        expect(uploadFileMock.mock.calls[0][0]).toMatchObject({ filePath: 'wxfile://compressed.jpg', formData: { purpose: 'logo' } })
+      })
+
+      it('retries from the original with a bounded long edge if needed', async () => {
+        compressImage.mockResolvedValueOnce({ tempFilePath: 'wxfile://large.jpg' })
+        statSync.mockImplementation(path => ({ size: path === 'wxfile://compressed.jpg' ? limit - 1 : limit + 1 }))
+        await upload(original, 'logo')
+        expect(compressImage).toHaveBeenLastCalledWith({ src: original, quality: 80, compressedWidth: 4096 })
+        expect(uploadFileMock.mock.calls[0][0].filePath).toBe('wxfile://compressed.jpg')
+      })
+
+      it.each(['jpeg', 'png', 'gif'])('blocks oversized %s without uploading an invalid fallback', async type => {
+        getImageInfo.mockResolvedValue({ type, width: 4284, height: 5712 })
+        await expect(upload(original, 'logo')).rejects.toThrow('单张图片不能超过 10MB')
+        expect(compressImage).toHaveBeenCalledTimes(type === 'jpeg' ? 2 : 0)
+        expect(uploadFileMock).not.toHaveBeenCalled()
+      })
+
+      it('shows a readable error if native compression fails', async () => {
+        compressImage.mockRejectedValue({ errMsg: 'compressImage:fail' })
+        await expect(upload(original, 'logo')).rejects.toThrow('请压缩后重试')
+        expect(uploadFileMock).not.toHaveBeenCalled()
+      })
+    })
+
+    it.each([
+      [413, '<html>413 Request Entity Too Large</html>', '单张图片不能超过 10MB'],
+      [400, JSON.stringify({ message: 'File size exceeds 10MB limit' }), '单张图片不能超过 10MB'],
+      [502, '<html>Bad Gateway</html>', '上传失败，请稍后重试'],
+      [200, '<html></html>', '上传失败，请稍后重试'],
+    ] as const)('reports a readable upload error for HTTP %i', async (statusCode, data, message) => {
+      uploadFileMock.mockResolvedValue({ statusCode, data })
+      await expect(upload('/tmp/file.jpg')).rejects.toThrow(message)
+    })
+
     it('uploads file with correct parameters', async () => {
       authStore.getState().setAuth({ token: 'upload-token', userId: 1, userType: 1 })
 

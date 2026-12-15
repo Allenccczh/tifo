@@ -3,6 +3,7 @@ import { authStore } from '@/stores/auth'
 import { getAuthSessionEpoch } from '@/stores/auth-session'
 import type { ApiResponse } from '@/types/api'
 import { preserveReferralEntry } from './referral'
+import { UPLOAD_MAX_SIZE_MB } from './labels'
 
 const BASE_URL = process.env.TARO_APP_SERVER_API_PATH
 const SERVER_ORIGIN = process.env.TARO_APP_SERVER_URL || ''
@@ -65,12 +66,31 @@ function readableMessage(message: unknown, fallback: string): string {
   return messages.map(translateValidationMessage).find(Boolean) ?? messages[0] ?? fallback
 }
 
-function parseUploadResponse<T>(data: string, statusCode: number): ApiResponse<T> | undefined {
+const IMAGE_TOO_LARGE = `单张图片不能超过 ${UPLOAD_MAX_SIZE_MB}MB，请压缩后重试`
+const MAX_IMAGE_BYTES = UPLOAD_MAX_SIZE_MB * 1024 * 1024
+
+async function prepareTeamLogo(path: string) {
+  const fs = Taro.getFileSystemManager()
+  if (fs.statSync(path).size <= MAX_IMAGE_BYTES) return path
+
+  // Keep the original dimensions on the first pass. Never flatten a transparent or animated logo.
+  const { type, width, height } = await Taro.getImageInfo({ src: path })
+  if (type === 'jpeg' || type === 'jpg') {
+    const edge = Math.min(4096, Math.max(width, height))
+    const resize = width >= height ? { compressedWidth: edge } : { compressedHeight: edge }
+    for (const options of [{ quality: 90 }, { quality: 80, ...resize }]) {
+      const result = await Taro.compressImage({ src: path, ...options }).catch(() => undefined)
+      if (result?.tempFilePath && fs.statSync(result.tempFilePath).size <= MAX_IMAGE_BYTES) return result.tempFilePath
+    }
+  }
+  throw new Error(IMAGE_TOO_LARGE)
+}
+
+function parseUploadResponse<T>(data: string): ApiResponse<T> | undefined {
   try {
     return JSON.parse(data)
-  } catch (error) {
-    if (statusCode === 401 && error instanceof SyntaxError) return undefined
-    throw error
+  } catch {
+    return undefined
   }
 }
 
@@ -133,6 +153,10 @@ export function del<T>(url: string): Promise<T> {
 export async function uploadRecord(filePath: string, purpose?: string): Promise<{ url: string; id?: number }> {
   const epoch = getAuthSessionEpoch()
   const token = authStore.getState().token
+  if (process.env.TARO_ENV === 'weapp' && purpose === 'logo') {
+    filePath = await prepareTeamLogo(filePath)
+    if (epoch !== getAuthSessionEpoch()) throw new Error('登录状态已变更，请重新上传')
+  }
   const res = await Taro.uploadFile({
     url: `${BASE_URL}/files/upload`,
     filePath,
@@ -141,12 +165,12 @@ export async function uploadRecord(filePath: string, purpose?: string): Promise<
     formData: purpose ? { purpose } : undefined,
   })
 
-  const body = parseUploadResponse<{ url: string; id?: number }>(res.data as string, res.statusCode)
+  if (res.statusCode === 413) throw new Error(IMAGE_TOO_LARGE)
+  const body = parseUploadResponse<{ url: string; id?: number }>(res.data as string)
   checkUnauthorized(res.statusCode, epoch, body?.message, !!token)
-  if (!body) throw new Error(`Request failed with status ${res.statusCode}`)
-
-  if (body.code !== 0) {
-    throw new Error(body.message || 'Upload failed')
+  if (res.statusCode < 200 || res.statusCode >= 300 || body?.code !== 0 || !body.data?.url) {
+    if (body?.message === `File size exceeds ${UPLOAD_MAX_SIZE_MB}MB limit`) throw new Error(IMAGE_TOO_LARGE)
+    throw new Error(readableMessage(body?.message, '上传失败，请稍后重试'))
   }
 
   return body.data
