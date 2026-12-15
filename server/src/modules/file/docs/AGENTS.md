@@ -8,6 +8,6 @@ This module validates uploads, writes files to disk, and records file metadata i
 
 ## Key concepts
 
-- Only jpeg and png uploads are accepted.
+- JPEG, PNG, WebP and GIF uploads are accepted.
 - Maximum size comes from config with a 10 MB default.
-- Successful uploads create a `fileRecord` and return a server-relative `/uploads/...` URL.
+- Public uploads create a `fileRecord` and its image backup in one atomic nested write, then return a server-relative `/uploads/...` URL. Private agent proofs use separate storage.
