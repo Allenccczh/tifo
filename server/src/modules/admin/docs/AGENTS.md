@@ -16,7 +16,7 @@ This module owns moderation, review actions, audit-log creation, and platform ma
 
 - Admin queries surface both player and team records with attached user metadata.
 - Every edit or audit action records before/after state in `auditLog`.
-- Approving or rejecting an explicitly submitted player/team review records its result and queues an authorized notification in the same transaction. Takedown closes a pending round without sending a result.
+- Approving or rejecting an explicitly submitted player/team/agent review records its result and queues an eligible service-account notification in the same transaction. Takedown closes a pending round without sending a result.
 - Rejections and takedowns require a nonblank reason. Legacy `report_reject` requests are normalized to `reject` (status 2) and new audit logs record `reject`.
 
 ## Endpoints

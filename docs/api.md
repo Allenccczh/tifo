@@ -207,3 +207,19 @@ Residence region matching uses structured province/city fields first. When both 
 - POST /auth/activity is authenticated, takes no caller-controlled user ID or timestamp, and records server-time activity for the current account. Successful login records activity as well.
 - Profile responses add read-only profileScore; activity timestamps are not added to public user metadata. Player display and sorting share the server calculator.
 - GET /players and GET /teams apply 3/2/1 matching-condition tiers (V, Beijing-today activity, score strictly >70), then zero-condition recent/nonrecent tiers (rolling 72h). Each tier uses createdAt DESC, id DESC. Search/filter/takedown rules and the page envelope are preserved.
+
+## 服务号资料审核提醒
+
+以下路径统一使用 `/api/v1`。用户接口使用 Bearer 登录态，返回 `available` 可用性、`enabled` 账号意愿、`verified` 是否已有 UnionID、`following` 是否匹配关注者及 `name` 服务号名称。只有账号允许发送且身份和关注关系仍然有效才推送。
+
+| 请求 | 约定 |
+| --- | --- |
+| `GET /review-notifications` | 读取本人当前状态 |
+| `PUT /review-notifications` | 开启传 `{ "enabled": true, "code": "小程序登录码" }`，关闭只传 `{ "enabled": false }` |
+| `POST /review-notifications/refresh` | 传 `{}` 刷新关注状态，可提供新的 `code` 重新核验微信身份 |
+| `GET /wechat/official/callback` | 微信签名验证后原样返回挑战明文 |
+| `POST /wechat/official/callback` | 独立验签与 AES 解密，处理关注、取关、模板回执，成功返回纯文本 `success` |
+| `GET /profile-reviews/current/:kind` | 查询本人球员、球队或经纪人的最近一轮审核 |
+| `GET /profile-reviews/:id` | 按本人审核 ID 查看历史结果，非本人返回 404 |
+
+[服务号配置和真机验收说明](weixin/review-notifications.md)

@@ -156,3 +156,11 @@ These power browse filters and profile selections. The app loads them through `a
 - User.lastActiveAt (nullable last_active_at) is account-level, server-generated foreground/login activity; unknown historical values stay null.
 - PlayerProfile.profileScore and TeamProfile.profileScore (profile_score, unsigned tinyint, default0) are server-maintained completeness caches, never editable inputs. Writes refresh scores inside the data transaction. Historical scores are backfilled by db:backfill-profile-scores without modifying activity, moderation fields or profile timestamps.
 - The migration adds a lastActiveAt index and an isVerified/profileScore index on each profile table. Today is computed per request in Asia/Shanghai; no daily rank cache or scheduled reset is used.
+
+## 服务号资料审核提醒
+
+- `wechat_official_follower` 按服务号 AppID 和 OpenID 的摘要定位，按 AppID 与 UnionID 唯一匹配。取消关注后清空两个微信用户标识和关注时间，保留摘要及事件时间用于过滤旧事件。
+- `review_notification_setting` 与用户一对一，记录服务号、微信身份摘要、同意时间及开关。切换角色共用设置，换绑后须重新开启。
+- `review_notification_delivery` 以 `profile_review.id` 为主键和外键，记录接收者摘要、状态、尝试次数、领取时间、下次执行时间及微信回执。审核记录随用户注销级联删除。保留并继续忽略旧订阅字段和表。
+
+详见[服务号审核提醒](weixin/review-notifications.md)。

@@ -364,3 +364,7 @@ Nginx references these files via `server/nginx.conf`. The docker-compose volume 
 - [runbook.md](runbook.md) -- operational procedures, secret rotation, common issues
 - [setup.md](setup.md) -- local development setup
 - [architecture.md](architecture.md) -- system boundaries
+
+## 服务号审核提醒
+
+服务端默认关闭真实发送。请按[独立服务号配置与验收顺序](weixin/review-notifications.md)核对环境、模板、回调与测试账号名单。
