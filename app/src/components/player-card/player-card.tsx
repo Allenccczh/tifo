@@ -3,7 +3,7 @@ import type { PlayerProfile } from '@/types'
 import { parseJsonArray } from '@/utils/helpers'
 import { getActivityLabel } from '@/utils/dateTime'
 import EntityCard from '@/components/entity-card/entity-card'
-import { isMunicipality } from '@/components/location-picker/native-region-picker'
+import { isMunicipality } from '@/utils/region'
 
 type PlayerCardProps = {
   player: PlayerProfile

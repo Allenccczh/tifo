@@ -1,4 +1,5 @@
 import { Tag } from '@nutui/nutui-react-taro'
+import { formatRegion } from '@/utils/region'
 import type { TeamCardData } from '@/types/team'
 import { getRegistrationSubjects } from '@/utils/helpers'
 import EntityCard from '@/components/entity-card/entity-card'
@@ -29,7 +30,7 @@ function TeamCard({ team, onClick }: TeamCardProps) {
       isVerified={team.isVerified}
       avatarName={team.teamName}
       footerLabel={team.homeStadium || team.teamName}
-      location={team.locationCity || team.locationProvince}
+      location={formatRegion(team)}
       onClick={onClick}
     />
   )

@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react'
+import { formatRegion } from '@/utils/region'
 import { View } from '@tarojs/components'
 import Taro, { useLoad } from '@tarojs/taro'
 import { Cell, Button, TextArea } from '@nutui/nutui-react-taro'
@@ -64,7 +65,7 @@ export default function AdminReviewPage() {
         <>
           <Cell title="球队名称" description={t.teamName} />
           <Cell title="简称" description={t.teamShortName ?? '-'} />
-          <Cell title="所在地" description={[t.locationProvince, t.locationCity].filter(Boolean).join(' ')} />
+          <Cell title="所在地" description={formatRegion(t, true)} />
           <Cell title="注册主体" description={getRegistrationSubjects(t).join(', ') || '-'} />
         </>
       )}

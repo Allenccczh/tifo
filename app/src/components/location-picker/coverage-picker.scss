@@ -1,0 +1,13 @@
+.coverage-picker {
+  display: flex;
+  flex-direction: column;
+  height: 55vh;
+  padding: 16px;
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    padding-top: 12px;
+  }
+}

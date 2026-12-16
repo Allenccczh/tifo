@@ -1,4 +1,4 @@
-// Player browse filters only; profile input keeps its existing region data.
+// Shared by browse filters and the team, agent and job coverage picker.
 // Source: https://raw.githubusercontent.com/modood/Administrative-divisions-of-China/c49d495b40ac73eb1a66f6eeae5f8fd10696f035/dist/pc.json
 // Data snapshot: 2023-06-30. Existing province/city names and HK/MO/TW options retained.
 // License: WTFPL; see filter-regions.LICENSE.txt.

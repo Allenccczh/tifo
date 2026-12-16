@@ -18,7 +18,7 @@ This module group contains reusable UI used across browse, profile, chat, and co
 - Region input: `region-picker/` -- province/city cascading picker backed by local region data
 - `location-picker/` wraps the field's tap target. H5 uses the NutUI Cascader and local region data. WeChat uses the native Taro city-level Picker with WeChat-provided data. Custom clear options map back to empty stored values.
 - Native municipality pickers display the city for legacy district values and save the city on confirmation.
-- All discovery tabs use `player-region-filter/`, a shared province/city checkbox panel with whole-province replacement, municipality-wide choices and nationwide clearing. Its fixed-snapshot data is separate from profile inputs.
+- All discovery tabs use `player-region-filter/` for multi-select filtering. Team and agent profiles and jobs reuse it through `location-picker/coverage-picker` for a single city, whole province, municipality or nationwide choice. Nationwide is saved explicitly in forms and clears the active group in filters.
 
 *Updated: 2026-03-29*
 

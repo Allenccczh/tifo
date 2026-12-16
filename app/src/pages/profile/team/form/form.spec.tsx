@@ -24,7 +24,9 @@ vi.mock('@nutui/nutui-react-taro', () => ({
   Form: Object.assign(React.forwardRef(({ children, footer, onFinish }: { children: React.ReactNode; footer: React.ReactNode; onFinish: (values: unknown) => void }, ref) => {
     React.useImperativeHandle(ref, () => ({ submit: () => onFinish({ teamName: '测试球队', description: '补充经历' }) }))
     return React.createElement('div', null, children, footer)
-  }), { Item: ({ children }: { children: React.ReactNode }) => React.createElement('div', null, children) }),
+  }), { Item: ({ children, onClick }: { children: React.ReactNode; onClick?: () => void }) => React.createElement('div', { onClick }, children) }),
+  Popup: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => visible ? children : null,
+  Radio: ({ children, onChange }: { children: React.ReactNode; onChange: () => void }) => React.createElement('button', { onClick: onChange }, children),
   Button: ({ children, onClick, disabled }: { children: React.ReactNode; onClick: () => void; disabled: boolean }) => React.createElement('button', { onClick, disabled }, children),
   Input: () => null, Uploader: () => null, TextArea: () => null,
 }))
@@ -48,6 +50,25 @@ describe('team save and submit review', async () => {
   afterEach(async () => { await act(async () => root.unmount()); container.remove() })
   const render = async () => { await act(async () => root.render(React.createElement(TeamFormPage))) }
   const button = () => Array.from(container.querySelectorAll('button')).find(element => element.textContent === '保存并提交审核')!
+
+  it.each([
+    ['全国', '全国', '全国'],
+    ['广东省', '全省', '广东省（全省）'],
+    ['北京市', '全市', '北京市（全市）'],
+  ])('clears the previous city when saving %s', async (province, option, label) => {
+    mocks.getMyTeam.mockResolvedValue({ ...profile, locationProvince: '广东省', locationCity: '广州市' })
+    await render()
+    const click = (selector: string, text: string) => act(() => {
+      Array.from(container.querySelectorAll<HTMLElement>(selector)).find(item => item.textContent === text)!.click()
+    })
+    click('div', '广东省 广州市')
+    click('.player-region-filter__province', province)
+    click('button', option)
+    click('button', '确定')
+    expect(container.textContent).toContain(label)
+    await act(async () => button().click())
+    expect(mocks.saveMyTeam).toHaveBeenCalledWith(expect.objectContaining({ locationProvince: province, locationCity: '' }))
+  })
 
   it('saves before submitting and navigates only after both succeed', async () => {
     await render()
