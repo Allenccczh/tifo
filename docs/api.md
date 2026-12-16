@@ -115,7 +115,7 @@ Residence region matching uses structured province/city fields first. When both 
 ### 拉新活动
 
 - `GET /referrals/tasks` 返回直接邀请注册人数 `invitedCount`、累计达标人数 `qualifiedCount`、已领份数 `claimedCount`、可领份数 `claimableCount` 和上限 `rewardLimit`（10）。`rewards` 按领取序号 `sequence` 递增排列，每项包括领取时间 `claimedAt`、专属链接 `rewardUrl` 和备注 `rewardNote`。
-- 受邀人账号有效、已创建球队且亲自发布过审核通过、在招且未删除的球队职位即记一次达标。首次达标后关闭或删除职位不回退。迁移按当时满足条件的邀请回填。邀请人球员或球队资料任一评分达到 70 分后，可领取达标人数与 10 的较小值减去已领份数，最低为 0。旧版已领计入上限，无链接的历史记录仍可补领第一份。
+- 受邀人账号有效、已创建球队且亲自发布过审核通过、在招且未删除的球队职位即记一次达标。首次达标后关闭或删除职位不回退。受邀人注销后解除账号关联，保留邀请人数和历史达标计数。迁移按当时满足条件的邀请回填。邀请人球员或球队资料任一评分达到 70 分后，可领取达标人数与 10 的较小值减去已领份数，最低为 0。旧版已领计入上限，无链接的历史记录仍可补领第一份。
 - `POST /referrals/rewards/claim` 无需传数量。服务端在事务内按可领份数分配不同链接，返回更新后的进度与全部奖励，`grantedCount` 为本次实际发放数。库存不足先发已有部分，缺货返回 400，剩余资格保留。已领完重复请求返回 0 份。
 - 旧版 `GET /referrals/tasks` 的三项任务、`completedCount`、`total`、`canClaim` 和单条奖励字段仅供老客户端使用。`POST /referrals/reward` 只发第一份，重复请求返回原链接。
 - `GET /admin/referral-rewards`、`POST /admin/referral-rewards/batch`、`DELETE /admin/referral-rewards/:id`（仅管理员）：分页查询奖励链接库存与发货情况（含领取用户信息）、批量校验去重导入链接、删除未发放链接（已发放不可删除）。

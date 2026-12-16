@@ -86,12 +86,12 @@ model UserRole {
 model Referral {
   id             Int      @id @default(autoincrement()) @db.UnsignedInt
   referrerId     Int      @map("referrer_id") @db.UnsignedInt
-  referredUserId Int      @unique(map: "uk_referral_referred_user") @map("referred_user_id") @db.UnsignedInt
+  referredUserId Int?     @unique(map: "uk_referral_referred_user") @map("referred_user_id") @db.UnsignedInt
   completedAt DateTime? @map("completed_at")
   createdAt      DateTime @default(now()) @map("created_at")
 
   referrer     User @relation("ReferralsMade", fields: [referrerId], references: [id], onDelete: Cascade, map: "fk_referral_referrer")
-  referredUser User @relation("ReferralReceived", fields: [referredUserId], references: [id], onDelete: Cascade, map: "fk_referral_referred_user")
+  referredUser User? @relation("ReferralReceived", fields: [referredUserId], references: [id], onDelete: SetNull, map: "fk_referral_referred_user")
 
   @@index([referrerId], map: "idx_referral_referrer")
   @@map("referral")

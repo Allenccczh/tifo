@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
+import type { Prisma } from '@prisma/client';
 import { ConfigService } from '@nestjs/config';
 import { AdminService } from '../src/modules/admin/admin.service';
 import { FileService } from '../src/modules/file/file.service';
@@ -63,6 +64,9 @@ describe('referral tasks & reward links', () => {
         await tx.job.update({ where: { id: directJob.id }, data: { status: 'closed' } });
         await tx.job.delete({ where: { id: directJob.id } });
         expect(await service.getTasks(inviter.id, tx)).toMatchObject({ invitedCount: 1, qualifiedCount: 1, claimableCount: 1 });
+        await tx.user.delete({ where: { id: direct.id } });
+        expect(await service.getTasks(inviter.id, tx)).toMatchObject({ invitedCount: 1, qualifiedCount: 1, claimableCount: 1 });
+        expect(await tx.referral.findFirst({ where: { referrerId: inviter.id } })).toMatchObject({ referredUserId: null });
 
         throw rollback;
       });
@@ -129,8 +133,12 @@ describe('referral tasks & reward links', () => {
       return inviter;
     };
 
-    try {
-      expect(await db.referralRewardLink.count({ where: { status: 'available' } })).toBe(0);
+    const verifyClaims = async (tx: Prisma.TransactionClient) => {
+      // Reserve existing stock only during claims. Cleanup must run after these locks are released.
+      await tx.$queryRaw`
+        SELECT id FROM referral_reward_link FORCE INDEX (idx_referral_reward_link_status_id)
+        WHERE status = 'available' AND assigned_user_id IS NULL ORDER BY id FOR UPDATE
+      `;
       const admin = await db.user.create({
         data: { openid: `ref-admin-${tag}`, nickname: `管理员-${tag}` },
       });
@@ -175,14 +183,8 @@ describe('referral tasks & reward links', () => {
       expect(listAssigned.items[0].assignedUser?.nickname).toBe(`邀请人-A-${tag}`);
       await expect(service.deleteLink(admin.id, listAssigned.items[0].id)).rejects.toThrow('已发放的奖励链接不可删除');
 
-      // 5. If no remaining available links globally, second inviter gets out-of-stock error
-      const remainingAvailable = await db.referralRewardLink.count({ where: { status: 'available' } });
-      if (remainingAvailable === 0) {
-        await expect(service.claimReward(inviter2.id)).rejects.toThrow('奖励暂已领完');
-        const inviter2Tasks = await service.getTasks(inviter2.id);
-        expect(inviter2Tasks.claimed).toBe(false);
-        expect(inviter2Tasks.canClaim).toBe(true);
-      }
+      await expect(service.claimReward(inviter2.id)).rejects.toThrow('奖励暂已领完');
+      expect(await service.getTasks(inviter2.id)).toMatchObject({ claimed: false, canClaim: true });
       // Give the first user more eligible friends than the cap and one still in progress.
       const invite = (completedAt: Date | null) => db.user.create({ data: {
         openid: randomUUID(), referralReceived: { create: { referrerId: inviter1.id, completedAt } },
@@ -214,6 +216,9 @@ describe('referral tasks & reward links', () => {
       const legacy = await service.claimRewards(admin.id);
       expect(legacy).toMatchObject({ grantedCount: 1, claimedCount: 1, claimableCount: 0 });
       expect(legacy.rewards[0].sequence).toBe(1);
+    };
+    try {
+      await db.$transaction(verifyClaims, { isolationLevel: 'ReadCommitted', timeout: 30000 });
     } finally {
       await db.referralReward.deleteMany({ where: { userId: { in: createdUserIds } } });
       await db.referralRewardLink.deleteMany({ where: { url: { in: createdLinkUrls } } });
@@ -221,5 +226,5 @@ describe('referral tasks & reward links', () => {
       await db.job.deleteMany({ where: { publishedById: { in: createdUserIds } } });
       await db.user.deleteMany({ where: { id: { in: createdUserIds } } });
     }
-  }, 30000);
+  }, 35000);
 });

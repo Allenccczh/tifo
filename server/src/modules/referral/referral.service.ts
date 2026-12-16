@@ -132,8 +132,9 @@ export class ReferralService {
         throw new BadRequestException('请先完成拉新任务并将球队或球员资料评分提升至 70 分');
       }
 
+      // Keep concurrent claimers on the same ordered scan. An index merge can wait on skipped rows.
       const links = await tx.$queryRaw<Array<{ id: number | bigint }>>(Prisma.sql`
-        SELECT id FROM referral_reward_link
+        SELECT id FROM referral_reward_link FORCE INDEX (idx_referral_reward_link_status_id)
         WHERE status = 'available' AND assigned_user_id IS NULL
         ORDER BY id ASC LIMIT ${single ? 1 : status.claimableCount}
         FOR UPDATE SKIP LOCKED
