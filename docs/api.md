@@ -114,6 +114,8 @@ Residence region matching uses structured province/city fields first. When both 
 
 ### 拉新活动
 
+- `GET /referrals/tasks?page=1` 的 `invitees` 仅包含当前账号直接邀请注册的好友，按邀请记录编号从小到大每页 10 人，`page`、`pages` 为当前页和总页数。每项包含邀请顺序号 `number`、昵称 `nickname`、账号不可用标志 `unavailable`、是否已达标 `qualified`、是否建队 `teamCreated`、是否本人发布球队职位 `jobPublished` 和审核状态 `review`（`none`、`pending`、`rejected`、`approved`）。已达标好友保留全部完成状态。分页不影响全量统计和奖励上限。
+
 - `GET /referrals/tasks` 返回直接邀请注册人数 `invitedCount`、累计达标人数 `qualifiedCount`、已领份数 `claimedCount`、可领份数 `claimableCount` 和上限 `rewardLimit`（10）。`rewards` 按领取序号 `sequence` 递增排列，每项包括领取时间 `claimedAt`、专属链接 `rewardUrl` 和备注 `rewardNote`。
 - 受邀人账号有效、已创建球队且亲自发布过审核通过、在招且未删除的球队职位即记一次达标。首次达标后关闭或删除职位不回退。受邀人注销后解除账号关联，保留邀请人数和历史达标计数。迁移按当时满足条件的邀请回填。邀请人球员或球队资料任一评分达到 70 分后，可领取达标人数与 10 的较小值减去已领份数，最低为 0。旧版已领计入上限，无链接的历史记录仍可补领第一份。
 - `POST /referrals/rewards/claim` 无需传数量。服务端在事务内按可领份数分配不同链接，返回更新后的进度与全部奖励，`grantedCount` 为本次实际发放数。库存不足先发已有部分，缺货返回 400，剩余资格保留。已领完重复请求返回 0 份。

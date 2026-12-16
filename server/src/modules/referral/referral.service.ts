@@ -13,6 +13,7 @@ const WRAPPING_QUOTES_RE = /^[\s"'“”‘’]+|[\s"'“”‘’]+$/g;
 const DISALLOWED_URL_CHARS_RE = /[\s\u0000-\u001F\u007F]/;
 
 const REWARD_LIMIT = 10;
+const INVITEES_PER_PAGE = 10;
 const REWARD_SELECT = {
   sequence: true,
   claimedAt: true,
@@ -66,6 +67,46 @@ export function hashRewardUrl(url: string): string {
 @Injectable()
 export class ReferralService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async getProgress(userId: number, page = 1, db: Prisma.TransactionClient = this.prisma) {
+    if (!Number.isSafeInteger(page) || page < 1) throw new BadRequestException('页码必须为正整数');
+    const status = await this.getTasks(userId, db);
+    const pages = Math.max(1, Math.ceil(status.invitedCount / INVITEES_PER_PAGE));
+    const current = Math.min(page, pages);
+    const skip = (current - 1) * INVITEES_PER_PAGE;
+    const rows = await db.referral.findMany({
+      where: { referrerId: userId },
+      orderBy: { id: 'asc' },
+      skip, take: INVITEES_PER_PAGE,
+      select: {
+        completedAt: true,
+        referredUser: { select: {
+          nickname: true, isActive: true,
+          teamProfile: { select: { id: true } },
+          publishedJobs: {
+            where: { teamId: { not: null }, status: 'published', deletedAt: null },
+            select: { auditStatus: true },
+            distinct: ['publishedById', 'auditStatus'],
+          },
+        } },
+      },
+    });
+    const invitees = rows.map(({ referredUser: user, completedAt }, index) => {
+      const qualified = Boolean(completedAt);
+      const jobs = user?.publishedJobs ?? [];
+      const approved = qualified || jobs.some(job => job.auditStatus === 1);
+      return {
+        number: skip + index + 1,
+        nickname: user?.isActive ? user.nickname?.trim() || null : null,
+        unavailable: !user?.isActive,
+        qualified,
+        teamCreated: qualified || Boolean(user?.teamProfile),
+        jobPublished: qualified || jobs.length > 0,
+        review: approved ? 'approved' : jobs.some(job => job.auditStatus === 0) ? 'pending' : jobs.length ? 'rejected' : 'none',
+      };
+    });
+    return { ...status, page: current, pages, invitees };
+  }
 
   async getTasks(userId: number, db: Prisma.TransactionClient = this.prisma) {
     const [player, team, { _count }, records] = await Promise.all([

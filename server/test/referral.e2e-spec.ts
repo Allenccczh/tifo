@@ -38,6 +38,12 @@ describe('referral tasks & reward links', () => {
         const direct = await createUser(inviter.id);
         const second = await createUser(direct.id);
         const tasks = async () => (await service.getTasks(inviter.id, tx)).tasks;
+        const invitees = async () => (await service.getProgress(inviter.id, 1, tx)).invitees;
+        await tx.user.update({ where: { id: direct.id }, data: { nickname: '小林' } });
+        expect(await invitees()).toEqual([{
+          number: 1, nickname: '小林', unavailable: false, qualified: false,
+          teamCreated: false, jobPublished: false, review: 'none',
+        }]);
 
         const team = await createTeam(inviter.id, 69);
         expect((await tasks()).playerScore).toBe(false);
@@ -58,13 +64,18 @@ describe('referral tasks & reward links', () => {
         const directJob = await publishJob(direct.id, 0);
         await recordReferralCompletion(tx, direct.id);
         expect((await tasks()).invitedUser).toBe(false);
+        expect(await invitees()).toMatchObject([{ teamCreated: true, jobPublished: true, review: 'pending' }]);
+        await tx.job.update({ where: { id: directJob.id }, data: { auditStatus: 2 } });
+        expect((await invitees())[0].review).toBe('rejected');
         await tx.job.update({ where: { id: directJob.id }, data: { auditStatus: 1 } });
         await recordReferralCompletion(tx, direct.id);
         expect((await tasks()).invitedUser).toBe(true);
         await tx.job.update({ where: { id: directJob.id }, data: { status: 'closed' } });
         await tx.job.delete({ where: { id: directJob.id } });
+        expect(await invitees()).toMatchObject([{ qualified: true, teamCreated: true, jobPublished: true, review: 'approved' }]);
         expect(await service.getTasks(inviter.id, tx)).toMatchObject({ invitedCount: 1, qualifiedCount: 1, claimableCount: 1 });
         await tx.user.delete({ where: { id: direct.id } });
+        expect(await invitees()).toMatchObject([{ nickname: null, unavailable: true, qualified: true }]);
         expect(await service.getTasks(inviter.id, tx)).toMatchObject({ invitedCount: 1, qualifiedCount: 1, claimableCount: 1 });
         expect(await tx.referral.findFirst({ where: { referrerId: inviter.id } })).toMatchObject({ referredUserId: null });
 
@@ -191,6 +202,12 @@ describe('referral tasks & reward links', () => {
       } }).then(user => createdUserIds.push(user.id));
       await invite(null);
       for (let i = 0; i < 11; i++) await invite(new Date());
+      const first = await service.getProgress(inviter1.id);
+      const next = await service.getProgress(inviter1.id, 2);
+      expect(first.pages).toBe(2);
+      expect(first.invitees).toHaveLength(10);
+      expect(next.invitees.map(item => item.number)).toEqual([11, 12, 13]);
+      expect(first.invitees[1].qualified).toBe(false);
       expect(await service.getTasks(inviter1.id)).toMatchObject({
         invitedCount: 13, qualifiedCount: 12, claimedCount: 1, claimableCount: 9, rewardLimit: 10,
       });
