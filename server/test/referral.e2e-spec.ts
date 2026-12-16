@@ -1,5 +1,9 @@
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
+import { ConfigService } from '@nestjs/config';
+import { AdminService } from '../src/modules/admin/admin.service';
+import { FileService } from '../src/modules/file/file.service';
+import { recordReferralCompletion } from '../src/modules/referral/referral-completion';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { ReferralService } from '../src/modules/referral/referral.service';
 
@@ -29,6 +33,7 @@ describe('referral tasks & reward links', () => {
           });
         };
         const inviter = await createUser();
+        expect(await service.getTasks(inviter.id, tx)).toMatchObject({ invitedCount: 0, qualifiedCount: 0, claimableCount: 0 });
         const direct = await createUser(inviter.id);
         const second = await createUser(direct.id);
         const tasks = async () => (await service.getTasks(inviter.id, tx)).tasks;
@@ -46,14 +51,18 @@ describe('referral tasks & reward links', () => {
         expect((await tasks()).playerScore).toBe(true);
 
         await publishJob(second.id, 1);
+        await recordReferralCompletion(tx, second.id);
         expect((await tasks()).invitedUser).toBe(false);
 
         const directJob = await publishJob(direct.id, 0);
+        await recordReferralCompletion(tx, direct.id);
         expect((await tasks()).invitedUser).toBe(false);
         await tx.job.update({ where: { id: directJob.id }, data: { auditStatus: 1 } });
+        await recordReferralCompletion(tx, direct.id);
         expect((await tasks()).invitedUser).toBe(true);
         await tx.job.update({ where: { id: directJob.id }, data: { status: 'closed' } });
-        expect((await tasks()).invitedUser).toBe(false);
+        await tx.job.delete({ where: { id: directJob.id } });
+        expect(await service.getTasks(inviter.id, tx)).toMatchObject({ invitedCount: 1, qualifiedCount: 1, claimableCount: 1 });
 
         throw rollback;
       });
@@ -62,7 +71,7 @@ describe('referral tasks & reward links', () => {
     }
   });
 
-  it('batch imports links, atomically assigns once per user, handles out-of-stock, and blocks deleting assigned links', async () => {
+  it('preserves single claims and grants multiple links up to the limit across restocks and concurrent requests', async () => {
     const tag = randomUUID().slice(0, 8);
     const createdUserIds: number[] = [];
     const createdLinkUrls = [
@@ -102,7 +111,7 @@ describe('referral tasks & reward links', () => {
           profileScore: 50,
         },
       });
-      await db.job.create({
+      const job = await db.job.create({
         data: {
           teamId: inviteeTeam.id,
           publishedById: invitee.id,
@@ -110,13 +119,18 @@ describe('referral tasks & reward links', () => {
           positions: [],
           headcount: 1,
           status: 'published',
-          auditStatus: 1,
+          auditStatus: 0,
         },
       });
+      const reviewer = new AdminService(db, {} as FileService, {} as ConfigService);
+      await reviewer.auditJob(inviter.id, job.id, { action: 'approve' });
+      await reviewer.editJob(inviter.id, job.id, { title: '编辑后再次达标' });
+      expect((await service.getTasks(inviter.id)).qualifiedCount).toBe(1);
       return inviter;
     };
 
     try {
+      expect(await db.referralRewardLink.count({ where: { status: 'available' } })).toBe(0);
       const admin = await db.user.create({
         data: { openid: `ref-admin-${tag}`, nickname: `管理员-${tag}` },
       });
@@ -169,6 +183,37 @@ describe('referral tasks & reward links', () => {
         expect(inviter2Tasks.claimed).toBe(false);
         expect(inviter2Tasks.canClaim).toBe(true);
       }
+      // Give the first user more eligible friends than the cap and one still in progress.
+      const invite = (completedAt: Date | null) => db.user.create({ data: {
+        openid: randomUUID(), referralReceived: { create: { referrerId: inviter1.id, completedAt } },
+      } }).then(user => createdUserIds.push(user.id));
+      await invite(null);
+      for (let i = 0; i < 11; i++) await invite(new Date());
+      expect(await service.getTasks(inviter1.id)).toMatchObject({
+        invitedCount: 13, qualifiedCount: 12, claimedCount: 1, claimableCount: 9, rewardLimit: 10,
+      });
+      const restock = async (count: number) => {
+        const urls = Array.from({ length: count }, () => `https://example.com/${tag}/${randomUUID()}`);
+        createdLinkUrls.push(...urls);
+        await service.batchCreateLinks(admin.id, { urls });
+      };
+      await restock(2);
+      expect(await service.claimReward(inviter1.id)).toEqual(firstClaim);
+      const partial = await service.claimRewards(inviter1.id);
+      expect(partial).toMatchObject({ grantedCount: 2, claimedCount: 3, claimableCount: 7 });
+      await expect(service.claimRewards(inviter1.id)).rejects.toThrow('奖励暂已领完');
+      await restock(8);
+      const concurrent = await Promise.all([service.claimRewards(inviter1.id), service.claimRewards(inviter1.id)]);
+      expect(concurrent.map(result => result.grantedCount).sort()).toEqual([0, 7]);
+      const full = await service.getTasks(inviter1.id);
+      expect(full).toMatchObject({ claimedCount: 10, claimableCount: 0, rewardUrl: firstClaim.rewardUrl });
+      expect(new Set(full.rewards.map(item => item.rewardUrl)).size).toBe(10);
+      expect((await service.listLinksForAdmin({ keyword: tag, status: 'assigned' })).total).toBe(10);
+
+      await db.referralReward.create({ data: { userId: admin.id } });
+      const legacy = await service.claimRewards(admin.id);
+      expect(legacy).toMatchObject({ grantedCount: 1, claimedCount: 1, claimableCount: 0 });
+      expect(legacy.rewards[0].sequence).toBe(1);
     } finally {
       await db.referralReward.deleteMany({ where: { userId: { in: createdUserIds } } });
       await db.referralRewardLink.deleteMany({ where: { url: { in: createdLinkUrls } } });
@@ -176,5 +221,5 @@ describe('referral tasks & reward links', () => {
       await db.job.deleteMany({ where: { publishedById: { in: createdUserIds } } });
       await db.user.deleteMany({ where: { id: { in: createdUserIds } } });
     }
-  });
+  }, 30000);
 });

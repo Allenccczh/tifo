@@ -1,5 +1,6 @@
 jest.mock('../../common/utils/discovery-ranking', () => ({ rankedProfilePage: async (page: number, pageSize: number, count: any, find: any) => ({ items: await find({}, (page - 1) * pageSize, pageSize), total: await count({}) }) }));
 jest.mock('../../common/utils/profile-score', () => ({ refreshProfileScore: jest.fn(), lockProfileForScore: jest.fn() }));
+jest.mock('../referral/referral-completion', () => ({ recordReferralCompletion: jest.fn() }));
 import { TeamService } from './team.service';
 import { TeamFilterDto } from './dto/team-filter.dto';
 

@@ -16,6 +16,7 @@ import { USER_AVATAR_SELECT } from '../../common/types/user-avatar.select';
 import { refreshProfileScore } from '../../common/utils/profile-score';
 import { discoveryRankGroups, rankedProfilePage } from '../../common/utils/discovery-ranking';
 import { browseLocationWhere } from '../../common/utils/browse-region';
+import { recordReferralCompletion } from '../referral/referral-completion';
 import { agentCardFields, buildAgentBrowseWhere } from '../agent/agent.service';
 import type { DiscoveryQueryDto } from './dto/discovery-query.dto';
 import { Prisma } from '@prisma/client';
@@ -151,6 +152,7 @@ export class TeamService {
         await tx.user.update({ where: { id: userId }, data: { userType: 2 } });
       }
 
+      await recordReferralCompletion(tx, userId);
       const profileScore = await refreshProfileScore(tx, 'team', team.id);
       return profileForUser({ ...team, profileScore });
     });

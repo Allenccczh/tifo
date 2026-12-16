@@ -11,6 +11,11 @@ export class ReferralController {
     return this.referralService.getTasks(user.id);
   }
 
+  @Post('rewards/claim')
+  claimRewards(@CurrentUser() user: { id: number }) {
+    return this.referralService.claimRewards(user.id);
+  }
+
   @Post('reward')
   claimReward(@CurrentUser() user: { id: number }) {
     return this.referralService.claimReward(user.id);

@@ -12,8 +12,9 @@ const MAX_UNSIGNED_INT = 4294967295;
 const WRAPPING_QUOTES_RE = /^[\s"'“”‘’]+|[\s"'“”‘’]+$/g;
 const DISALLOWED_URL_CHARS_RE = /[\s\u0000-\u001F\u007F]/;
 
+const REWARD_LIMIT = 10;
 const REWARD_SELECT = {
-  id: true,
+  sequence: true,
   claimedAt: true,
   rewardLink: { select: { url: true, note: true } },
 } as const;
@@ -67,112 +68,97 @@ export class ReferralService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getTasks(userId: number, db: Prisma.TransactionClient = this.prisma) {
-    const [player, team, referral, reward] = await Promise.all([
+    const [player, team, { _count }, records] = await Promise.all([
       db.playerProfile.findUnique({ where: { userId }, select: { profileScore: true } }),
       db.teamProfile.findUnique({ where: { userId }, select: { profileScore: true } }),
-      db.referral.findFirst({
-        where: {
-          referrerId: userId,
-          referredUser: {
-            isActive: true,
-            teamProfile: { isNot: null },
-            publishedJobs: { some: { status: 'published', auditStatus: 1, deletedAt: null, teamId: { not: null } } },
-          },
-        },
-        select: { id: true },
-      }),
-      db.referralReward.findUnique({ where: { userId }, select: REWARD_SELECT }),
+      db.referral.aggregate({ where: { referrerId: userId }, _count: { _all: true, completedAt: true } }),
+      db.referralReward.findMany({ where: { userId }, orderBy: { sequence: 'asc' }, select: REWARD_SELECT }),
     ]);
 
+    const qualifiedCount = _count.completedAt;
     const tasks = {
       registered: true,
       playerScore: Math.max(player?.profileScore ?? 0, team?.profileScore ?? 0) >= 70,
-      invitedUser: !!referral,
+      invitedUser: qualifiedCount > 0,
     };
-    const completedCount = Object.values(tasks).filter(Boolean).length;
-    const total = Object.keys(tasks).length;
-    const claimed = Boolean(reward?.rewardLink);
+    const rewards = records.flatMap(({ sequence, claimedAt, rewardLink }) =>
+      rewardLink ? [{ sequence, ...toClaimedPayload(claimedAt, rewardLink) }] : []);
+    const first = rewards[0];
+    // A legacy claim without a link reserves the first reward even if eligibility changed.
+    const pendingLegacy = records.length > rewards.length;
+    const remaining = Math.min(qualifiedCount, REWARD_LIMIT) - rewards.length;
+    const claimableCount = Math.max(pendingLegacy ? 1 : 0, tasks.playerScore ? remaining : 0);
     return {
+      invitedCount: _count._all,
+      qualifiedCount,
+      rewardLimit: REWARD_LIMIT,
+      claimedCount: rewards.length,
+      claimableCount,
+      rewards,
+      // Older clients expect three tasks and only ever see the first link.
       tasks,
-      completedCount,
-      total,
-      canClaim: !claimed && (completedCount === total || Boolean(reward)),
-      claimed,
-      claimedAt: claimed ? reward!.claimedAt : null,
-      rewardUrl: reward?.rewardLink?.url ?? null,
-      rewardNote: reward?.rewardLink?.note ?? null,
+      completedCount: Object.values(tasks).filter(Boolean).length,
+      total: Object.keys(tasks).length,
+      canClaim: !first && claimableCount > 0,
+      claimed: Boolean(first),
+      claimedAt: first?.claimedAt ?? null,
+      rewardUrl: first?.rewardUrl ?? null,
+      rewardNote: first?.rewardNote ?? null,
     };
   }
 
   async claimReward(userId: number): Promise<ClaimedRewardPayload> {
     try {
-      return await this.prisma.$transaction(async (tx) => {
-        // Serialize concurrent claims from the same user so a second request waits
-        // and idempotently returns the first request's assigned link even when stock = 1.
-        await tx.$queryRaw(Prisma.sql`SELECT id FROM user WHERE id = ${userId} FOR UPDATE`);
-
-        const existing = await tx.referralReward.findUnique({
-          where: { userId },
-          select: REWARD_SELECT,
-        });
-        if (existing?.rewardLink) {
-          return toClaimedPayload(existing.claimedAt, existing.rewardLink);
-        }
-
-        if (!existing) {
-          const status = await this.getTasks(userId, tx);
-          if (!status.canClaim) throw new BadRequestException('请先完成全部拉新任务');
-        }
-
-        const [lockedLink] = await tx.$queryRaw<
-          Array<{ id: bigint | number; url: string; note: string | null }>
-        >(Prisma.sql`
-          SELECT id, url, note
-          FROM referral_reward_link
-          WHERE status = 'available' AND assigned_user_id IS NULL
-          ORDER BY id ASC
-          LIMIT 1
-          FOR UPDATE SKIP LOCKED
-        `);
-        if (!lockedLink) {
-          throw new BadRequestException('奖励暂已领完，请稍后重试或联系客服');
-        }
-
-        const lockedLinkId = Number(lockedLink.id);
-        const now = new Date();
-        const updated = await tx.referralRewardLink.updateMany({
-          where: { id: lockedLinkId, status: 'available', assignedUserId: null },
-          data: { status: 'assigned', assignedUserId: userId, assignedAt: now },
-        });
-        if (updated.count !== 1) {
-          throw new BadRequestException('奖励分配冲突，请重试');
-        }
-
-        if (existing) {
-          await tx.referralReward.update({
-            where: { id: existing.id },
-            data: { rewardLinkId: lockedLinkId, claimedAt: now },
-          });
-        } else {
-          await tx.referralReward.create({
-            data: { userId, rewardLinkId: lockedLinkId, claimedAt: now },
-          });
-        }
-
-        return toClaimedPayload(now, lockedLink);
-      }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
+      const { rewards } = await this.claimRewards(userId, true);
+      const { claimed, claimedAt, rewardUrl, rewardNote } = rewards[0];
+      return { claimed, claimedAt, rewardUrl, rewardNote };
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         const existing = await this.prisma.referralReward.findUnique({
-          where: { userId },
-          select: REWARD_SELECT,
+          where: { userId_sequence: { userId, sequence: 1 } }, select: REWARD_SELECT,
         });
-        if (existing?.rewardLink) {
-          return toClaimedPayload(existing.claimedAt, existing.rewardLink);
-        }
+        if (existing?.rewardLink) return toClaimedPayload(existing.claimedAt, existing.rewardLink);
       }
       throw error;
     }
+  }
+
+  async claimRewards(userId: number, single = false) {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw(Prisma.sql`SELECT id FROM user WHERE id = ${userId} FOR UPDATE`);
+      const status = await this.getTasks(userId, tx);
+      if (!status.claimableCount || (single && status.claimed)) {
+        if (status.claimed) return { ...status, grantedCount: 0 };
+        throw new BadRequestException('请先完成拉新任务并将球队或球员资料评分提升至 70 分');
+      }
+
+      const links = await tx.$queryRaw<Array<{ id: number | bigint }>>(Prisma.sql`
+        SELECT id FROM referral_reward_link
+        WHERE status = 'available' AND assigned_user_id IS NULL
+        ORDER BY id ASC LIMIT ${single ? 1 : status.claimableCount}
+        FOR UPDATE SKIP LOCKED
+      `);
+      if (!links.length) throw new BadRequestException('奖励暂已领完，请稍后重试或联系客服');
+
+      const ids = links.map(link => Number(link.id));
+      const claimedAt = new Date();
+      const updated = await tx.referralRewardLink.updateMany({
+        where: { id: { in: ids }, status: 'available', assignedUserId: null },
+        data: { status: 'assigned', assignedUserId: userId, assignedAt: claimedAt },
+      });
+      if (updated.count !== ids.length) throw new BadRequestException('奖励分配冲突，请重试');
+
+      for (const [index, rewardLinkId] of ids.entries()) {
+        const sequence = status.claimedCount + index + 1;
+        const data = { rewardLinkId, claimedAt };
+        await tx.referralReward.upsert({
+          where: { userId_sequence: { userId, sequence } },
+          create: { userId, sequence, ...data },
+          update: data,
+        });
+      }
+      return { ...await this.getTasks(userId, tx), grantedCount: ids.length };
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
   }
 
   async listLinksForAdmin(dto: ListReferralRewardLinksDto) {
