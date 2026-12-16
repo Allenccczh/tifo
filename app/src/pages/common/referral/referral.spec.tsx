@@ -97,12 +97,56 @@ describe('ReferralPage reward link claiming', async () => {
   }
 
   const initial = {
+    invitees: [], page: 1, pages: 1,
     invitedCount: 8, qualifiedCount: 5, claimedCount: 0, claimableCount: 5,
     rewardLimit: 10, tasks: { playerScore: true }, rewards: [],
   }
   const reward = (sequence: number) => ({
     sequence, claimedAt: '2026-12-11T08:00:00.000Z',
     rewardUrl: `https://example.com/redeem/${sequence}`, rewardNote: '首批兑换券',
+  })
+
+  it('switches between ten direct friends locally and preserves the selection after claiming', async () => {
+    const invitees = Array.from({ length: 10 }, (_, i) => ({
+      number: i + 1, nickname: i ? null : '小林', unavailable: false, qualified: i === 0,
+      teamCreated: i !== 1, jobPublished: i !== 1, review: i === 0 ? 'approved' : i === 1 ? 'none' : 'pending',
+    }))
+    getReferralTasksMock.mockResolvedValue({ ...initial, invitees, invitedCount: 10 })
+    await renderAndShow()
+    const detail = () => container.querySelector('.invitee-detail')?.textContent
+    const options = container.querySelectorAll<HTMLButtonElement>('.invitees__option')
+    expect(options).toHaveLength(10)
+    expect(detail()).toContain('小林')
+    expect(detail()).toContain('已通过')
+    act(() => options[1].click())
+    expect(detail()).toContain('未创建')
+    expect(detail()).toContain('未发布')
+    act(() => options[9].click())
+    expect(detail()).toContain('好友 10')
+    expect(detail()).toContain('审核中')
+    expect(getReferralTasksMock).toHaveBeenCalledOnce()
+    const result = { ...initial, invitedCount: 11, grantedCount: 1, claimedCount: 1, claimableCount: 0, rewards: [reward(1)] }
+    claimReferralRewardMock.mockResolvedValue(result)
+    getReferralTasksMock.mockResolvedValue({ ...result, pages: 2, invitees })
+    await act(async () => container.querySelector<HTMLButtonElement>('.referral-reward__button')!.click())
+    expect(detail()).toContain('好友 10')
+    expect(container.querySelector('.invitees__pages')?.textContent).toContain('1/2')
+  })
+
+  it('pages past the first ten and keeps an anonymous completed friend visible', async () => {
+    const friend = { nickname: null, unavailable: true, qualified: true, teamCreated: true, jobPublished: true, review: 'approved' }
+    const page = { ...initial, pages: 2, invitedCount: 11 }
+    getReferralTasksMock.mockResolvedValueOnce({ ...page, invitees: [{ ...friend, number: 1 }] })
+      .mockRejectedValueOnce(new Error('网络错误'))
+      .mockResolvedValueOnce({ ...page, page: 2, invitees: [{ ...friend, number: 11 }] })
+    await renderAndShow()
+    await act(async () => container.querySelectorAll<HTMLButtonElement>('.invitees__nav')[1].click())
+    expect(container.textContent).toContain('点击重试')
+    await act(async () => container.querySelector<HTMLButtonElement>('.referral-share')!.click())
+    expect(getReferralTasksMock).toHaveBeenLastCalledWith(2)
+    expect(container.querySelector('.invitee-detail')?.textContent).toContain('好友 11')
+    expect(container.querySelector('.invitees__option')?.textContent).toContain('已达标')
+    expect(container.querySelectorAll<HTMLButtonElement>('.invitees__nav')[1].disabled).toBe(true)
   })
 
   it('shows retry instead of rendering a legacy single-reward response', async () => {
@@ -140,10 +184,11 @@ describe('ReferralPage reward link claiming', async () => {
 
   it('claims a link, auto-opens the reward popup, and allows reopening and copying repeatedly', async () => {
     const rewardUrl = reward(2).rewardUrl
-    getReferralTasksMock.mockResolvedValue(initial)
-    claimReferralRewardMock.mockResolvedValue({
+    const result = {
       ...initial, grantedCount: 2, claimedCount: 2, claimableCount: 3, rewards: [reward(1), reward(2)],
-    })
+    }
+    getReferralTasksMock.mockResolvedValueOnce(initial).mockResolvedValue(result)
+    claimReferralRewardMock.mockResolvedValue(result)
 
     await renderAndShow()
 

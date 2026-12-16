@@ -1,8 +1,8 @@
 import { get, post } from '@/utils/request'
-import type { ClaimReferralRewardResult, ReferralTaskStatus } from '@/types'
+import type { ClaimReferralRewardResult, ReferralProgress } from '@/types'
 
-export function getReferralTasks(): Promise<ReferralTaskStatus> {
-  return get<ReferralTaskStatus>('/referrals/tasks')
+export function getReferralTasks(page = 1): Promise<ReferralProgress> {
+  return get<ReferralProgress>('/referrals/tasks', { page })
 }
 
 export function claimReferralReward(): Promise<ClaimReferralRewardResult> {

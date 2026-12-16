@@ -9,6 +9,7 @@ Utility pages that don't belong to the main tab navigation. Contains admin moder
 - **Key services**: `admin.service.ts`, `card.service.ts`, `player.service.ts`
 - `introduction/about`, `introduction/manual`, and `introduction/visibility` are public standalone content pages linked by the three home banners. They share the existing copy and layout without in-page paging controls. `introduction/introduction` retains the legacy three-panel introduction with swiping and bottom paging controls. Copy is stored in `introduction-content.ts`; the original `about/about` utility page is separate.
 - `referral/referral` opens from the Discover carousel and refreshes campaign progress when shown. Its dedicated share URL carries the inviter ID into registration. Regular page shares keep their default destination. Show actual invited and qualified counts, a ten-reward cap, and the claimed link history. Use `claimableCount` for the batch button. The legacy `canClaim` flag only describes the first reward.
+- The invitee selector shows ten direct referrals per page. Selecting a friend locally shows registration, team creation, personal job publication and review. The 70-point profile requirement applies to the inviter.
 
 ## Structure
 

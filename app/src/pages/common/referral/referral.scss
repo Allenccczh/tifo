@@ -28,6 +28,7 @@
 }
 
 .referral-progress,
+.invitees,
 .referral-card {
   margin-top: 16px;
   padding: 18px;
@@ -48,6 +49,47 @@
 }
 
 .referral-card__title { display: block; color: #173c31; font-size: 17px; font-weight: 700; }
+
+.invitees {
+  &__header, &__pages { display: flex; align-items: center; justify-content: space-between; }
+  &__pages { gap: 8px; color: #53635a; font-size: 12px; }
+  &__nav, &__option {
+    margin: 0;
+    padding: 0;
+    line-height: 1.5;
+    font-size: 12px;
+    background: none;
+    &::after { border: 0; }
+  }
+  &__nav { color: #087b59; line-height: 28px; }
+  &__nav[disabled] { color: #85968e; }
+  &__grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+  &__option {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 8px 2px;
+    border-radius: 10px;
+    color: #53635a;
+    background: #f2f5f3;
+  }
+  &__option--done { color: #087b59; background: #e7f5ee; }
+  &__option--active { color: #fff; background: #087b59; }
+  &__label { width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+}
+
+.invitee-detail {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #e7eee9;
+  color: #53635a;
+  font-size: 12px;
+  &__name { display: block; margin-bottom: 12px; color: #173c31; font-size: 14px; font-weight: 600; word-break: break-all; }
+  &__steps { display: flex; justify-content: space-between; }
+  &__step { display: flex; flex-direction: column; gap: 5px; text-align: center; }
+  &__done { color: #087b59; font-weight: 600; }
+  &__todo { color: #995516; }
+}
 
 .referral-task {
   display: flex;

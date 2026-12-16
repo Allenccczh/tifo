@@ -13,6 +13,20 @@ export interface ReferralTaskStatus {
   }[]
 }
 
+export interface ReferralProgress extends ReferralTaskStatus {
+  page: number
+  pages: number
+  invitees: {
+    number: number
+    nickname: string | null
+    unavailable: boolean
+    qualified: boolean
+    teamCreated: boolean
+    jobPublished: boolean
+    review: 'none' | 'pending' | 'rejected' | 'approved'
+  }[]
+}
+
 export interface ClaimReferralRewardResult extends ReferralTaskStatus {
   grantedCount: number
 }

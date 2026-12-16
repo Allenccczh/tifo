@@ -7,10 +7,13 @@ import { authStore, useAuthStore } from '@/stores/auth'
 import { getErrorMessage } from '@/utils/error'
 import { captureReferralEntryCleanup, referralSharePath, rememberReferralEntry } from '@/utils/referral'
 import referralBanner from '@/assets/referral-banner.jpg'
-import type { ReferralTaskStatus } from '@/types'
+import type { ReferralProgress } from '@/types'
 import './referral.scss'
 
-const INITIAL_STATUS: ReferralTaskStatus = {
+const INITIAL_STATUS: ReferralProgress = {
+  page: 1,
+  pages: 1,
+  invitees: [],
   invitedCount: 0,
   qualifiedCount: 0,
   claimedCount: 0,
@@ -22,6 +25,43 @@ const INITIAL_STATUS: ReferralTaskStatus = {
 
 const isH5 = process.env.TARO_ENV === 'h5'
 
+type Invitee = ReferralProgress['invitees'][number]
+const reviewLabels = { none: '未提交', pending: '审核中', rejected: '未通过', approved: '已通过' }
+
+function inviteeStatus(friend: Invitee) {
+  if (friend.qualified) return '已达标'
+  if (friend.unavailable) return '不可用'
+  if (!friend.teamCreated) return '待建队'
+  if (!friend.jobPublished) return '待发布'
+  return reviewLabels[friend.review]
+}
+
+function InviteeSteps({ friend }: { friend: Invitee }) {
+  const steps = [
+    ['注册', '已注册', true],
+    ['创建球队', friend.teamCreated ? '已创建' : '未创建', friend.teamCreated],
+    ['本人发布职位', friend.jobPublished ? '已发布' : '未发布', friend.jobPublished],
+    ['职位审核', reviewLabels[friend.review], friend.review === 'approved'],
+  ] as const
+  return (
+    <View className='invitee-detail'>
+      <Text className='invitee-detail__name'>好友 {friend.number}{friend.nickname && ` · ${friend.nickname}`}</Text>
+      {friend.unavailable && !friend.qualified ? (
+        <Text>账号已不可用，未达标</Text>
+      ) : (
+        <View className='invitee-detail__steps'>
+          {steps.map(([label, value, done]) => (
+            <View key={label} className='invitee-detail__step'>
+              <Text>{label}</Text>
+              <Text className={done ? 'invitee-detail__done' : 'invitee-detail__todo'}>{value}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  )
+}
+
 function formatClaimedTime(iso: string | null): string {
   if (!iso) return ''
   const d = new Date(iso)
@@ -31,26 +71,27 @@ function formatClaimedTime(iso: string | null): string {
 }
 
 export default function ReferralPage() {
-  const [status, setStatus] = useState<ReferralTaskStatus>(INITIAL_STATUS)
+  const [status, setStatus] = useState<ReferralProgress>(INITIAL_STATUS)
+  const [selected, setSelected] = useState(1)
   const [loading, setLoading] = useState(false)
-  const [loadError, setLoadError] = useState(false)
+  const [failedPage, setFailedPage] = useState<number>()
   const [claiming, setClaiming] = useState(false)
   const [rewardPopupOpen, setRewardPopupOpen] = useState(false)
   const signedIn = useAuthStore((state) => Boolean(state.token && !state.isGuest))
   const clearEntryOnUnload = useRef<() => void>()
 
-  const loadStatus = useCallback(async () => {
+  const loadStatus = useCallback(async (page: number, refresh = false) => {
     const clearEntry = captureReferralEntryCleanup()
     clearEntryOnUnload.current = clearEntry
-    setLoading(true)
-    setLoadError(false)
+    if (!refresh) setLoading(true)
+    setFailedPage(undefined)
     try {
-      const result = await getReferralTasks()
+      const result = await getReferralTasks(page)
       if (!Array.isArray(result.rewards)) throw new Error('活动数据版本不兼容')
       setStatus(result)
       clearEntry()
     } catch {
-      setLoadError(true)
+      setFailedPage(page)
     } finally {
       setLoading(false)
     }
@@ -65,7 +106,7 @@ export default function ReferralPage() {
   useUnload(() => clearEntryOnUnload.current?.())
 
   useDidShow(() => {
-    if (authStore.getState().token && !authStore.getState().isGuest) void loadStatus()
+    if (authStore.getState().token && !authStore.getState().isGuest) void loadStatus(status.page)
   })
 
   useShareAppMessage(() => ({
@@ -78,7 +119,7 @@ export default function ReferralPage() {
     setClaiming(true)
     try {
       const result = await claimReferralReward()
-      setStatus(result)
+      setStatus(current => ({ ...current, ...result }))
       setRewardPopupOpen(true)
       const partial = result.grantedCount > 0 && result.claimableCount > 0
       Taro.showToast({
@@ -86,9 +127,10 @@ export default function ReferralPage() {
           : result.grantedCount ? `已领取 ${result.grantedCount} 份` : '暂无新增奖励',
         icon: 'none',
       })
+      await loadStatus(page, true)
     } catch (error) {
       Taro.showToast({ title: getErrorMessage(error, '领取失败，请稍后重试'), icon: 'none' })
-      await loadStatus()
+      await loadStatus(status.page)
     } finally {
       setClaiming(false)
     }
@@ -120,6 +162,8 @@ export default function ReferralPage() {
   }
 
   const { invitedCount, qualifiedCount, rewardLimit, claimedCount, claimableCount } = status
+  const { invitees = [], page = 1, pages = 1 } = status
+  const active = invitees.find(friend => friend.number === selected) ?? invitees[0]
   const progress = Math.min(qualifiedCount, rewardLimit)
   const rewardBtnDisabled = claiming || !claimableCount
   const rules = [
@@ -139,8 +183,8 @@ export default function ReferralPage() {
         </View>
       </View>
 
-      {loadError ? (
-        <Button className='referral-share' onClick={loadStatus}>拉新进度加载失败，点击重试</Button>
+      {failedPage ? (
+        <Button className='referral-share' onClick={() => loadStatus(failedPage)}>拉新进度加载失败，点击重试</Button>
       ) : loading ? (
         <Text className='referral-feedback'>正在加载拉新进度…</Text>
       ) : <>
@@ -168,6 +212,34 @@ export default function ReferralPage() {
             ))}
           </View>
         </View>
+
+        {active && (
+          <View className='invitees'>
+            <View className='invitees__header'>
+              <Text className='referral-card__title'>好友进度</Text>
+              {pages > 1 && (
+                <View className='invitees__pages'>
+                  <Button className='invitees__nav' disabled={page === 1 || claiming} onClick={() => loadStatus(page - 1)}>上一页</Button>
+                  <Text>{page}/{pages}</Text>
+                  <Button className='invitees__nav' disabled={page === pages || claiming} onClick={() => loadStatus(page + 1)}>下一页</Button>
+                </View>
+              )}
+            </View>
+            <View className='invitees__grid'>
+              {invitees.map(friend => (
+                <Button
+                  key={friend.number}
+                  className={`invitees__option${friend.qualified ? ' invitees__option--done' : ''}${friend === active ? ' invitees__option--active' : ''}`}
+                  onClick={() => setSelected(friend.number)}
+                >
+                  <Text className='invitees__label'>{friend.nickname || `好友${friend.number}`}</Text>
+                  <Text>{inviteeStatus(friend)}</Text>
+                </Button>
+              ))}
+            </View>
+            <InviteeSteps friend={active} />
+          </View>
+        )}
 
         <View className='referral-card'>
           <Text className='referral-card__title'>活动规则</Text>
