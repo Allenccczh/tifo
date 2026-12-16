@@ -3,7 +3,7 @@ jest.mock('../../common/utils/profile-score', () => ({ refreshProfileScore: jest
 import { TeamService } from './team.service';
 import { TeamFilterDto } from './dto/team-filter.dto';
 
-describe('TeamService trophy wall', () => {
+describe('TeamService profile updates', () => {
   const images = ['/uploads/one.png', '/uploads/two.png', '/uploads/three.png'];
   const create = jest.fn().mockResolvedValue({ id: 1 });
   const update = jest.fn().mockResolvedValue({ count: 1 });
@@ -15,6 +15,17 @@ describe('TeamService trophy wall', () => {
   const service = createTeamService({ ...tx, $transaction: jest.fn((callback) => callback(tx)) } as never, { assertTextSafe: jest.fn() } as never);
 
   beforeEach(() => { create.mockClear(); update.mockClear(); });
+
+  it.each([
+    [{ locationProvince: '全国', locationCity: '' }, null],
+    [{ locationCity: '' }, null],
+    [{ locationCity: '广州市' }, undefined],
+    [{}, undefined],
+  ])('only clears stale address details when changing region: %j', async (region, expected) => {
+    tx.teamProfile.findUnique.mockResolvedValueOnce({ id: 1, locationProvince: '广东省', locationCity: '广州市' });
+    await service.updateMyProfile(7, { teamName: 'TiFo FC', ...region });
+    expect(update.mock.calls[0][0].data).toMatchObject({ locationDistrict: expected, locationStreet: expected });
+  });
 
   it('persists trophy pictures and submits the new team for review', async () => {
     await service.create(7, { teamName: 'TiFo FC', trophyWallUrls: images });

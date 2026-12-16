@@ -3,7 +3,7 @@ import { View } from '@tarojs/components'
 import { Button, Cell, Form, Popup } from '@nutui/nutui-react-taro'
 import PlayerRegionFilter from '@/components/player-region-filter/player-region-filter'
 import type { PlayerRegionFilter as Region } from '@/types/player'
-import { formatRegion, NATIONWIDE, type RegionLocation } from '@/utils/region'
+import { formatRegion, NATIONWIDE, regionCity, type RegionLocation } from '@/utils/region'
 import './coverage-picker.scss'
 
 type Props = {
@@ -17,10 +17,10 @@ export default function CoveragePicker({ label, value, cell, onConfirm }: Props)
   const [draft, setDraft] = useState<Region[] | null>(null)
   const display = formatRegion(value, label === '所在地') || '请选择'
   const open = () => {
-    const { locationProvince, locationCity } = value
+    const { locationProvince } = value
     setDraft(locationProvince ? [{
       province: locationProvince === NATIONWIDE ? '' : locationProvince,
-      city: locationCity || undefined,
+      city: regionCity(value),
     }] : [])
   }
   const close = () => setDraft(null)

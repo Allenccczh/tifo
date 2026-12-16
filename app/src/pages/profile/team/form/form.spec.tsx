@@ -50,6 +50,18 @@ describe('team save and submit review', async () => {
   afterEach(async () => { await act(async () => root.unmount()); container.remove() })
   const render = async () => { await act(async () => root.render(React.createElement(TeamFormPage))) }
   const button = () => Array.from(container.querySelectorAll('button')).find(element => element.textContent === '保存并提交审核')!
+  const click = (selector: string, text: string) => act(() => {
+    Array.from(container.querySelectorAll<HTMLElement>(selector)).find(item => item.textContent === text)!.click()
+  })
+
+  it.each(['北京市', '朝阳区'])('restores legacy municipality city %s as 全市', async locationCity => {
+    mocks.getMyTeam.mockResolvedValue({ ...profile, locationProvince: '北京市', locationCity })
+    await render()
+    click('div', '北京市（全市）')
+    click('button', '确定')
+    await act(async () => button().click())
+    expect(mocks.saveMyTeam).toHaveBeenCalledWith(expect.objectContaining({ locationProvince: '北京市', locationCity: '' }))
+  })
 
   it.each([
     ['全国', '全国', '全国'],
@@ -58,9 +70,6 @@ describe('team save and submit review', async () => {
   ])('clears the previous city when saving %s', async (province, option, label) => {
     mocks.getMyTeam.mockResolvedValue({ ...profile, locationProvince: '广东省', locationCity: '广州市' })
     await render()
-    const click = (selector: string, text: string) => act(() => {
-      Array.from(container.querySelectorAll<HTMLElement>(selector)).find(item => item.textContent === text)!.click()
-    })
     click('div', '广东省 广州市')
     click('.player-region-filter__province', province)
     click('button', option)

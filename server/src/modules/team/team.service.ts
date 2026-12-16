@@ -181,6 +181,9 @@ export class TeamService {
     if (!existing) throw new NotFoundException('Team profile not found');
 
     await this.screenTeamText(dto, userId);
+    const regionChanged = (dto.locationProvince !== undefined && dto.locationProvince !== existing.locationProvince)
+      || (dto.locationCity !== undefined && dto.locationCity !== existing.locationCity);
+    const { locationDistrict = regionChanged ? null : undefined, locationStreet = regionChanged ? null : undefined } = dto;
 
     return this.prisma.$transaction(async (tx) => {
       const result = await tx.teamProfile.updateMany({
@@ -194,8 +197,8 @@ export class TeamService {
           homeStadium: dto.homeStadium,
           locationProvince: dto.locationProvince,
           locationCity: dto.locationCity,
-          locationDistrict: dto.locationDistrict,
-          locationStreet: dto.locationStreet,
+          locationDistrict,
+          locationStreet,
           registrationTypes: dto.registrationTypes,
           hasBusinessEntity: dto.hasBusinessEntity,
           businessLicenseUrl: dto.businessLicenseUrl,
