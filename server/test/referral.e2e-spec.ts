@@ -67,6 +67,11 @@ describe('referral tasks & reward links', () => {
         expect(await invitees()).toMatchObject([{ teamCreated: true, jobPublished: true, review: 'pending' }]);
         await tx.job.update({ where: { id: directJob.id }, data: { auditStatus: 2 } });
         expect((await invitees())[0].review).toBe('rejected');
+        await tx.user.update({ where: { id: direct.id }, data: { isActive: false } });
+        expect(await invitees()).toMatchObject([{
+          unavailable: true, nickname: null, teamCreated: false, jobPublished: false, review: 'none',
+        }]);
+        await tx.user.update({ where: { id: direct.id }, data: { isActive: true } });
         await tx.job.update({ where: { id: directJob.id }, data: { auditStatus: 1 } });
         await recordReferralCompletion(tx, direct.id);
         expect((await tasks()).invitedUser).toBe(true);

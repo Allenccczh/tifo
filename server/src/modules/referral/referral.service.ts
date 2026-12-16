@@ -93,14 +93,14 @@ export class ReferralService {
     });
     const invitees = rows.map(({ referredUser: user, completedAt }, index) => {
       const qualified = Boolean(completedAt);
-      const jobs = user?.publishedJobs ?? [];
+      const jobs = user?.isActive ? user.publishedJobs : [];
       const approved = qualified || jobs.some(job => job.auditStatus === 1);
       return {
         number: skip + index + 1,
         nickname: user?.isActive ? user.nickname?.trim() || null : null,
         unavailable: !user?.isActive,
         qualified,
-        teamCreated: qualified || Boolean(user?.teamProfile),
+        teamCreated: qualified || Boolean(user?.isActive && user.teamProfile),
         jobPublished: qualified || jobs.length > 0,
         review: approved ? 'approved' : jobs.some(job => job.auditStatus === 0) ? 'pending' : jobs.length ? 'rejected' : 'none',
       };
