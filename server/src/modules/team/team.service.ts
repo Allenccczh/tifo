@@ -342,8 +342,7 @@ export class TeamService {
     const { pageSize = 20, registrationTypes = [], agentSubjectTypes = [], keyword } = query;
     const cursor = parseDiscoveryCursor(query.cursor);
     const filterBySubject = registrationTypes.length + agentSubjectTypes.length > 0;
-    const location = browseLocationWhere(query);
-    const teamWhere = [...teamBrowseConditions({ keyword, registrationTypes }), location];
+    const teamWhere = [...teamBrowseConditions({ keyword, registrationTypes }), browseLocationWhere(query, ['', null])];
     const agentWhere = buildAgentBrowseWhere({ keyword }, agentSubjectTypes);
     const asOf = cursor?.asOf ?? now;
     const grouped = !cursor || cursor.version === 'v3';
@@ -371,7 +370,7 @@ export class TeamService {
             where: {
               ...agentWhere,
               ...(category !== 'mixed' && { subjectType: category }),
-              AND: [location, where, afterDiscoveryCursor(position, 'agent')],
+              AND: [browseLocationWhere(query, ['']), where, afterDiscoveryCursor(position, 'agent')],
             },
             select: { ...agentCardFields, createdAt: true }, orderBy: NEWEST_FIRST, take,
           }) : [],

@@ -28,17 +28,23 @@ export function browseRegionCity({ province, city }: BrowseRegion) {
   return ['北京市', '天津市', '上海市', '重庆市'].includes(province) ? undefined : city;
 }
 
-export function browseLocationWhere({ regions, province, city }: {
+export function browseLocationWhere<T extends string | null>({ regions, province, city }: {
   regions?: BrowseRegion[];
   province?: string;
   city?: string;
-}) {
+}, emptyCities: T[]) {
   if (regions === undefined) {
     return { ...(province && { locationProvince: province }), ...(city && { locationCity: city }) };
   }
   if (!regions.length) return {};
-  return { OR: regions.map(region => {
-    const city = browseRegionCity(region);
-    return { locationProvince: region.province, ...(city && { locationCity: city }) };
-  }) };
+  return { OR: [
+    { locationProvince: '全国' },
+    ...regions.map(region => {
+      const city = browseRegionCity(region);
+      return {
+        locationProvince: region.province,
+        ...(city && { OR: [city, ...emptyCities].map(locationCity => ({ locationCity })) }),
+      };
+    }),
+  ] };
 }
