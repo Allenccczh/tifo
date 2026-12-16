@@ -1,13 +1,13 @@
 .referral-page {
   box-sizing: border-box;
   min-height: 100vh;
-  padding: 20px 16px 36px;
+  padding: 16px 16px 36px;
   background: #f7faf8;
 }
 
 .referral-hero {
   position: relative;
-  height: 150px;
+  height: 138px;
   overflow: hidden;
   border-radius: 18px;
   color: #fff;
@@ -24,7 +24,7 @@
     background: linear-gradient(90deg, rgba(4, 29, 22, .85), rgba(4, 29, 22, 0) 75%);
   }
   &__title { font-size: 22px; font-weight: 700; }
-  &__subtitle { margin-top: 8px; font-size: 13px; opacity: .9; }
+  &__subtitle { margin-top: 8px; max-width: 176px; font-size: 13px; line-height: 1.5; opacity: .95; }
 }
 
 .referral-progress,
@@ -37,30 +37,28 @@
 }
 
 .referral-progress {
+  &__stats { display: flex; margin: 18px 0; }
+  &__stat { flex: 1; text-align: center; color: #53635a; font-size: 13px; }
+  &__stat + &__stat { border-left: 1px solid #e7eee9; }
+  &__count { color: #087b59; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
   &__top { display: flex; justify-content: space-between; color: #175c47; font-size: 14px; font-weight: 600; }
-  &__track { height: 8px; margin-top: 12px; overflow: hidden; border-radius: 8px; background: #e7eee9; }
-  &__value { height: 100%; border-radius: inherit; background: #0a8c65; transition: width .2s ease; }
+  &__track { display: flex; gap: 4px; height: 8px; margin-top: 10px; }
+  &__segment { flex: 1; border-radius: 4px; background: #e7eee9; }
+  &__segment--filled { background: #0a8c65; }
 }
 
-.referral-card {
-  &__title { display: block; color: #173c31; font-size: 18px; font-weight: 700; }
-}
+.referral-card__title { display: block; color: #173c31; font-size: 17px; font-weight: 700; }
 
 .referral-task {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 0;
-  border-bottom: 1px solid #edf2ef;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 12px;
+  color: #395749;
+  font-size: 14px;
+  line-height: 1.5;
 
-  &:last-child { border-bottom: 0; padding-bottom: 2px; }
-  &__badge { display: grid; flex: 0 0 30px; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #6b7d75; background: #eef2ef; font-size: 14px; font-weight: 700; }
-  &__badge--done { color: #fff; background: #0a8c65; }
-  &__copy { display: flex; flex: 1; flex-direction: column; min-width: 0; }
-  &__title { color: #20352e; font-size: 15px; font-weight: 600; }
-  &__description { margin-top: 4px; color: #81918a; font-size: 12px; line-height: 1.5; }
-  &__status { flex: 0 0 auto; color: #a2aaa6; font-size: 12px; }
-  &__status--done { color: #0a8c65; }
+  &__badge { flex: 0 0 21px; text-align: center; border-radius: 50%; color: #087b59; background: #e7f5ee; font-size: 12px; font-weight: 600; line-height: 21px; }
 }
 
 .referral-share,
@@ -76,10 +74,21 @@
 
 .referral-share { background: #173c31; }
 .referral-reward__button--disabled { color: #53635a; background: #e4ebe6; }
+.referral-reward__history {
+  margin-top: 8px;
+  color: #087b59;
+  background: transparent;
+  font-size: 14px;
+
+  &::after { border: 0; }
+}
 .referral-reward__hint { display: block; margin-top: 8px; color: #175c47; font-size: 12px; text-align: center; }
 .referral-feedback { display: block; padding: 20px 0; color: #53635a; text-align: center; }
 
 .referral-popup {
+  box-sizing: border-box;
+  max-height: 78vh;
+  overflow-y: auto;
   padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
 
   &__title { display: block; color: #173c31; font-size: 18px; font-weight: 700; }
@@ -93,19 +102,18 @@
     border-radius: 12px;
     background: #f4f9f6;
   }
-  &__url-label { display: block; color: #53635a; font-size: 12px; margin-bottom: 6px; }
-  &__url { display: block; color: #173c31; font-size: 13px; line-height: 1.5; word-break: break-all; }
-
-  &__steps { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
-  &__step { color: #53635a; font-size: 12px; line-height: 1.5; }
+  &__url { display: block; margin-top: 8px; color: #173c31; font-size: 13px; line-height: 1.5; word-break: break-all; }
+  &__instructions { display: block; margin-top: 10px; color: #53635a; font-size: 13px; line-height: 1.5; }
+  &__actions { display: flex; gap: 8px; margin-top: 12px; }
 
   &__primary,
   &__secondary {
-    width: 100%;
-    margin-top: 16px;
+    flex: 1;
+    margin: 0;
+    line-height: 40px;
     border-radius: 24px;
     font-size: 15px;
   }
   &__primary { border: 0; color: #fff; background: #0a8c65; }
-  &__secondary { margin-top: 10px; border: 1px solid #0a8c65; color: #0a8c65; background: #fff; }
+  &__secondary { border: 1px solid #0a8c65; color: #0a8c65; background: #fff; }
 }

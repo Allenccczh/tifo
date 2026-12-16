@@ -1,21 +1,18 @@
 export interface ReferralTaskStatus {
-  tasks: {
-    registered: boolean
-    playerScore: boolean
-    invitedUser: boolean
-  }
-  completedCount: number
-  total: number
-  canClaim: boolean
-  claimed: boolean
-  claimedAt: string | null
-  rewardUrl: string | null
-  rewardNote: string | null
+  invitedCount: number
+  qualifiedCount: number
+  claimedCount: number
+  claimableCount: number
+  rewardLimit: number
+  tasks: { playerScore: boolean }
+  rewards: {
+    sequence: number
+    claimedAt: string
+    rewardUrl: string
+    rewardNote: string | null
+  }[]
 }
 
-export interface ClaimReferralRewardResult {
-  claimed: true
-  claimedAt: string
-  rewardUrl: string
-  rewardNote: string | null
+export interface ClaimReferralRewardResult extends ReferralTaskStatus {
+  grantedCount: number
 }

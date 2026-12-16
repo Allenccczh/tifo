@@ -6,5 +6,5 @@ export function getReferralTasks(): Promise<ReferralTaskStatus> {
 }
 
 export function claimReferralReward(): Promise<ClaimReferralRewardResult> {
-  return post<ClaimReferralRewardResult>('/referrals/reward')
+  return post<ClaimReferralRewardResult>('/referrals/rewards/claim')
 }
