@@ -5,6 +5,8 @@ import { Popup } from '@nutui/nutui-react-taro'
 import { claimReferralReward, getReferralTasks } from '@/services/referral.service'
 import { authStore, useAuthStore } from '@/stores/auth'
 import { getErrorMessage } from '@/utils/error'
+import { getAvatarColor, getAvatarInitial } from '@/utils/helpers'
+import { resolveFileUrl } from '@/utils/request'
 import { captureReferralEntryCleanup, referralSharePath, rememberReferralEntry } from '@/utils/referral'
 import referralBanner from '@/assets/referral-banner.jpg'
 import type { ReferralProgress } from '@/types'
@@ -36,6 +38,20 @@ function inviteeStatus(friend: Invitee) {
   return reviewLabels[friend.review]
 }
 
+function InviteeAvatar({ friend }: { friend: Invitee }) {
+  const [failedUrl, setFailedUrl] = useState('')
+  const src = resolveFileUrl(friend.avatarUrl)
+  const name = friend.nickname || String(friend.number)
+  if (src && src !== failedUrl) {
+    return <Image className='invitee-avatar' src={src} mode='aspectFill' onError={() => setFailedUrl(src)} />
+  }
+  return (
+    <Text className='invitee-avatar' style={{ backgroundColor: getAvatarColor(name) }}>
+      {friend.nickname ? getAvatarInitial(name) : name}
+    </Text>
+  )
+}
+
 function InviteeSteps({ friend }: { friend: Invitee }) {
   const steps = [
     ['注册', '已注册', true],
@@ -45,7 +61,10 @@ function InviteeSteps({ friend }: { friend: Invitee }) {
   ] as const
   return (
     <View className='invitee-detail'>
-      <Text className='invitee-detail__name'>好友 {friend.number}{friend.nickname && ` · ${friend.nickname}`}</Text>
+      <View className='invitee-detail__name'>
+        <InviteeAvatar friend={friend} />
+        <Text>{friend.nickname && `${friend.nickname} · `}好友 {friend.number}</Text>
+      </View>
       {friend.unavailable && !friend.qualified ? (
         <Text>账号已不可用，未达标</Text>
       ) : (
@@ -225,13 +244,14 @@ export default function ReferralPage() {
                 </View>
               )}
             </View>
-            <View className='invitees__grid'>
+            <View className='invitees__grid' style={{ gridTemplateColumns: `repeat(${Math.min(5, Math.max(2, invitees.length))}, minmax(0, 1fr))` }}>
               {invitees.map(friend => (
                 <Button
                   key={friend.number}
                   className={`invitees__option${friend.qualified ? ' invitees__option--done' : ''}${friend === active ? ' invitees__option--active' : ''}`}
                   onClick={() => setSelected(friend.number)}
                 >
+                  <InviteeAvatar friend={friend} />
                   <Text className='invitees__label'>{friend.nickname || `好友${friend.number}`}</Text>
                   <Text>{inviteeStatus(friend)}</Text>
                 </Button>

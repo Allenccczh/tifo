@@ -28,8 +28,8 @@ vi.mock('@tarojs/components', () => ({
     React.createElement('div', { className: props.className }, props.children),
   Text: (props: { children?: React.ReactNode; className?: string }) =>
     React.createElement('span', { className: props.className }, props.children),
-  Image: (props: { className?: string; src?: string }) =>
-    React.createElement('img', { className: props.className, src: props.src }),
+  Image: (props: { className?: string; src?: string; onError?: () => void }) =>
+    React.createElement('img', { className: props.className, src: props.src, onError: props.onError }),
   Button: (props: { children?: React.ReactNode; className?: string; disabled?: boolean; onClick?: () => void }) =>
     React.createElement(
       'button',
@@ -48,6 +48,10 @@ vi.mock('@nutui/nutui-react-taro', () => ({
           props.children,
         )
       : null,
+}))
+
+vi.mock('@/utils/request', () => ({
+  resolveFileUrl: (path?: string) => path ? `https://test.example${path}` : '',
 }))
 
 vi.mock('@/services/referral.service', () => ({
@@ -108,7 +112,8 @@ describe('ReferralPage reward link claiming', async () => {
 
   it('switches between ten direct friends locally and preserves the selection after claiming', async () => {
     const invitees = Array.from({ length: 10 }, (_, i) => ({
-      number: i + 1, nickname: i ? null : '小林', unavailable: false, qualified: i === 0,
+      number: i + 1, nickname: i ? null : '😀小林', avatarUrl: i ? null : '/uploads/lin.png',
+      unavailable: false, qualified: i === 0,
       teamCreated: i !== 1, jobPublished: i !== 1, review: i === 0 ? 'approved' : i === 1 ? 'none' : 'pending',
     }))
     getReferralTasksMock.mockResolvedValue({ ...initial, invitees, invitedCount: 10 })
@@ -117,8 +122,15 @@ describe('ReferralPage reward link claiming', async () => {
     const options = container.querySelectorAll<HTMLButtonElement>('.invitees__option')
     expect(options).toHaveLength(10)
     expect(detail()).toContain('小林')
+    const selectedAvatar = () => container.querySelector<HTMLImageElement>('.invitee-detail img')
+    expect(options[0].querySelector('img')?.src).toBe('https://test.example/uploads/lin.png')
+    expect(selectedAvatar()?.src).toBe('https://test.example/uploads/lin.png')
+    act(() => { options[0].querySelector('img')!.dispatchEvent(new Event('error')) })
+    expect(options[0].querySelector('.invitee-avatar')?.textContent).toBe('😀')
     expect(detail()).toContain('已通过')
     act(() => options[1].click())
+    expect(selectedAvatar()).toBeNull()
+    expect(options[1].querySelector('.invitee-avatar')?.textContent).toBe('2')
     expect(detail()).toContain('未创建')
     expect(detail()).toContain('未发布')
     act(() => options[9].click())

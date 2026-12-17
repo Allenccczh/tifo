@@ -51,7 +51,7 @@ export function getAvatarColor(name: string): string {
  * Get the first character of a name for avatar display.
  */
 export function getAvatarInitial(name: string): string {
-  return name ? name.charAt(0) : '?'
+  return Array.from(name || '')[0] || '?'
 }
 
 /**

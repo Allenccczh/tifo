@@ -19,6 +19,7 @@ export interface ReferralProgress extends ReferralTaskStatus {
   invitees: {
     number: number
     nickname: string | null
+    avatarUrl: string | null
     unavailable: boolean
     qualified: boolean
     teamCreated: boolean
