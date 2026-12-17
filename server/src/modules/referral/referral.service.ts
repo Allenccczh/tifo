@@ -81,8 +81,8 @@ export class ReferralService {
       select: {
         completedAt: true,
         referredUser: { select: {
-          nickname: true, isActive: true,
-          teamProfile: { select: { id: true } },
+          nickname: true, avatarUrl: true, isActive: true,
+          teamProfile: { select: { teamName: true, logoUrl: true, auditStatus: true } },
           publishedJobs: {
             where: { teamId: { not: null }, status: 'published', deletedAt: null },
             select: { auditStatus: true },
@@ -93,14 +93,18 @@ export class ReferralService {
     });
     const invitees = rows.map(({ referredUser: user, completedAt }, index) => {
       const qualified = Boolean(completedAt);
-      const jobs = user?.isActive ? user.publishedJobs : [];
+      const active = user?.isActive ? user : null;
+      const team = active?.teamProfile;
+      const publicTeam = team?.auditStatus === 3 ? null : team;
+      const jobs = active?.publishedJobs ?? [];
       const approved = qualified || jobs.some(job => job.auditStatus === 1);
       return {
         number: skip + index + 1,
-        nickname: user?.isActive ? user.nickname?.trim() || null : null,
-        unavailable: !user?.isActive,
+        nickname: active?.nickname?.trim() || publicTeam?.teamName.trim() || null,
+        avatarUrl: active?.avatarUrl?.trim() || publicTeam?.logoUrl?.trim() || null,
+        unavailable: !active,
         qualified,
-        teamCreated: qualified || Boolean(user?.isActive && user.teamProfile),
+        teamCreated: qualified || Boolean(team),
         jobPublished: qualified || jobs.length > 0,
         review: approved ? 'approved' : jobs.some(job => job.auditStatus === 0) ? 'pending' : jobs.length ? 'rejected' : 'none',
       };

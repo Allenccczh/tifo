@@ -39,9 +39,9 @@ describe('referral tasks & reward links', () => {
         const second = await createUser(direct.id);
         const tasks = async () => (await service.getTasks(inviter.id, tx)).tasks;
         const invitees = async () => (await service.getProgress(inviter.id, 1, tx)).invitees;
-        await tx.user.update({ where: { id: direct.id }, data: { nickname: '小林' } });
+        await tx.user.update({ where: { id: direct.id }, data: { nickname: '小林', avatarUrl: '/uploads/lin.png' } });
         expect(await invitees()).toEqual([{
-          number: 1, nickname: '小林', unavailable: false, qualified: false,
+          number: 1, nickname: '小林', avatarUrl: '/uploads/lin.png', unavailable: false, qualified: false,
           teamCreated: false, jobPublished: false, review: 'none',
         }]);
 
@@ -62,6 +62,13 @@ describe('referral tasks & reward links', () => {
         expect((await tasks()).invitedUser).toBe(false);
 
         const directJob = await publishJob(direct.id, 0);
+        await tx.teamProfile.update({ where: { userId: direct.id }, data: { logoUrl: '/uploads/team.png' } });
+        expect(await invitees()).toMatchObject([{ nickname: '小林', avatarUrl: '/uploads/lin.png' }]);
+        await tx.user.update({ where: { id: direct.id }, data: { nickname: '  ', avatarUrl: null } });
+        expect(await invitees()).toMatchObject([{ nickname: '拉新测试球队', avatarUrl: '/uploads/team.png' }]);
+        await tx.teamProfile.update({ where: { userId: direct.id }, data: { auditStatus: 3 } });
+        expect(await invitees()).toMatchObject([{ nickname: null, avatarUrl: null }]);
+        await tx.teamProfile.update({ where: { userId: direct.id }, data: { auditStatus: 1 } });
         await recordReferralCompletion(tx, direct.id);
         expect((await tasks()).invitedUser).toBe(false);
         expect(await invitees()).toMatchObject([{ teamCreated: true, jobPublished: true, review: 'pending' }]);
@@ -69,7 +76,7 @@ describe('referral tasks & reward links', () => {
         expect((await invitees())[0].review).toBe('rejected');
         await tx.user.update({ where: { id: direct.id }, data: { isActive: false } });
         expect(await invitees()).toMatchObject([{
-          unavailable: true, nickname: null, teamCreated: false, jobPublished: false, review: 'none',
+          unavailable: true, nickname: null, avatarUrl: null, teamCreated: false, jobPublished: false, review: 'none',
         }]);
         await tx.user.update({ where: { id: direct.id }, data: { isActive: true } });
         await tx.job.update({ where: { id: directJob.id }, data: { auditStatus: 1 } });
@@ -80,7 +87,7 @@ describe('referral tasks & reward links', () => {
         expect(await invitees()).toMatchObject([{ qualified: true, teamCreated: true, jobPublished: true, review: 'approved' }]);
         expect(await service.getTasks(inviter.id, tx)).toMatchObject({ invitedCount: 1, qualifiedCount: 1, claimableCount: 1 });
         await tx.user.delete({ where: { id: direct.id } });
-        expect(await invitees()).toMatchObject([{ nickname: null, unavailable: true, qualified: true }]);
+        expect(await invitees()).toMatchObject([{ nickname: null, avatarUrl: null, unavailable: true, qualified: true }]);
         expect(await service.getTasks(inviter.id, tx)).toMatchObject({ invitedCount: 1, qualifiedCount: 1, claimableCount: 1 });
         expect(await tx.referral.findFirst({ where: { referrerId: inviter.id } })).toMatchObject({ referredUserId: null });
 
