@@ -221,7 +221,7 @@ export default function ReferralPage() {
             ))}
           </View>
           <View className='referral-progress__top'>
-            <Text>星巴克⭐嫖嫖嫖嫖嫖嫖嫖嫖嫖嫖⭐</Text>
+            <Text>星巴克⭐薅薅薅薅薅薅薅薅薅薅⭐</Text>
             <Text>{progress} / {rewardLimit}</Text>
           </View>
           <View className='referral-progress__track'>
