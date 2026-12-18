@@ -42,7 +42,7 @@
   &__stat { flex: 1; text-align: center; color: #53635a; font-size: 13px; }
   &__stat + &__stat { border-left: 1px solid #e7eee9; }
   &__count { color: #087b59; font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
-  &__top { display: flex; justify-content: space-between; color: #175c47; font-size: 14px; font-weight: 600; }
+  &__top { display: flex; justify-content: space-between; color: #175c47; font-size: min(14px, 3.75vw); font-weight: 600; }
   &__track { display: flex; gap: 4px; height: 8px; margin-top: 10px; }
   &__segment { flex: 1; border-radius: 4px; background: #e7eee9; }
   &__segment--filled { background: #0a8c65; }

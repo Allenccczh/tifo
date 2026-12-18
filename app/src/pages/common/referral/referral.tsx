@@ -129,7 +129,7 @@ export default function ReferralPage() {
   })
 
   useShareAppMessage(() => ({
-    title: '邀请好友加入找踢，一起连接足球圈',
+    title: '动动手指，你的星巴克【找踢】包了！',
     path: referralSharePath(signedIn ? authStore.getState().userId : null),
   }))
 
@@ -186,10 +186,9 @@ export default function ReferralPage() {
   const progress = Math.min(qualifiedCount, rewardLimit)
   const rewardBtnDisabled = claiming || !claimableCount
   const rules = [
-    '注册并登录找踢。',
-    '你的球员或球队资料评分达到 70 分，任一角色达标即可。',
-    '好友通过你的邀请注册、创建球队，并亲自发布通过审核的球队招募职位。',
-    `每位达标好友计 1 份奖励，同一好友只计一次，最多领取 ${rewardLimit} 份。`,
+    '注册并登录【找踢 Find Team】小程序。',
+    '球员或球队档案评分达到 70 分，任一角色达标即可。',
+    <>邀请好友通过邀请链接注册、创建<Text style={{ fontWeight: 700 }}>球队</Text>，发布通过审核的职位。</>,
   ]
 
   return (
@@ -213,7 +212,7 @@ export default function ReferralPage() {
             {[
               ['已邀请', invitedCount, '人'],
               ['已完成', qualifiedCount, '人'],
-              ['已领取', claimedCount, '份'],
+              ['已领取', claimedCount, '杯'],
             ].map(([label, count, unit]) => (
               <View key={label} className='referral-progress__stat'>
                 <Text>{label}</Text>
@@ -222,7 +221,7 @@ export default function ReferralPage() {
             ))}
           </View>
           <View className='referral-progress__top'>
-            <Text>奖励进度</Text>
+            <Text>星巴克⭐嫖嫖嫖嫖嫖嫖嫖嫖嫖嫖⭐</Text>
             <Text>{progress} / {rewardLimit}</Text>
           </View>
           <View className='referral-progress__track'>
@@ -269,6 +268,9 @@ export default function ReferralPage() {
               <Text>{rule}</Text>
             </View>
           ))}
+          <View className='referral-task'>
+            <Text>每位达标好友计 1 份奖励，同 1 好友只计 1 次，每人最多领取 {rewardLimit} 份。</Text>
+          </View>
         </View>
 
         <View className='referral-reward'>
