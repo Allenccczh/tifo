@@ -40,4 +40,4 @@ This module owns login, role selection, profile entry, and review submission ent
 
 ## 审核结果微信提醒
 
-资料提交成功页和账户管理共用 ReviewReminderView。直接从「我的」提交时带 from=profile，保留原草稿。待审核时允许主动开启，已完成时按记录 ID 查看。职位不展示该设置。未登录点击消息后由 profile-review-route 恢复跳转。
+资料提交成功页和账户管理共用 ReviewReminderView。直接从「我的」提交时带 from=profile，保留原草稿。待审核时允许主动开启，已完成时按记录 ID 查看。职位不展示该设置。主动开启时若未关注，弹出服务号关注指引，可稍后再操作。服务号通知仅提示结果，审核详情在小程序内查看。

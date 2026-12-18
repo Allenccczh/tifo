@@ -12,6 +12,7 @@
 }
 
 .review-reminder {
+  align-self: stretch;
   margin: 0 16px;
   border-radius: 12px;
   background: var(--nutui-color-background-overlay, #fff);
@@ -22,7 +23,31 @@
     font-weight: 600;
   }
 
+  &__entry {
+    text-align: center;
+    padding: 12px 0;
+  }
+
   &__guide {
+    padding: 24px 16px calc(12px + env(safe-area-inset-bottom));
+    @media (max-width: 340PX) {
+      padding-inline: 10PX;
+    }
+  }
+
+  &__search {
     align-self: stretch;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    padding: 14px;
+    background: var(--tifo-color-surface-cream-strong);
+    border-radius: 12px;
+  }
+
+  &__name {
+    color: var(--tifo-color-brand-deep);
+    font-size: 18px;
+    font-weight: 600;
   }
 }
