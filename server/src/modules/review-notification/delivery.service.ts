@@ -18,7 +18,6 @@ export function message(oa: OfficialAccount, review: ProfileReview, openid: stri
     touser: openid,
     template_id: approved ? oa.approved : oa.rejected,
     client_msg_id: digest(oa.appId, oa.miniId, 'profile-review', String(review.id), review.resolvedAt.toISOString()).slice(0, 32),
-    miniprogram: { appid: oa.miniId, pagepath: 'pages/profile/review-result/review-result?id=' + review.id },
     data: approved ? { thing9: { value: role }, time7: time } : { time8: time, thing10: { value: role + '资料认证' } },
   };
 }

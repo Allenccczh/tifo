@@ -163,10 +163,13 @@ describe('服务号审核通知 (MySQL, simulated WeChat)', () => {
       expect(result?.status).toBe('accepted');
       const body = send.mock.calls[send.mock.calls.length - 1][0];
       const time = { value: expect.stringMatching(/^\d{4}年\d+月\d+日 \d\d:\d\d$/) };
-      expect(body).toMatchObject({ touser: official, template_id: action === 'approve' ? 'pass' : 'fail',
-        miniprogram: { appid: 'mini', pagepath: 'pages/profile/review-result/review-result?id=' + id } });
-      expect(body.data).toEqual(action === 'approve' ? { thing9: { value: role }, time7: time }
-        : { time8: time, thing10: { value: role + '资料认证' } });
+      expect(body).toEqual({
+        touser: official,
+        template_id: action === 'approve' ? 'pass' : 'fail',
+        client_msg_id: expect.stringMatching(/^[a-f0-9]{32}$/),
+        data: action === 'approve' ? { thing9: { value: role }, time7: time }
+          : { time8: time, thing10: { value: role + '资料认证' } },
+      });
       expect(JSON.stringify(body)).not.toContain(dto.reason);
       if (action === 'reject') firstId = id;
       const receipt = '<MsgID>' + result!.msgId + '</MsgID><Status>success</Status>';
