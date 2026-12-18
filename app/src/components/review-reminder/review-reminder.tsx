@@ -89,9 +89,7 @@ export default function ReviewReminderView({ settings = false }: { settings?: bo
     </>
   )
   const description = !state.available ? '服务暂未开放，可关闭已保存的提醒设置'
-    : !state.enabled ? '关注服务号后，可接收所有角色的审核结果'
-    : state.following ? '审核通过或未通过，服务号都会通知你'
-    : '提醒设置已保存，关注服务号后生效'
+    : state.enabled && !state.following ? '提醒设置已保存，关注服务号后生效' : undefined
 
   if (settings) return (
     <>
@@ -105,7 +103,7 @@ export default function ReviewReminderView({ settings = false }: { settings?: bo
       <Text className="review-reminder__title">
         {!state.enabled ? '审核结果微信提醒' : state.following ? '✓ 已开启审核结果提醒' : '还需关注服务号'}
       </Text>
-      <Text>{description}</Text>
+      {description && <Text>{description}</Text>}
       {guide}
       {!state.enabled && <Button type="primary" size="small" loading={busy} onClick={() => toggle(true)}>开启审核结果提醒</Button>}
     </View>
