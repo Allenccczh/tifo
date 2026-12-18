@@ -9,8 +9,8 @@
 3. 在微信开放平台核对两个应用归属同一账号，在服务号后台核对关联的小程序，在小程序后台设置关注组件。用同一微信号登录小程序并关注服务号，核对两端返回的 [UnionID](https://developers.weixin.qq.com/doc/service/guide/product/unionid.html) 完全一致。无法匹配时不发送。
 4. 从服务号后台复制两个完整模板 ID。通过模板 56483 填入 `WECHAT_OA_REVIEW_APPROVED_TEMPLATE_ID`，未通过模板 71230 填入 `WECHAT_OA_REVIEW_REJECTED_TEMPLATE_ID`。后台优先展示字段均选审核时间。应用会用[模板列表](https://developers.weixin.qq.com/doc/service/api/notify/template/api_getalltemplates.html)核验 ID、标题及字段。
 5. 测试环境先保持 `WECHAT_OA_ALLOW_ALL=false` 和空的 `WECHAT_OA_TEST_USER_IDS`，设置 `WECHAT_OA_ENABLED=true` 并重启。此时可以验证回调和同步关注列表，所有账号的发送权限均关闭。选择安全模式与 XML，测试回调为 `https://dev.cuji-dev.cloud/api/v1/wechat/official/callback`，正式回调为 `https://cuji-dev.cloud/api/v1/wechat/official/callback`。同一服务号同时只使用一个环境接收事件，勿切换正在使用的生产回调进行测试。
-6. 核验通过后仅把参与联调的测试账号数字 ID 写入 `WECHAT_OA_TEST_USER_IDS`，多个 ID 用英文逗号分隔。重启后使用测试账号自愿开启。确认消息打开的小程序实际连接目标 API，测试与正式数据库的审核 ID 相互独立。测试环境禁止启用 `WECHAT_OA_ALLOW_ALL`。正式环境获得明确发布授权并通过核验后，才可设置为 `true` 全量开放入口。所有用户仍需主动开启。
-7. 三种角色各驳回一次、重新提交后通过一次。检查每次只有一条通知，时间为北京时间，驳回原因仅在登录后的对应记录中展示。测试退出登录后从消息进入、切换身份、错误账号、取关、重新关注、关闭和白名单外用户。检查任务的 `msg_id`、回执及实际收件。需要停用时关闭总开关并重启服务。
+6. 核验通过后，内部测试服设置 `WECHAT_OA_ALLOW_ALL=true`，清空 `WECHAT_OA_TEST_USER_IDS`，仅重建测试 API。所有测试服登录用户都可自愿开启，服务端不检查体验版成员资格。若要限制联调范围，将开关改为 `false` 并填入逗号分隔的测试账号数字 ID。确认消息打开的小程序实际连接目标 API，测试与正式数据库的审核 ID 相互独立。正式环境须单独获得发布授权。
+7. 三种角色各驳回一次、重新提交后通过一次。检查每次只有一条通知，时间为北京时间，驳回原因仅在登录后的对应记录中展示。测试退出登录后从消息进入、切换身份、错误账号、取关、重新关注和关闭提醒。限账号联调时另测白名单外用户。检查任务的 `msg_id`、回执及实际收件。需要停用时关闭总开关并重启服务。
 
 ## 运行与排查
 
