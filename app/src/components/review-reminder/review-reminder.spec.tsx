@@ -77,8 +77,8 @@ describe('审核结果提醒', () => {
     vi.mocked(Taro.login).mockResolvedValue({ code: 'wx-code', errMsg: 'ok' })
     vi.mocked(updateReminder).mockResolvedValue({ ...waiting, following: true })
     await act(async () => root.render(<ReviewReminderView />))
-    expect(container.textContent).toBe('审核结果微信提醒开启审核结果提醒')
-    await click('开启审核结果提醒')
+    expect(container.textContent).toBe('审核结果微信提醒开始提醒')
+    await click('开始提醒')
     expect(container.textContent).toBe('✓ 已开启审核结果提醒')
   })
 

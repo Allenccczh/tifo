@@ -105,7 +105,7 @@ export default function ReviewReminderView({ settings = false }: { settings?: bo
       </Text>
       {description && <Text>{description}</Text>}
       {guide}
-      {!state.enabled && <Button type="primary" size="small" loading={busy} onClick={() => toggle(true)}>开启审核结果提醒</Button>}
+      {!state.enabled && <Button type="primary" size="small" loading={busy} onClick={() => toggle(true)}>开始提醒</Button>}
     </View>
   )
 }
