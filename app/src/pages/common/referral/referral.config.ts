@@ -1,4 +1,4 @@
 export default definePageConfig({
-  navigationBarTitleText: '拉新任务',
+  navigationBarTitleText: '白嫖星巴克',
   enableShareAppMessage: true,
 })
