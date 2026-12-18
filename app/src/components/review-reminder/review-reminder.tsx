@@ -1,21 +1,45 @@
 import { useEffect, useRef, useState } from 'react'
 import Taro, { useDidShow } from '@tarojs/taro'
-import { OfficialAccount, Text, View } from '@tarojs/components'
+import { Image, Text, View } from '@tarojs/components'
 import { Button, Cell, Popup, Switch } from '@nutui/nutui-react-taro'
+import accountIcon from '@/assets/logo/tifo-icon-white.png'
 import { useAuthStore } from '@/stores/auth'
 import { getAuthSessionEpoch } from '@/stores/auth-session'
 import { getErrorMessage } from '@/utils/error'
 import { getReminder, refreshReminder, updateReminder, type ReviewReminder } from '@/services/review-notification.service'
 import './review-reminder.scss'
 
+// 微信基础库 3.7.10 起支持。当前 Taro 版本未封装这个回调式接口。
+declare const wx: {
+  openOfficialAccountProfile?: (options: { username: string; success: () => void; fail: () => void }) => void
+}
+const officialAccountId = 'gh_8b54103b9d5b'
+
 export default function ReviewReminderView({ settings = false }: { settings?: boolean }) {
   const userId = useAuthStore(s => s.token && !s.isGuest ? s.userId : null)
   const [state, setState] = useState<ReviewReminder>()
   const [busy, setBusy] = useState(false)
-  const [guideOpen, setGuideOpen] = useState(false)
-  const [nativeFailed, setNativeFailed] = useState(false)
+  const [guideMode, setGuideMode] = useState<'profile' | 'search' | null>(null)
   const sequence = useRef(0)
   const weapp = process.env.TARO_ENV === 'weapp'
+  const showGuide = () => setGuideMode(
+    typeof wx !== 'undefined' && typeof wx.openOfficialAccountProfile === 'function' ? 'profile' : 'search'
+  )
+  const closeGuide = () => setGuideMode(null)
+
+  // 必须在点击回调内同步调用。打开主页成功不代表已关注，返回后再核验。
+  const openProfile = () => {
+    const epoch = getAuthSessionEpoch()
+    const fallback = () => {
+      if (epoch === getAuthSessionEpoch()) setGuideMode('search')
+    }
+    if (typeof wx === 'undefined' || !wx.openOfficialAccountProfile) return fallback()
+    try {
+      wx.openOfficialAccountProfile({ username: officialAccountId, success: closeGuide, fail: fallback })
+    } catch {
+      fallback()
+    }
+  }
 
   const run = async (action: () => Promise<ReviewReminder>, mode: 'load' | 'enable' | 'disable' | 'check' = 'load') => {
     const quiet = mode === 'load'
@@ -27,8 +51,8 @@ export default function ReviewReminderView({ settings = false }: { settings?: bo
       const next = await action()
       if (!valid()) return
       setState(next)
-      if (!next.enabled || next.following || !next.available) setGuideOpen(false)
-      else if (mode === 'enable') setGuideOpen(true)
+      if (!next.enabled || next.following || !next.available) closeGuide()
+      else if (mode === 'enable') showGuide()
       else if (mode === 'check') Taro.showToast({ title: '暂未检测到关注，请稍后再试', icon: 'none' })
     } catch (error) {
       if (!quiet && valid()) Taro.showToast({ title: getErrorMessage(error, '请稍后重试'), icon: 'none' })
@@ -39,7 +63,7 @@ export default function ReviewReminderView({ settings = false }: { settings?: bo
 
   useEffect(() => {
     setState(undefined)
-    setGuideOpen(false)
+    closeGuide()
     if (userId) void run(async () => {
       const status = await getReminder()
       return status.available && status.enabled ? refreshReminder().catch(() => status) : status
@@ -69,21 +93,26 @@ export default function ReviewReminderView({ settings = false }: { settings?: bo
   const guide = state.available && state.enabled && !state.following && (
     <>
       <View className={settings ? 'review-reminder__entry' : undefined}>
-        <Button type="primary" size="small" onClick={() => setGuideOpen(true)}>去关注服务号</Button>
+        <Button type="primary" size="small" onClick={weapp ? openProfile : showGuide}>去关注服务号</Button>
       </View>
-      <Popup visible={guideOpen} position="bottom" round onClose={() => setGuideOpen(false)}>
+      <Popup visible={!!guideMode} position="bottom" round onClose={closeGuide}>
         <View className="review-reminder__guide">
           <Text className="review-reminder__title">关注服务号，接收审核结果</Text>
-          <Text>提醒设置已保存，关注后即可收到微信通知。</Text>
-          {guideOpen && weapp && !nativeFailed && <OfficialAccount onError={() => setNativeFailed(true)} />}
-          <View className="review-reminder__search">
-            <Text>请在微信搜索并关注</Text>
+          <View className="review-reminder__account">
+            <View className="review-reminder__avatar">
+              <Image className="review-reminder__icon" src={accountIcon} mode="aspectFit" />
+            </View>
             <Text className="review-reminder__name">{state.name}</Text>
-            <Button size="small" fill="outline" onClick={() => Taro.setClipboardData({ data: state.name })
-              .catch(() => Taro.showToast({ title: '复制失败，请手动搜索', icon: 'none' }))}>复制服务号名称</Button>
           </View>
-          <Button block type="primary" loading={busy} onClick={() => run(refreshReminder, 'check')}>我已关注，刷新状态</Button>
-          <Button block fill="none" onClick={() => setGuideOpen(false)}>稍后再说</Button>
+          {guideMode === 'search' ? (
+            <>
+              <Text>暂时无法打开主页，请在微信搜索并关注</Text>
+              <Button block type="primary" onClick={() => Taro.setClipboardData({ data: state.name })
+                .catch(() => Taro.showToast({ title: '复制失败，请手动搜索', icon: 'none' }))}>复制服务号名称</Button>
+              <Button block fill="outline" loading={busy} onClick={() => run(refreshReminder, 'check')}>我已关注，刷新状态</Button>
+            </>
+          ) : <Button block type="primary" onClick={openProfile}>去关注服务号</Button>}
+          <Button block fill="none" onClick={closeGuide}>稍后再说</Button>
         </View>
       </Popup>
     </>

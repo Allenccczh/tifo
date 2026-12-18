@@ -1,12 +1,12 @@
 # 服务号资料审核提醒
 
-球员、球队、经纪人共用账号级设置。用户在资料提交页或「我的 → 账户管理」开启提醒。未关注时展示关注组件和搜索指引。取关清空关注映射，保留用户选择。重新关注后只接收后续审核结果。关闭、换绑或注销后旧授权无法用于发送。
+球员、球队、经纪人共用账号级设置。用户在资料提交页或「我的 → 账户管理」开启提醒。未关注时弹出[服务号主页入口](platform-guidelines.md#审核提醒与服务号关注)。取关清空关注映射，保留用户选择。重新关注后只接收后续审核结果。关闭、换绑或注销后旧授权无法用于发送。
 
 ## 联调顺序
 
 1. 在目标库执行 `pnpm --dir server run db:migrate:prod` 并重新生成 Prisma Client。迁移仅新建三张表。保持 `WECHAT_OA_ENABLED=false`，此时不启动同步或发送任务。
 2. 将 [服务端配置示例](../../server/.env.example) 中的 `WECHAT_OA_*` 仅写入服务端环境。核对服务号名称、AppID、AppSecret、服务器出口 IP 白名单、Token 和 43 位 EncodingAESKey。原有 `WECHAT_APPID`、`WECHAT_SECRET` 继续用于小程序。不要在前端或日志中保存密钥。
-3. 在微信开放平台核对两个应用归属同一账号，在服务号后台核对关联的小程序，在小程序后台设置关注组件。用同一微信号登录小程序并关注服务号，核对两端返回的 [UnionID](https://developers.weixin.qq.com/doc/service/guide/product/unionid.html) 完全一致。无法匹配时不发送。
+3. 在微信开放平台核对两个应用归属同一账号，在服务号后台核对关联的小程序。用同一微信号登录小程序，点击「去关注服务号」核对目标主页。先直接返回，确认仍提示关注。再关注后返回，确认显示已开启。核对两端返回的 [UnionID](https://developers.weixin.qq.com/doc/service/guide/product/unionid.html) 完全一致。无法匹配时不发送。
 4. 从服务号后台复制两个完整模板 ID。通过模板 56483 填入 `WECHAT_OA_REVIEW_APPROVED_TEMPLATE_ID`，未通过模板 71230 填入 `WECHAT_OA_REVIEW_REJECTED_TEMPLATE_ID`。后台优先展示字段均选审核时间。应用会用[模板列表](https://developers.weixin.qq.com/doc/service/api/notify/template/api_getalltemplates.html)核验 ID、标题及字段。
 5. 测试环境先保持 `WECHAT_OA_ALLOW_ALL=false` 和空的 `WECHAT_OA_TEST_USER_IDS`，设置 `WECHAT_OA_ENABLED=true` 并重启。此时可以验证回调和同步关注列表，所有账号的发送权限均关闭。选择安全模式与 XML，测试回调为 `https://dev.cuji-dev.cloud/api/v1/wechat/official/callback`，正式回调为 `https://cuji-dev.cloud/api/v1/wechat/official/callback`。同一服务号同时只使用一个环境接收事件，勿切换正在使用的生产回调进行测试。
 6. 核验通过后，内部测试服设置 `WECHAT_OA_ALLOW_ALL=true`，清空 `WECHAT_OA_TEST_USER_IDS`，仅重建测试 API。所有测试服登录用户都可自愿开启，服务端不检查体验版成员资格。若要限制联调范围，将开关改为 `false` 并填入逗号分隔的测试账号数字 ID。正式环境须单独获得发布授权。
