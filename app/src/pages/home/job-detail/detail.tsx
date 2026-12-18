@@ -6,7 +6,7 @@ import { getJobById } from '@/services/job.service'
 import { getFavoriteStatus } from '@/services/favorite.service'
 import { useFavorite } from '@/hooks/useFavorite'
 import { useGuestGuard } from '@/utils/guestGuard'
-import { formatJobRegion } from '@/utils/job-region'
+import { formatRegion } from '@/utils/region'
 import TifoEmpty from '@/components/tifo-empty/tifo-empty'
 import type { Job } from '@/types'
 import './detail.scss'
@@ -63,7 +63,7 @@ export default function JobDetailPage() {
     )
   }
   if (!job) return <View className='job-detail__loading'>加载中…</View>
-  const region = formatJobRegion(job)
+  const region = formatRegion(job)
 
   return (
     <View className='job-detail'>

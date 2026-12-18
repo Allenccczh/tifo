@@ -1,4 +1,5 @@
 import Taro from '@tarojs/taro'
+import { formatRegion } from '@/utils/region'
 import type { PlayerProfile, TeamProfile, CardConfig, CardFieldOptions, TeamCardFieldOptions, StatusCardSubject } from '@/types'
 import {
   CARD_WIDTH,
@@ -262,7 +263,7 @@ export async function drawTeamCard(
 
   if (fields.basics) {
     drawMetric(ctx, SIDE, 260, 316, '成立年份', team.foundedYear ? String(team.foundedYear) : '-', theme)
-    drawMetric(ctx, 380, 260, 316, '所在地', [team.locationProvince, team.locationCity].filter(Boolean).join(' ') || '-', theme)
+    drawMetric(ctx, 380, 260, 316, '所在地', formatRegion(team, true) || '-', theme)
   }
 
   let cursorY = fields.basics ? 380 : 270

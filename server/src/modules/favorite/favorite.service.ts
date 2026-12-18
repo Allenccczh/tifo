@@ -50,9 +50,9 @@ export class FavoriteService {
 
     const team = await this.prisma.teamProfile.findUnique({
       where: { id: targetId, ...PUBLIC_PROFILE_WHERE },
-      select: { id: true, teamName: true, locationCity: true },
+      select: { id: true, teamName: true, locationCity: true, locationProvince: true },
     });
-    return team ? { id: team.id, title: team.teamName, subtitle: team.locationCity } : null;
+    return team ? { id: team.id, title: team.teamName, subtitle: team.locationCity || team.locationProvince } : null;
   }
 
   async save(userId: number, dto: SaveFavoriteDto) {

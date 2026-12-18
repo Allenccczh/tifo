@@ -61,7 +61,7 @@ export class AgentService {
     const name = dto.name.trim();
     const locationProvince = dto.locationProvince.trim();
     const locationCity = dto.locationCity.trim();
-    if (!name || !locationProvince || !locationCity) throw new BadRequestException('请填写名称和所在地');
+    if (!name || !locationProvince) throw new BadRequestException('请填写名称和所在地');
 
     if (company && dto.foundedYear && dto.foundedYear > new Date().getFullYear()) {
       throw new BadRequestException('请填写有效的成立年份');

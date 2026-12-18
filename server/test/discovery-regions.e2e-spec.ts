@@ -110,7 +110,19 @@ describe('Discovery multi-region filters (MySQL)', () => {
     expect(result.body.data.items.map((job: { title: string }) => job.title)).toEqual([`${prefix}-0`]);
   });
 
-  it('matches team job coverage before pagination while preserving legacy location queries', async () => {
+  it('matches nationwide and province-wide team and agent profiles in city searches', async () => {
+    const path = 'discovery/teams-agents';
+    const filters = { keyword: prefix, regions: [{ province: '广东省', city: '珠海市' }] };
+    for (const locationProvince of ['全国', '广东省', '浙江省']) {
+      const data = { locationProvince, locationCity: '' };
+      await prisma.teamProfile.update({ where: { userId: userIds[0] }, data });
+      await prisma.agentProfile.update({ where: { userId: userIds[1] }, data });
+      const result = await search(path, filters).expect(200);
+      expect(result.body.data.items.map((item: { type: string }) => item.type)).toEqual(locationProvince === '浙江省' ? [] : ['team', 'agent']);
+    }
+  });
+
+  it('matches team and agent job coverage before pagination while preserving legacy location queries', async () => {
     const { teamId } = await prisma.job.findUniqueOrThrow({ where: { id: jobIds[2] }, select: { teamId: true } });
     const { agentId } = await prisma.job.findUniqueOrThrow({ where: { id: jobIds[1] }, select: { agentId: true } });
     const keyword = `${prefix}-coverage`;
@@ -123,10 +135,11 @@ describe('Discovery multi-region filters (MySQL)', () => {
       ['municipality', '北京市', ''],
       ['neighbor', '广东省', '深圳市'],
       ['city', '广东省', '广州市'],
-      ['agent-location', '广东省', null],
+      ['agent-location', '广东省', ''],
+      ['agent-national', '全国', ''],
     ] as const;
     for (const [index, [label, locationProvince, locationCity]] of fixtures.entries()) {
-      const owner = label === 'agent-location' ? { agentId } : { teamId };
+      const owner = label.startsWith('agent-') ? { agentId } : { teamId };
       const { id } = await prisma.job.create({ data: {
         ...owner, title: `${keyword}-${label}`, locationProvince, locationCity,
         positions: [3], headcount: 1, status: 'published', auditStatus: 1,
@@ -140,13 +153,14 @@ describe('Discovery multi-region filters (MySQL)', () => {
     const filters = { keyword, regions: [city], pageSize: 2 };
     const first = await search('jobs', filters).expect(200);
     const second = await search('jobs', { ...filters, page: 2 }).expect(200);
-    expect(labels(first)).toEqual(['city', 'national']);
-    expect(labels(second)).toEqual(['province-null', 'province']);
-    expect(second.body.data.total).toBe(4);
+    expect(labels(first)).toEqual(['agent-national', 'agent-location']);
+    expect(labels(second)).toEqual(['city', 'national']);
+    expect(labels(await search('jobs', { ...filters, page: 3 }).expect(200))).toEqual(['province-null', 'province']);
+    expect(second.body.data.total).toBe(6);
     expect(labels(await query('jobs', { keyword, regions: regionParam({ province: '广东省' }) }).expect(200)))
-      .toEqual(['agent-location', 'city', 'neighbor', 'national', 'province-null', 'province']);
+      .toEqual(['agent-national', 'agent-location', 'city', 'neighbor', 'national', 'province-null', 'province']);
     expect(labels(await search('jobs', { keyword, regions: [{ province: '北京市', city: '朝阳区' }] }).expect(200)))
-      .toEqual(['municipality', 'national']);
+      .toEqual(['agent-national', 'municipality', 'national']);
     expect(labels(await query('jobs', { keyword, ...city }).expect(200))).toEqual(['city']);
     expect((await search('jobs', { keyword, regions: [] }).expect(200)).body.data.total).toBe(fixtures.length);
   });

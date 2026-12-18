@@ -45,7 +45,7 @@ model User {
   grantedRoles     UserRole[]         @relation("GrantedRoles")
   referralsMade    Referral[]         @relation("ReferralsMade")
   referralReceived Referral?          @relation("ReferralReceived")
-  referralReward   ReferralReward?
+  referralRewards  ReferralReward[]
   referralRewardLinksAssigned ReferralRewardLink[] @relation("ReferralRewardLinkAssignee")
   referralRewardLinksCreated  ReferralRewardLink[] @relation("ReferralRewardLinkCreator")
   teamMatchReminders TeamMatchReminder[] @ignore
@@ -87,11 +87,12 @@ model UserRole {
 model Referral {
   id             Int      @id @default(autoincrement()) @db.UnsignedInt
   referrerId     Int      @map("referrer_id") @db.UnsignedInt
-  referredUserId Int      @unique(map: "uk_referral_referred_user") @map("referred_user_id") @db.UnsignedInt
+  referredUserId Int?     @unique(map: "uk_referral_referred_user") @map("referred_user_id") @db.UnsignedInt
+  completedAt DateTime? @map("completed_at")
   createdAt      DateTime @default(now()) @map("created_at")
 
   referrer     User @relation("ReferralsMade", fields: [referrerId], references: [id], onDelete: Cascade, map: "fk_referral_referrer")
-  referredUser User @relation("ReferralReceived", fields: [referredUserId], references: [id], onDelete: Cascade, map: "fk_referral_referred_user")
+  referredUser User? @relation("ReferralReceived", fields: [referredUserId], references: [id], onDelete: SetNull, map: "fk_referral_referred_user")
 
   @@index([referrerId], map: "idx_referral_referrer")
   @@map("referral")
@@ -99,13 +100,15 @@ model Referral {
 
 model ReferralReward {
   id        Int      @id @default(autoincrement()) @db.UnsignedInt
-  userId       Int      @unique(map: "uk_referral_reward_user") @map("user_id") @db.UnsignedInt
+  userId       Int      @map("user_id") @db.UnsignedInt
+  sequence     Int      @default(1) @db.UnsignedTinyInt
   rewardLinkId Int?     @unique(map: "uk_referral_reward_link") @map("reward_link_id") @db.UnsignedInt
   claimedAt DateTime @default(now()) @map("claimed_at")
 
   user       User                @relation(fields: [userId], references: [id], onDelete: Cascade, map: "fk_referral_reward_user")
   rewardLink ReferralRewardLink? @relation(fields: [rewardLinkId], references: [id], onDelete: Restrict, map: "fk_referral_reward_link")
 
+  @@unique([userId, sequence], map: "uk_referral_reward_user_sequence")
   @@map("referral_reward")
 }
 
@@ -115,7 +118,7 @@ model ReferralRewardLink {
   urlHash        String    @unique(map: "uk_referral_reward_link_url_hash") @map("url_hash") @db.Char(64)
   note           String?   @db.VarChar(100)
   status         String    @default("available") @db.VarChar(20) // 'available' | 'assigned'
-  assignedUserId Int?      @unique(map: "uk_referral_reward_link_user") @map("assigned_user_id") @db.UnsignedInt
+  assignedUserId Int?      @map("assigned_user_id") @db.UnsignedInt
   assignedAt     DateTime? @map("assigned_at")
   createdBy      Int?      @map("created_by") @db.UnsignedInt
   createdAt      DateTime  @default(now()) @map("created_at")
@@ -124,6 +127,7 @@ model ReferralRewardLink {
   creator      User?           @relation("ReferralRewardLinkCreator", fields: [createdBy], references: [id], onDelete: SetNull, map: "fk_referral_reward_link_creator")
   reward       ReferralReward?
 
+  @@index([assignedUserId], map: "idx_referral_reward_link_user")
   @@index([status, id], map: "idx_referral_reward_link_status_id")
   @@index([assignedAt], map: "idx_referral_reward_link_assigned_at")
   @@map("referral_reward_link")

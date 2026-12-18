@@ -57,7 +57,7 @@ export function calcAgentProfileScore(profile: Profile | null): number {
     : Number(company && filled(profile.foundedYear)) * 10;
   const fields: Array<[boolean, number]> = [
     [filled(profile.name), 10], [hasItems(profile.galleryUrls, nonblank), 20],
-    [filled(profile.locationProvince) && filled(profile.locationCity), 10],
+    [filled(profile.locationProvince), 10],
     [individual || company, 10], [filled(profile.description), 20],
     [hasItems(profile.resources, nonblank), 10], [filled(profile.socialQrUrl), 10],
   ];

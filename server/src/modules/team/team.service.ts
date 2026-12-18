@@ -16,6 +16,7 @@ import { USER_AVATAR_SELECT } from '../../common/types/user-avatar.select';
 import { refreshProfileScore } from '../../common/utils/profile-score';
 import { discoveryRankGroups, rankedProfilePage } from '../../common/utils/discovery-ranking';
 import { browseLocationWhere } from '../../common/utils/browse-region';
+import { recordReferralCompletion } from '../referral/referral-completion';
 import { agentCardFields, buildAgentBrowseWhere } from '../agent/agent.service';
 import type { DiscoveryQueryDto } from './dto/discovery-query.dto';
 import { Prisma } from '@prisma/client';
@@ -151,6 +152,7 @@ export class TeamService {
         await tx.user.update({ where: { id: userId }, data: { userType: 2 } });
       }
 
+      await recordReferralCompletion(tx, userId);
       const profileScore = await refreshProfileScore(tx, 'team', team.id);
       return profileForUser({ ...team, profileScore });
     });
@@ -181,6 +183,9 @@ export class TeamService {
     if (!existing) throw new NotFoundException('Team profile not found');
 
     await this.screenTeamText(dto, userId);
+    const regionChanged = (dto.locationProvince !== undefined && dto.locationProvince !== existing.locationProvince)
+      || (dto.locationCity !== undefined && dto.locationCity !== existing.locationCity);
+    const { locationDistrict = regionChanged ? null : undefined, locationStreet = regionChanged ? null : undefined } = dto;
 
     return this.prisma.$transaction(async (tx) => {
       const result = await tx.teamProfile.updateMany({
@@ -194,8 +199,8 @@ export class TeamService {
           homeStadium: dto.homeStadium,
           locationProvince: dto.locationProvince,
           locationCity: dto.locationCity,
-          locationDistrict: dto.locationDistrict,
-          locationStreet: dto.locationStreet,
+          locationDistrict,
+          locationStreet,
           registrationTypes: dto.registrationTypes,
           hasBusinessEntity: dto.hasBusinessEntity,
           businessLicenseUrl: dto.businessLicenseUrl,
@@ -342,8 +347,7 @@ export class TeamService {
     const { pageSize = 20, registrationTypes = [], agentSubjectTypes = [], keyword } = query;
     const cursor = parseDiscoveryCursor(query.cursor);
     const filterBySubject = registrationTypes.length + agentSubjectTypes.length > 0;
-    const location = browseLocationWhere(query);
-    const teamWhere = [...teamBrowseConditions({ keyword, registrationTypes }), location];
+    const teamWhere = [...teamBrowseConditions({ keyword, registrationTypes }), browseLocationWhere(query, ['', null])];
     const agentWhere = buildAgentBrowseWhere({ keyword }, agentSubjectTypes);
     const asOf = cursor?.asOf ?? now;
     const grouped = !cursor || cursor.version === 'v3';
@@ -371,7 +375,7 @@ export class TeamService {
             where: {
               ...agentWhere,
               ...(category !== 'mixed' && { subjectType: category }),
-              AND: [location, where, afterDiscoveryCursor(position, 'agent')],
+              AND: [browseLocationWhere(query, ['']), where, afterDiscoveryCursor(position, 'agent')],
             },
             select: { ...agentCardFields, createdAt: true }, orderBy: NEWEST_FIRST, take,
           }) : [],

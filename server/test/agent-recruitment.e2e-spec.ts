@@ -122,7 +122,8 @@ describe('Agent recruitment (MySQL)', () => {
     await api.get(incoming).auth(owner.token, { type: 'bearer' }).expect(403);
 
     const updated = (await api.post('/api/v1/agents/me/submit').auth(agentToken, { type: 'bearer' })
-      .send({ ...subject, description: '更新后重新审核' }).expect(201)).body.data;
+      .send({ ...subject, locationProvince: '全国', locationCity: '', description: '更新后重新审核' }).expect(201)).body.data;
+    expect(updated).toMatchObject({ locationProvince: '全国', locationCity: '' });
     expect(updated.profileScore).toBe(60);
     await api.get(publicProfile).expect(404);
     await getJob().expect(404);

@@ -3,7 +3,7 @@ import { ScrollView, View, Text } from '@tarojs/components'
 import { Checkbox, Radio } from '@nutui/nutui-react-taro'
 import { provinces } from '@/data/regions'
 import { filterCitiesByProvince } from '@/data/filter-regions'
-import { isMunicipality } from '@/components/location-picker/native-region-picker'
+import { isMunicipality } from '@/utils/region'
 import type { PlayerRegionFilter } from '@/types/player'
 import './player-region-filter.scss'
 

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatRegion } from '@/utils/region'
 import { View, Image } from '@tarojs/components'
 import { useLoad } from '@tarojs/taro'
 import { CellGroup, Cell } from '@nutui/nutui-react-taro'
@@ -26,10 +27,10 @@ export default function AgentDetail() {
     <View className='page-container'>
       <EntityCard domain='team' name={profile.name} avatarName={profile.name} avatarUrl={profile.user?.avatarUrl || undefined}
         isVerified={profile.isVerified}
-        footerLabel={AGENT_SUBJECT_LABELS[profile.subjectType]} location={profile.locationCity} />
+        footerLabel={AGENT_SUBJECT_LABELS[profile.subjectType]} location={formatRegion(profile)} />
       <CellGroup title='基础信息'>
         <Cell title='注册主体' extra={AGENT_SUBJECT_LABELS[profile.subjectType]} />
-        <Cell title='所在地' extra={[profile.locationProvince, profile.locationCity].filter(Boolean).join(' ')} />
+        <Cell title='所在地' extra={formatRegion(profile, true)} />
         {profile.nationality && <Cell title='国籍' extra={profile.nationality} />}
         {profile.gender && <Cell title='性别' extra={profile.gender === 1 ? '男' : '女'} />}
         {profile.foundedYear && <Cell title='成立年份' extra={String(profile.foundedYear)} />}

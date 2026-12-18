@@ -6,6 +6,7 @@ import type { UploaderFileItem } from '@nutui/nutui-react-taro'
 import BrandLoading from '@/components/brand-loading/brand-loading'
 import AuditRejectionNotice from '@/components/audit-rejection-notice/audit-rejection-notice'
 import LocationPicker from '@/components/location-picker/location-picker'
+import CoveragePicker from '@/components/location-picker/coverage-picker'
 import UploadHint from '@/components/upload-hint/upload-hint'
 import { uploadFile } from '@/services/file.service'
 import { resolveFileUrl, toServerRelativeFileUrl } from '@/utils/request'
@@ -206,7 +207,6 @@ export default function TeamFormPage() {
     </View>
   )
 
-  const locationDisplay = [extForm.locationProvince, extForm.locationCity].filter(Boolean).join(' ')
   const competitionLocationDisplay = [extForm.competitionLocationProvince, extForm.competitionLocationCity].filter(Boolean).join(' ')
 
   return (
@@ -242,18 +242,12 @@ export default function TeamFormPage() {
         <Form.Item label="主场" name="homeStadium">
           <Input placeholder="选填" clearable />
         </Form.Item>
-        <LocationPicker
-          province={extForm.locationProvince}
-          city={extForm.locationCity}
+        <CoveragePicker label="所在地" value={extForm}
           onConfirm={(p, c) => {
             set('locationProvince', p)
             set('locationCity', c)
           }}
-        >
-          <Form.Item label="所在地">
-            <View>{locationDisplay || '请选择'}</View>
-          </Form.Item>
-        </LocationPicker>
+        />
         <Form.Item label="简介" name="description">
           <TextArea placeholder="选填，介绍你的球队" maxLength={200} rows={4} showCount />
         </Form.Item>

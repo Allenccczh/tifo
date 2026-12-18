@@ -48,7 +48,7 @@ Residence region matching uses structured province/city fields first. When both 
 - `POST /teams/me/submit` validates the team name and submits review; `POST /teams/me/cancel-review` mirrors player cancellation and rejects approved profiles. Both return no profile data and use conditional state updates. Hidden teams remain hidden through save, submit and cancellation, with the owner-facing rejected/pending projection unchanged.
 - `GET /matches` -- match browse with competition, status, city, date-range, and keyword filters
 - `GET /jobs` -- approved job (招聘) browse; `GET /jobs/:id` -- job detail
-- `GET /jobs` 和 `GET /discovery/teams-agents` 支持 `regions`。参数为省份及可选城市组成的 JSON 数组，例如 `[{"province":"广东省"},{"province":"浙江省","city":"杭州市"}]`。命中任一地区即可，直辖市按全市匹配。空数组表示全国，省略时仍接受原有的 `province`、`city` 参数。球队职位按覆盖范围匹配，因此城市筛选也匹配同省全省职位和全国职位。经纪职位、球队和经纪资料仍按各自地点查询。
+- `GET /jobs` 和 `GET /discovery/teams-agents` 支持 `regions`。参数为省份及可选城市组成的 JSON 数组，例如 `[{"province":"广东省"},{"province":"浙江省","city":"杭州市"}]`。命中任一地区即可，直辖市按全市匹配。空数组表示全国，省略时仍接受原有的 `province`、`city` 参数。使用 `regions` 时，球队和经纪的资料与职位均按覆盖范围匹配。城市筛选也命中同省全省和全国的记录。旧参数仍按地点精确匹配。
 - 新版客户端使用 `POST /jobs/search` 和 `POST /discovery/teams-agents/search` 以 JSON 请求体提交筛选与分页参数，支持大量地区和职位的 `positionIds` 数组。两个搜索接口复用对应 GET 接口的筛选与返回格式。
 - `GET /ad-banners` -- enabled home banners within their time window
 - `GET /team-members/by-player/:playerId`, `GET /team-members/by-team/:teamId` -- public team-membership reads
@@ -72,7 +72,7 @@ Residence region matching uses structured province/city fields first. When both 
 
 - `GET /jobs/mine/list` and `GET /jobs/mine/:id` -- jobs managed by the current team or agent identity
 - `POST /jobs` -- create a job posting. The server binds agent postings to the authenticated, approved agent. Public agent postings also require job approval and an open deadline.
-- 球队职位使用 `locationProvince`、`locationCity` 保存区域。全国的省字段为 `全国`，全省和直辖市全市的省字段为对应省级行政区名称。选择以上范围时将城市字段显式写为空字符串。没有省市数据的旧职位仍表示未填写。
+- 球队和经纪的资料与职位使用 `locationProvince`、`locationCity` 保存区域。全国的省字段为 `全国`，全省和直辖市全市的省字段为对应省级行政区名称。选择以上范围时将城市字段显式写为空字符串。没有省市数据的旧记录仍表示未填写。
 - `PUT /jobs/:id` -- edit a job posting
 - `POST /jobs/:id/close` -- close an open posting
 - `DELETE /jobs/:id` -- delete a job posting
@@ -114,8 +114,13 @@ Residence region matching uses structured province/city fields first. When both 
 
 ### 拉新活动
 
-- `GET /referrals/tasks` 返回注册登录、球队或球员任一角色的资料评分达到 70 分、邀请好友完成招募三项进度，以及领取状态与当前用户已绑定的专属奖励链接（`rewardUrl`、`rewardNote`）。本人直接邀请注册的好友创建球队，并亲自发布一个后台审核通过、仍在发布且未删除的球队职位，即完成招募任务。
-- `POST /referrals/reward` 在三项任务全部完成后于事务内原子分配一条未发放的 `referral_reward_link` 并绑定到当前用户，返回 `{ claimed: true, claimedAt, rewardUrl, rewardNote }`；同一账号重复请求幂等返回原链接；库存耗尽返回 400。
+- `GET /referrals/tasks?page=1` 的 `invitees` 仅包含当前账号直接邀请注册的好友，按邀请记录编号从小到大每页 10 人，`page`、`pages` 为当前页和总页数。每项包含邀请顺序号 `number`、显示名 `nickname`、头像 `avatarUrl`、账号不可用标志 `unavailable`、是否已达标 `qualified`、是否建队 `teamCreated`、是否本人发布球队职位 `jobPublished` 和审核状态 `review`（`none`、`pending`、`rejected`、`approved`）。已达标好友保留全部完成状态。分页不影响全量统计和奖励上限。
+- 好友显示名和头像优先使用账号昵称和头像，缺失时分别使用未下架球队的名称和队徽。无可用资料或账号不可用时对应字段返回 `null`，不使用手机号或球员实名补位。
+
+- `GET /referrals/tasks` 返回直接邀请注册人数 `invitedCount`、累计达标人数 `qualifiedCount`、已领份数 `claimedCount`、可领份数 `claimableCount` 和上限 `rewardLimit`（10）。`rewards` 按领取序号 `sequence` 递增排列，每项包括领取时间 `claimedAt`、专属链接 `rewardUrl` 和备注 `rewardNote`。
+- 受邀人账号有效、已创建球队且亲自发布过审核通过、在招且未删除的球队职位即记一次达标。首次达标后关闭或删除职位不回退。受邀人注销后解除账号关联，保留邀请人数和历史达标计数。迁移按当时满足条件的邀请回填。邀请人球员或球队资料任一评分达到 70 分后，可领取达标人数与 10 的较小值减去已领份数，最低为 0。旧版已领计入上限，无链接的历史记录仍可补领第一份。
+- `POST /referrals/rewards/claim` 无需传数量。服务端在事务内按可领份数分配不同链接，返回更新后的进度与全部奖励，`grantedCount` 为本次实际发放数。库存不足先发已有部分，缺货返回 400，剩余资格保留。已领完重复请求返回 0 份。
+- 旧版 `GET /referrals/tasks` 的三项任务、`completedCount`、`total`、`canClaim` 和单条奖励字段仅供老客户端使用。`POST /referrals/reward` 只发第一份，重复请求返回原链接。
 - `GET /admin/referral-rewards`、`POST /admin/referral-rewards/batch`、`DELETE /admin/referral-rewards/:id`（仅管理员）：分页查询奖励链接库存与发货情况（含领取用户信息）、批量校验去重导入链接、删除未发放链接（已发放不可删除）。
 - 手机号和微信登录接受可选的 `referrerId`。服务端仅在创建新账号的事务内记录邀请归属，已注册账号登录时保持原有归属。活动进度和领取接口需要登录。
 

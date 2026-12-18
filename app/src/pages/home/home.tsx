@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo } from 'react'
+import { formatRegion } from '@/utils/region'
 import { View, Text, ScrollView } from '@tarojs/components'
 import Taro, { useLoad } from '@tarojs/taro'
 import { PullToRefresh, Divider, Tag } from '@nutui/nutui-react-taro'
@@ -118,7 +119,7 @@ export default function HomePage() {
         <EntityCard key={key} domain='team' name={profile.name} avatarName={profile.name}
           isVerified={profile.isVerified}
           avatarUrl={profile.user?.avatarUrl || undefined}
-          location={profile.locationCity || profile.locationProvince}
+          location={formatRegion(profile)}
           badge={<Tag type='info'>经纪</Tag>}
           footerLabel={AGENT_SUBJECT_LABELS[profile.subjectType]}
           onClick={onClick} />

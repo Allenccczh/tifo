@@ -4,7 +4,7 @@ import { View, Text } from '@tarojs/components'
 import { Button, Cell, CellGroup, Input, Radio, Space, TextArea, Uploader } from '@nutui/nutui-react-taro'
 import type { UploaderFileItem } from '@nutui/nutui-react-taro'
 import AuditRejectionNotice from '@/components/audit-rejection-notice/audit-rejection-notice'
-import LocationPicker from '@/components/location-picker/location-picker'
+import CoveragePicker from '@/components/location-picker/coverage-picker'
 import { getMyAgent, previewAgentProof, submitAgent, uploadAgentProof } from '@/services/agent.service'
 import { uploadFile } from '@/services/file.service'
 import { useAuthStore } from '@/stores/auth'
@@ -114,7 +114,7 @@ export default function AgentForm() {
     let submitted = false
     try {
       if (!form.name.trim()) throw new Error(`请填写${nameLabel}`)
-      if (!form.locationProvince || !form.locationCity) throw new Error('请选择所在地')
+      if (!form.locationProvince) throw new Error('请选择所在地')
       if (company && !form.proofFileId) throw new Error('请上传证明图片')
       if (company && year && (!/^\d{4}$/.test(year) || Number(year) < 1900 || Number(year) > new Date().getFullYear())) {
         throw new Error('请填写有效的成立年份')
@@ -160,10 +160,8 @@ export default function AgentForm() {
             } />
           </>
         )}
-        <LocationPicker province={form.locationProvince} city={form.locationCity}
-          onConfirm={(locationProvince, locationCity) => setForm((prev) => ({ ...prev, locationProvince, locationCity }))}>
-          <Cell title='所在地' extra={[form.locationProvince, form.locationCity].filter(Boolean).join(' ') || '请选择'} />
-        </LocationPicker>
+        <CoveragePicker cell label='所在地' value={form}
+          onConfirm={(locationProvince, locationCity) => setForm((prev) => ({ ...prev, locationProvince, locationCity }))} />
       </CellGroup>
       <CellGroup title='赛事球队资源（熟悉度从高到低）'>
         {form.resources.map((value, index) => (

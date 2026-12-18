@@ -1,7 +1,7 @@
 import { View, Text } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import { Tag } from '@nutui/nutui-react-taro'
-import { formatJobRegion } from '@/utils/job-region'
+import { formatRegion } from '@/utils/region'
 import type { Job } from '@/types'
 import './job-card.scss'
 
@@ -21,7 +21,7 @@ function formatSalary(job: Job) {
 }
 
 export default function JobCard({ job, onClick }: JobCardProps) {
-  const region = formatJobRegion(job)
+  const region = formatRegion(job)
   const handleTap = () => {
     if (onClick) {
       onClick()

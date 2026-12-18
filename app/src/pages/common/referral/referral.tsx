@@ -5,29 +5,81 @@ import { Popup } from '@nutui/nutui-react-taro'
 import { claimReferralReward, getReferralTasks } from '@/services/referral.service'
 import { authStore, useAuthStore } from '@/stores/auth'
 import { getErrorMessage } from '@/utils/error'
+import { getAvatarColor, getAvatarInitial } from '@/utils/helpers'
+import { resolveFileUrl } from '@/utils/request'
 import { captureReferralEntryCleanup, referralSharePath, rememberReferralEntry } from '@/utils/referral'
 import referralBanner from '@/assets/referral-banner.jpg'
-import type { ReferralTaskStatus } from '@/types'
+import type { ReferralProgress } from '@/types'
 import './referral.scss'
 
-const INITIAL_STATUS: ReferralTaskStatus = {
-  tasks: { registered: false, playerScore: false, invitedUser: false },
-  completedCount: 0,
-  total: 3,
-  canClaim: false,
-  claimed: false,
-  claimedAt: null,
-  rewardUrl: null,
-  rewardNote: null,
+const INITIAL_STATUS: ReferralProgress = {
+  page: 1,
+  pages: 1,
+  invitees: [],
+  invitedCount: 0,
+  qualifiedCount: 0,
+  claimedCount: 0,
+  claimableCount: 0,
+  rewardLimit: 10,
+  tasks: { playerScore: false },
+  rewards: [],
 }
 
-const TASKS = [
-  { key: 'registered', title: '完成注册登录', description: '登录找踢，开启你的足球身份' },
-  { key: 'playerScore', title: '资料评分达到 70 分', description: '球队或球员资料，任一角色达标即可' },
-  { key: 'invitedUser', title: '邀请好友完成球队招募', description: '你直接邀请注册的好友创建球队，并亲自发布一个通过后台审核的招募职位' },
-] as const
-
 const isH5 = process.env.TARO_ENV === 'h5'
+
+type Invitee = ReferralProgress['invitees'][number]
+const reviewLabels = { none: '未提交', pending: '审核中', rejected: '未通过', approved: '已通过' }
+
+function inviteeStatus(friend: Invitee) {
+  if (friend.qualified) return '已达标'
+  if (friend.unavailable) return '不可用'
+  if (!friend.teamCreated) return '待建队'
+  if (!friend.jobPublished) return '待发布'
+  return reviewLabels[friend.review]
+}
+
+function InviteeAvatar({ friend }: { friend: Invitee }) {
+  const [failedUrl, setFailedUrl] = useState('')
+  const src = resolveFileUrl(friend.avatarUrl)
+  const name = friend.nickname || String(friend.number)
+  if (src && src !== failedUrl) {
+    return <Image className='invitee-avatar' src={src} mode='aspectFill' onError={() => setFailedUrl(src)} />
+  }
+  return (
+    <Text className='invitee-avatar' style={{ backgroundColor: getAvatarColor(name) }}>
+      {friend.nickname ? getAvatarInitial(name) : name}
+    </Text>
+  )
+}
+
+function InviteeSteps({ friend }: { friend: Invitee }) {
+  const steps = [
+    ['注册', '已注册', true],
+    ['创建球队', friend.teamCreated ? '已创建' : '未创建', friend.teamCreated],
+    ['本人发布职位', friend.jobPublished ? '已发布' : '未发布', friend.jobPublished],
+    ['职位审核', reviewLabels[friend.review], friend.review === 'approved'],
+  ] as const
+  return (
+    <View className='invitee-detail'>
+      <View className='invitee-detail__name'>
+        <InviteeAvatar friend={friend} />
+        <Text>{friend.nickname && `${friend.nickname} · `}好友 {friend.number}</Text>
+      </View>
+      {friend.unavailable && !friend.qualified ? (
+        <Text>账号已不可用，未达标</Text>
+      ) : (
+        <View className='invitee-detail__steps'>
+          {steps.map(([label, value, done]) => (
+            <View key={label} className='invitee-detail__step'>
+              <Text>{label}</Text>
+              <Text className={done ? 'invitee-detail__done' : 'invitee-detail__todo'}>{value}</Text>
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  )
+}
 
 function formatClaimedTime(iso: string | null): string {
   if (!iso) return ''
@@ -38,24 +90,27 @@ function formatClaimedTime(iso: string | null): string {
 }
 
 export default function ReferralPage() {
-  const [status, setStatus] = useState<ReferralTaskStatus>(INITIAL_STATUS)
+  const [status, setStatus] = useState<ReferralProgress>(INITIAL_STATUS)
+  const [selected, setSelected] = useState(1)
   const [loading, setLoading] = useState(false)
-  const [loadError, setLoadError] = useState(false)
+  const [failedPage, setFailedPage] = useState<number>()
   const [claiming, setClaiming] = useState(false)
   const [rewardPopupOpen, setRewardPopupOpen] = useState(false)
   const signedIn = useAuthStore((state) => Boolean(state.token && !state.isGuest))
   const clearEntryOnUnload = useRef<() => void>()
 
-  const loadStatus = useCallback(async () => {
+  const loadStatus = useCallback(async (page: number, refresh = false) => {
     const clearEntry = captureReferralEntryCleanup()
     clearEntryOnUnload.current = clearEntry
-    setLoading(true)
-    setLoadError(false)
+    if (!refresh) setLoading(true)
+    setFailedPage(undefined)
     try {
-      setStatus(await getReferralTasks())
+      const result = await getReferralTasks(page)
+      if (!Array.isArray(result.rewards)) throw new Error('活动数据版本不兼容')
+      setStatus(result)
       clearEntry()
     } catch {
-      setLoadError(true)
+      setFailedPage(page)
     } finally {
       setLoading(false)
     }
@@ -70,54 +125,48 @@ export default function ReferralPage() {
   useUnload(() => clearEntryOnUnload.current?.())
 
   useDidShow(() => {
-    if (authStore.getState().token && !authStore.getState().isGuest) void loadStatus()
+    if (authStore.getState().token && !authStore.getState().isGuest) void loadStatus(status.page)
   })
 
   useShareAppMessage(() => ({
-    title: '邀请好友加入找踢，一起连接足球圈',
+    title: '动动手指，你的星巴克【找踢】包了！',
     path: referralSharePath(signedIn ? authStore.getState().userId : null),
   }))
 
   const handleRewardAction = async () => {
-    if (status.claimed && status.rewardUrl) {
-      setRewardPopupOpen(true)
-      return
-    }
-    if (claiming || !status.canClaim) return
+    if (claiming || !status.claimableCount) return
     setClaiming(true)
     try {
       const result = await claimReferralReward()
-      setStatus((current) => ({
-        ...current,
-        claimed: true,
-        canClaim: false,
-        claimedAt: result.claimedAt,
-        rewardUrl: result.rewardUrl,
-        rewardNote: result.rewardNote,
-      }))
+      setStatus(current => ({ ...current, ...result }))
       setRewardPopupOpen(true)
-      Taro.showToast({ title: '领取成功', icon: 'success' })
+      const partial = result.grantedCount > 0 && result.claimableCount > 0
+      Taro.showToast({
+        title: partial ? `已领取 ${result.grantedCount} 份，剩余 ${result.claimableCount} 份补货后可领`
+          : result.grantedCount ? `已领取 ${result.grantedCount} 份` : '暂无新增奖励',
+        icon: 'none',
+      })
+      await loadStatus(page, true)
     } catch (error) {
       Taro.showToast({ title: getErrorMessage(error, '领取失败，请稍后重试'), icon: 'none' })
-      await loadStatus()
+      await loadStatus(status.page)
     } finally {
       setClaiming(false)
     }
   }
 
-  const copyRewardLink = async () => {
-    if (!status.rewardUrl) return
+  const copyRewardLink = async (rewardUrl: string) => {
     try {
-      await Taro.setClipboardData({ data: status.rewardUrl })
+      await Taro.setClipboardData({ data: rewardUrl })
       Taro.showToast({ title: '链接已复制，请粘贴到浏览器或微信打开', icon: 'none' })
     } catch {
       Taro.showToast({ title: '复制失败，请长按链接手动复制', icon: 'none' })
     }
   }
 
-  const openRewardLinkInH5 = () => {
-    if (!status.rewardUrl || !/^https?:\/\//i.test(status.rewardUrl)) return
-    window.open(status.rewardUrl, '_blank', 'noopener,noreferrer')
+  const openRewardLinkInH5 = (rewardUrl: string) => {
+    if (!rewardUrl || !/^https?:\/\//i.test(rewardUrl)) return
+    window.open(rewardUrl, '_blank', 'noopener,noreferrer')
   }
 
   const copyInvite = async () => {
@@ -131,9 +180,16 @@ export default function ReferralPage() {
     }
   }
 
-  const hasClaimedLink = Boolean(status.claimed && status.rewardUrl)
-  const rewardBtnDisabled = !hasClaimedLink && (claiming || !status.canClaim)
-  const claimedTimeText = formatClaimedTime(status.claimedAt)
+  const { invitedCount, qualifiedCount, rewardLimit, claimedCount, claimableCount } = status
+  const { invitees = [], page = 1, pages = 1 } = status
+  const active = invitees.find(friend => friend.number === selected) ?? invitees[0]
+  const progress = Math.min(qualifiedCount, rewardLimit)
+  const rewardBtnDisabled = claiming || !claimableCount
+  const rules = [
+    '注册并登录【找踢 Find Team】小程序。',
+    '球员或球队档案评分达到 70 分，任一角色达标即可。',
+    <>邀请好友通过邀请链接注册、创建<Text style={{ fontWeight: 700 }}>球队</Text>，发布通过审核的职位。</>,
+  ]
 
   return (
     <View className='referral-page'>
@@ -141,44 +197,80 @@ export default function ReferralPage() {
         <Image className='referral-hero__image' src={referralBanner} mode='aspectFill' />
         <View className='referral-hero__copy'>
           <Text className='referral-hero__title'>邀请好友加入找踢</Text>
-          <Text className='referral-hero__subtitle'>完成 3 项任务即可领取奖励</Text>
+          <Text className='referral-hero__subtitle'>每位好友达标可领 1 份奖励，最多 {rewardLimit} 份</Text>
         </View>
       </View>
 
-      {loadError ? (
-        <Button className='referral-share' onClick={loadStatus}>任务状态加载失败，点击重试</Button>
+      {failedPage ? (
+        <Button className='referral-share' onClick={() => loadStatus(failedPage)}>拉新进度加载失败，点击重试</Button>
       ) : loading ? (
-        <Text className='referral-feedback'>正在加载任务进度…</Text>
+        <Text className='referral-feedback'>正在加载拉新进度…</Text>
       ) : <>
         <View className='referral-progress'>
+          <Text className='referral-card__title'>我的拉新进度</Text>
+          <View className='referral-progress__stats'>
+            {[
+              ['已邀请', invitedCount, '人'],
+              ['已完成', qualifiedCount, '人'],
+              ['已领取', claimedCount, '杯'],
+            ].map(([label, count, unit]) => (
+              <View key={label} className='referral-progress__stat'>
+                <Text>{label}</Text>
+                <View><Text className='referral-progress__count'>{count}</Text> {unit}</View>
+              </View>
+            ))}
+          </View>
           <View className='referral-progress__top'>
-            <Text>任务进度</Text>
-            <Text>{status.completedCount}/{status.total}</Text>
+            <Text>星巴克⭐薅薅薅薅薅薅薅薅薅薅⭐</Text>
+            <Text>{progress} / {rewardLimit}</Text>
           </View>
           <View className='referral-progress__track'>
-            <View className='referral-progress__value' style={{ width: `${status.completedCount / status.total * 100}%` }} />
+            {Array.from({ length: rewardLimit }, (_, index) => (
+              <View key={index} className={`referral-progress__segment${index < progress ? ' referral-progress__segment--filled' : ''}`} />
+            ))}
           </View>
         </View>
 
+        {active && (
+          <View className='invitees'>
+            <View className='invitees__header'>
+              <Text className='referral-card__title'>好友进度</Text>
+              {pages > 1 && (
+                <View className='invitees__pages'>
+                  <Button className='invitees__nav' disabled={page === 1 || claiming} onClick={() => loadStatus(page - 1)}>上一页</Button>
+                  <Text>{page}/{pages}</Text>
+                  <Button className='invitees__nav' disabled={page === pages || claiming} onClick={() => loadStatus(page + 1)}>下一页</Button>
+                </View>
+              )}
+            </View>
+            <View className='invitees__grid' style={{ gridTemplateColumns: `repeat(${Math.min(5, Math.max(2, invitees.length))}, minmax(0, 1fr))` }}>
+              {invitees.map(friend => (
+                <Button
+                  key={friend.number}
+                  className={`invitees__option${friend.qualified ? ' invitees__option--done' : ''}${friend === active ? ' invitees__option--active' : ''}`}
+                  onClick={() => setSelected(friend.number)}
+                >
+                  <InviteeAvatar friend={friend} />
+                  <Text className='invitees__label'>{friend.nickname || `好友${friend.number}`}</Text>
+                  <Text>{inviteeStatus(friend)}</Text>
+                </Button>
+              ))}
+            </View>
+            <InviteeSteps friend={active} />
+          </View>
+        )}
+
         <View className='referral-card'>
-          <Text className='referral-card__title'>拉新任务</Text>
-          {TASKS.map((task, index) => {
-            const completed = status.tasks[task.key]
-            return (
-              <View className='referral-task' key={task.key}>
-                <View className={`referral-task__badge${completed ? ' referral-task__badge--done' : ''}`}>
-                  {completed ? '✓' : index + 1}
-                </View>
-                <View className='referral-task__copy'>
-                  <Text className='referral-task__title'>{task.title}</Text>
-                  <Text className='referral-task__description'>{task.description}</Text>
-                </View>
-                <Text className={`referral-task__status${completed ? ' referral-task__status--done' : ''}`}>
-                  {completed ? '已完成' : '未完成'}
-                </Text>
-              </View>
-            )
-          })}
+          <Text className='referral-card__title'>活动规则</Text>
+          {rules.map((rule, index) => (
+            <View className='referral-task' key={index}>
+              <Text className='referral-task__badge'>{index + 1}</Text>
+              <Text>{rule}</Text>
+            </View>
+          ))}
+          <View className='referral-task'>
+            <Text>每位达标好友计 1 份奖励，同 1 好友只计 1 次，每人最多领取 {rewardLimit} 份。</Text>
+          </View>
         </View>
 
         <View className='referral-reward'>
@@ -188,10 +280,15 @@ export default function ReferralPage() {
             disabled={rewardBtnDisabled}
             onClick={handleRewardAction}
           >
-            {hasClaimedLink ? '打开兑换券领取界面' : '领取奖励'}
+            {claimedCount >= rewardLimit ? '已达奖励上限' : `领取奖励（${claimableCount} 份）`}
           </Button>
-          {hasClaimedLink && (
-            <Text className='referral-reward__hint'>已发放专属兑换券链接，可随时反复点击查看</Text>
+          {signedIn && !status.tasks.playerScore && progress > claimedCount && !claimableCount && (
+            <Text className='referral-reward__hint'>你的球员或球队资料评分达到 70 分后即可领取</Text>
+          )}
+          {claimedCount > 0 && (
+            <Button className='referral-reward__history' onClick={() => setRewardPopupOpen(true)}>
+              查看已领取奖励（{claimedCount} 份）
+            </Button>
           )}
         </View>
       </>}
@@ -203,42 +300,28 @@ export default function ReferralPage() {
       )}
 
       <Popup
-        visible={rewardPopupOpen && hasClaimedLink}
+        visible={rewardPopupOpen && claimedCount > 0}
         position='bottom'
         round
         closeable
         onClose={() => setRewardPopupOpen(false)}
       >
         <View className='referral-popup'>
-          <Text className='referral-popup__title'>专属兑换券已发放</Text>
-          {status.rewardNote && (
-            <Text className='referral-popup__note'>{status.rewardNote}</Text>
-          )}
-          {claimedTimeText && (
-            <Text className='referral-popup__time'>领取时间：{claimedTimeText}</Text>
-          )}
-
-          <View className='referral-popup__url-box'>
-            <Text className='referral-popup__url-label'>专属兑换链接</Text>
-            <Text className='referral-popup__url' selectable userSelect>{status.rewardUrl}</Text>
-          </View>
-
-          <View className='referral-popup__steps'>
-            <Text className='referral-popup__step'>1. 复制上方专属兑换链接（仅限本人使用，可随时在此页重开查看）</Text>
-            <Text className='referral-popup__step'>2. 粘贴至手机浏览器或微信聊天窗口打开，即可领取对应兑换券</Text>
-          </View>
-
-          {isH5 && (
-            <Button className='referral-popup__primary' onClick={openRewardLinkInH5}>
-              立即前往领取兑换券
-            </Button>
-          )}
-          <Button
-            className={isH5 ? 'referral-popup__secondary' : 'referral-popup__primary'}
-            onClick={copyRewardLink}
-          >
-            复制兑换链接
-          </Button>
+          <Text className='referral-popup__title'>已领取奖励（{claimedCount} 份）</Text>
+          <Text className='referral-popup__instructions'>复制专属链接，粘贴到浏览器或微信打开即可兑换。链接仅限本人使用。</Text>
+          {status.rewards.slice().reverse().map(({ sequence, claimedAt, rewardNote, rewardUrl }) => (
+            <View key={sequence} className='referral-popup__url-box'>
+              <Text className='referral-popup__note'>第 {sequence} 份{rewardNote ? ` · ${rewardNote}` : ''}</Text>
+              <Text className='referral-popup__time'>{formatClaimedTime(claimedAt)}</Text>
+              <Text className='referral-popup__url' selectable userSelect>{rewardUrl}</Text>
+              <View className='referral-popup__actions'>
+                {isH5 && (
+                  <Button className='referral-popup__secondary' onClick={() => openRewardLinkInH5(rewardUrl)}>前往兑换</Button>
+                )}
+                <Button className='referral-popup__primary' onClick={() => copyRewardLink(rewardUrl)}>复制兑换链接</Button>
+              </View>
+            </View>
+          ))}
         </View>
       </Popup>
     </View>

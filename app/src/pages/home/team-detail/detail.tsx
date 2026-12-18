@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { formatRegion, regionCity } from '@/utils/region'
 import { View, Text, Image, ScrollView } from '@tarojs/components'
 import Taro, { useLoad } from '@tarojs/taro'
 import { Cell, CellGroup, Tag, Avatar, Button, Space } from '@nutui/nutui-react-taro'
@@ -103,7 +104,7 @@ export default function TeamDetailPage() {
 
       {/* Basic info */}
       <CellGroup title="基本信息" style={{ marginTop: '12px' }}>
-        <Cell title="所在地" extra={[team.locationProvince, team.locationCity, team.locationDistrict].filter(Boolean).join(' ')} />
+        <Cell title="所在地" extra={[formatRegion(team, true), regionCity(team) && team.locationDistrict].filter(Boolean).join(' ')} />
         {team.homeStadium && <Cell title="主场" extra={team.homeStadium} />}
         {registrationTypes.length > 0 && <Cell title="注册主体" extra={registrationTypes.join(' / ')} />}
         {formerNames.length > 0 && <Cell title="曾用名" description={formerNames.join(', ')} />}

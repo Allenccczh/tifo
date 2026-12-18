@@ -26,6 +26,7 @@ import { getEncryptionKey } from '../../config/secrets.config';
 import { DeliveryService } from '../review-notification/delivery.service';
 import { ConfigService } from '@nestjs/config';
 import { finishProfileReview, settleJobReview } from '../profile-review/profile-review-round';
+import { recordReferralCompletion } from '../referral/referral-completion';
 
 function matchTeamNames(
   side: 'home' | 'away', team: { teamName: string; teamShortName: string | null }, customShort?: string,
@@ -601,9 +602,10 @@ export class AdminService {
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) throw new NotFoundException('User not found');
 
-    const updated = await this.prisma.user.update({
-      where: { id },
-      data: dto,
+    const updated = await this.prisma.$transaction(async tx => {
+      const result = await tx.user.update({ where: { id }, data: dto });
+      if (dto.isActive && !user.isActive) await recordReferralCompletion(tx, id);
+      return result;
     });
 
     await this.prisma.auditLog.create({
@@ -832,7 +834,11 @@ export class AdminService {
   async createJob(data: any) {
     if (data.agentId != null || data.agent != null) throw new BadRequestException('经纪职位由经纪发布');
     if (data.teamId == null && data.team == null) throw new BadRequestException('请选择发布球队');
-    return this.prisma.job.create({ data });
+    return this.prisma.$transaction(async tx => {
+      const job = await tx.job.create({ data });
+      if (job.publishedById) await recordReferralCompletion(tx, job.publishedById);
+      return job;
+    });
   }
 
   private async lockJobForModeration(tx: Prisma.TransactionClient, id: number, agentId: number | null) {
@@ -860,6 +866,7 @@ export class AdminService {
         await finishProfileReview(tx, 'job', id, 'cancel');
       }
       await settleJobReview(tx, updated);
+      if (updated.publishedById) await recordReferralCompletion(tx, updated.publishedById);
       await tx.auditLog.create({
         data: {
           operatorId,
@@ -916,6 +923,7 @@ export class AdminService {
         },
       });
       await settleJobReview(tx, updated);
+      if (updated.publishedById) await recordReferralCompletion(tx, updated.publishedById);
 
       await tx.auditLog.create({
         data: {

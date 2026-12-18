@@ -11,6 +11,10 @@ describe('agent completeness score', () => {
     expect(calcAgentProfileScore({ ...common, subjectType: 'company', foundedYear: 2020 })).toBe(100);
   });
 
+  it.each(['全国', '广东省', '北京市'])('counts %s without a city as complete', locationProvince => {
+    expect(calcAgentProfileScore({ ...common, subjectType: 'company', foundedYear: 2020, locationProvince, locationCity: '' })).toBe(100);
+  });
+
   it('awards partial personal basics and ignores company-only fields', () => {
     expect(calcAgentProfileScore({ ...common, subjectType: 'individual', nationality: '中国', foundedYear: 2020 })).toBe(95);
     expect(calcAgentProfileScore({ ...common, subjectType: 'company', nationality: '中国', gender: 2 })).toBe(90);
@@ -19,7 +23,7 @@ describe('agent completeness score', () => {
   it('drops points for blanks and ignores certification and private proof', () => {
     expect(calcAgentProfileScore({
       ...common, subjectType: 'individual', isVerified: true, proofFileId: 1,
-      galleryUrls: [' ', null], resources: '["  "]', locationCity: '  ',
+      galleryUrls: [' ', null], resources: '["  "]', locationProvince: '  ', locationCity: '',
     })).toBe(50);
     expect(calcAgentProfileScore(null)).toBe(0);
   });
