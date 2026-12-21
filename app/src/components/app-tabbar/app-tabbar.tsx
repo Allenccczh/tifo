@@ -1,3 +1,4 @@
+import { useOfficial, watchOfficial } from '@/stores/official'
 import { useEffect } from 'react'
 import Taro from '@tarojs/taro'
 import { Tabbar } from '@nutui/nutui-react-taro'
@@ -50,7 +51,9 @@ const tabs = [
 
 function AppTabbar({ current }: AppTabbarProps) {
   const currentIndex = tabs.findIndex((tab) => tab.key === current)
-  const unreadTotal = useUnreadStore((s) => s.total)
+  const officialCount = useOfficial(s => s.items.filter(item => !item.read).length)
+  const unreadTotal = useUnreadStore((s) => s.total) + officialCount
+  useEffect(watchOfficial, [])
 
   useEffect(() => {
     unreadStore.getState().ensureSubscribed()

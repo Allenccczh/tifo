@@ -116,6 +116,7 @@ export default defineAppConfig({
         'introduction/about',
         'introduction/manual',
         'introduction/visibility',
+        'official/official',
         'referral/referral',
         'contact/contact',
       ],

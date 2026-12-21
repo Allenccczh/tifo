@@ -1,0 +1,13 @@
+@import '@/styles/tifo-variables.scss';
+.notices { min-height:100vh; background:$color-surface-warm-soft; padding:0 14px 32px; color:$color-brand-deep; }
+.notice-bar,.notice-foot { display:flex; align-items:center; justify-content:space-between; color:#68786e; font-size:13px; }
+.notice-bar { padding:16px 2px 0; }
+.notice-time { text-align:center; font-size:12px; padding:18px 0 10px; color:#748176; }
+.notice-card { border-radius:16px; background:$color-surface-cream-soft; border:1px solid $color-surface-cream-strong; padding:16px 16px 0; box-shadow:0 3px 12px rgba(20,53,42,.04); overflow-wrap:anywhere; }
+.notice-title { font-size:17px; font-weight:650; line-height:1.5; margin-bottom:12px; }
+.notice-dot { display:inline-block; width:8px; height:8px; background:#df483a; border-radius:50%; margin:0 7px 2px 0; }
+.notice-image { display:block; width:100%; border-radius:10px; margin-bottom:10px; }
+.notice-body { white-space:pre-wrap; font-size:14px; line-height:1.65; color:#475950; }
+.notice-foot { border-top:1px solid $color-surface-cream-strong; margin-top:12px; }
+.notice-foot text { padding:13px 0; }
+.notice-action { color:#08704c; font-weight:600; }

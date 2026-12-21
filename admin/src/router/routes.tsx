@@ -53,6 +53,7 @@ export const routes: RouteObject[] = [
           { path: 'content/jobs/:id', element: <JobEditPage /> },
           { path: 'content/applications', element: <ApplicationListPage /> },
           { path: 'content/ad-banners', element: <AdBannerListPage /> },
+          ...(import.meta.env.DEV ? [{ path: 'content/official', element: <iframe title="官方消息管理" src="http://127.0.0.1:39998/admin/official" style={{width:'100%',height:'85vh',border:0}} /> }] : []),
           { path: 'content/ad-banners/:id', element: <AdBannerEditPage /> },
           { path: 'content/referral-rewards', element: <ReferralRewardListPage /> },
           { path: 'content/dict', element: <DictPage /> },

@@ -1,3 +1,6 @@
+import { useOfficial } from '@/stores/official'
+import logo from '@/assets/logo/zhaoti.png'
+import { Image } from '@tarojs/components'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { View, Text } from '@tarojs/components'
 import Taro, { useDidShow, useLoad } from '@tarojs/taro'
@@ -27,6 +30,9 @@ function previewText(msg: ChatMessage): string {
 }
 
 export default function ChatListPage() {
+  const { items, offline } = useOfficial()
+  const count = items.filter(item => !item.read).length
+  const last = items[0]
   const [conversations, setConversations] = useState<ChatConversation[]>([])
   const [isLegacy, setIsLegacy] = useState(false)
   const scopeRef = useRef<'role' | 'legacy'>('role')
@@ -82,6 +88,20 @@ export default function ChatListPage() {
           {isLegacy ? '返回消息' : '历史会话'}
         </Button>
       </View>
+      {!isLegacy && <View className="chat-list__item official-row" onClick={() => Taro.navigateTo({url:'/pages/common/official/official'})}>
+        <Image className="official-logo" src={logo} mode="aspectFit" />
+        <View className="chat-list__body">
+          <View className="chat-list__meta">
+            <Text className="chat-list__name">找踢官方助手</Text>
+            <Text className="official-cert">✓ 官方认证</Text>
+            <Text className="chat-list__time">{last && formatConvTime(Math.floor(last.time / 1000))}</Text>
+          </View>
+          <View className="chat-list__footer">
+            <Text className="chat-list__preview">{last?.title || (offline ? '本地助手未连接，点击重试' : '暂无官方消息')}</Text>
+            {count > 0 && <Text className="official-count">{count > 99 ? '99+' : count}</Text>}
+          </View>
+        </View>
+      </View>}
       {conversations.length === 0
         ? <TifoEmpty description={isLegacy ? '暂无历史会话' : '暂无消息'} />
         : (

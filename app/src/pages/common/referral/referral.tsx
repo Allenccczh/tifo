@@ -1,3 +1,4 @@
+import { officialApi } from '@/stores/official'
 import { useCallback, useRef, useState } from 'react'
 import { Button, Image, Text, View } from '@tarojs/components'
 import Taro, { useDidShow, useLoad, useShareAppMessage, useUnload } from '@tarojs/taro'
@@ -116,7 +117,9 @@ export default function ReferralPage() {
     }
   }, [])
 
+  const sourceNotice = useRef('')
   useLoad((options) => {
+    sourceNotice.current = options?.notice || ''
     const { token, isGuest } = authStore.getState()
     rememberReferralEntry(options?.ref, Boolean(token && !isGuest))
     clearEntryOnUnload.current = captureReferralEntryCleanup()
@@ -138,6 +141,9 @@ export default function ReferralPage() {
     setClaiming(true)
     try {
       const result = await claimReferralReward()
+      if (result.grantedCount && sourceNotice.current && process.env.TARO_APP_LOCAL_MOCK === '1') {
+        void officialApi('convert', sourceNotice.current).catch(() => {})
+      }
       setStatus(current => ({ ...current, ...result }))
       setRewardPopupOpen(true)
       const partial = result.grantedCount > 0 && result.claimableCount > 0

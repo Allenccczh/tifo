@@ -38,6 +38,7 @@ const menuRoutes = {
         { path: '/content/jobs', name: '职位管理', icon: <SolutionOutlined /> },
         { path: '/content/applications', name: '投递记录', icon: <SolutionOutlined /> },
         { path: '/content/ad-banners', name: '广告位', icon: <PictureOutlined /> },
+        ...(import.meta.env.DEV ? [{ path: '/content/official', name: '官方消息管理', icon: <GiftOutlined /> }] : []),
         { path: '/content/referral-rewards', name: '拉新奖励链接', icon: <GiftOutlined /> },
         { path: '/content/dict', name: '字典数据', icon: <BookOutlined /> },
         { path: '/content/competition-suggestions', name: '赛事征集', icon: <TrophyOutlined /> },

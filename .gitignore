@@ -71,3 +71,5 @@ server/.deploy-scripts/
 /server/ssl/key.pem
 deployment/login-to-server.md
 server/.secrets/
+
+/server/local/official-*.json*

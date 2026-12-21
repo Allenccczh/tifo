@@ -1,0 +1,25 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>官方消息管理 · 找踢</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><img src="/logo"><strong>找踢 · 运营后台</strong><span>内容管理　/　官方消息管理</span><b>本地模拟 · 12 个账号</b></header>
+<main><div class="line"><h1>官方消息管理</h1><button id="new">＋ 新建消息</button></div>
+<section id="summary"></section>
+<article><div class="line"><h2>消息记录</h2><select id="filter"><option value="">全部状态</option><option>草稿</option><option>定时中</option><option>已发送</option><option>已撤回</option><option>已取消</option></select></div>
+<div class="scroll"><table><thead><tr><th>消息 / 时间</th><th>状态</th><th>接收对象</th><th>送达</th><th>已读 / 未读</th><th>阅读率</th><th>点击 / 点击率</th><th>转化 / 转化率</th><th>操作</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p>送达按模拟账号计，阅读率和点击率以送达人数为分母。转化指从消息进入拉新页后领取模拟奖励，转化率按点击人数计算。撤回保留历史统计。</p>
+<p>分群使用独立模拟的活跃天数和档案分数。当前小程序使用杭州球员林远，档案完成度 95%，今日活跃。定时任务需保持本机服务运行，重启后会补发到期任务。</p></article></main>
+<dialog id="editor"><div class="line"><h2 id="heading">新建消息</h2><button class="plain" id="close">关闭</button></div>
+<div class="grid"><form id="form">
+<label>消息标题<input id="title" required maxlength="80" placeholder="用一句话概括消息"></label>
+<label>正文<textarea id="body" rows="4" maxlength="2000" placeholder="支持换行，可只发标题和配图"></textarea></label>
+<label>配图<select id="image"><option value="">无配图</option><option value="banner">星巴克活动 Banner</option><option value="upload">本机图片（PNG、JPG、WebP，最多 1 MB）</option></select></label>
+<input type="file" accept="image/png,image/jpeg,image/webp" id="file" hidden>
+<label>小程序页面<select id="link"></select></label>
+<div class="pair"><label>接收身份<select id="role"><option>全部</option><option>球员</option><option>球队</option></select></label><label>城市<select id="city"><option value="">全部城市</option></select></label>
+<label>最近活跃<select id="days"><option value="0">不限</option><option value="1">近 1 天</option><option value="7">近 7 天</option><option value="30">近 30 天</option></select></label>
+<label>档案完成度至少（%）<input id="score" type="number" min="0" max="100" value="0" required></label></div>
+<label>定时发送（留空立即发送）<input type="datetime-local" id="time"></label>
+</form>
+<aside><h3>小程序预览</h3><div class="card"><strong id="pt"></strong><img id="pi" hidden><div id="pb"></div><footer id="pl"></footer></div>
+<p id="estimate"></p><p id="target"></p></aside></div>
+<div class="actions"><button id="save" class="secondary">保存草稿</button><button id="send">预览并确认发送</button></div></dialog>
+<dialog id="confirm"><h2>确认发送到模拟账号？</h2><div id="confirmText"></div><div class="actions"><button id="cancel" class="secondary">返回编辑</button><button id="commit">确认发送</button></div></dialog>
+<script src="/admin.js"></script></body></html>
