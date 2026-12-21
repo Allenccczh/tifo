@@ -171,6 +171,10 @@ describe('ReferralPage reward link claiming', async () => {
   it('shows actual counts and keeps the rules independent of progress', async () => {
     getReferralTasksMock.mockResolvedValue({ ...initial, claimedCount: 2, claimableCount: 3, rewards: [reward(1), reward(2)] })
     await renderAndShow()
+    const heroImage = container.querySelector<HTMLImageElement>('.referral-hero__image')
+    expect(heroImage?.getAttribute('src')).toBeTruthy()
+    expect(container.querySelector('.referral-hero__copy')).toBeNull()
+    expect(container.querySelector('.referral-hero')?.textContent).toBe('')
     const stats = Array.from(container.querySelectorAll('.referral-progress__stat'), el => el.textContent)
     expect(stats).toEqual(['已邀请8 人', '已完成5 人', '已领取2 杯'])
     expect(container.querySelectorAll('.referral-task__badge')).toHaveLength(3)

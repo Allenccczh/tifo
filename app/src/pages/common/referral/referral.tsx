@@ -194,11 +194,7 @@ export default function ReferralPage() {
   return (
     <View className='referral-page'>
       <View className='referral-hero'>
-        <Image className='referral-hero__image' src={referralBanner} mode='aspectFill' />
-        <View className='referral-hero__copy'>
-          <Text className='referral-hero__title'>邀请好友加入找踢</Text>
-          <Text className='referral-hero__subtitle'>每位好友达标可领 1 份奖励，最多 {rewardLimit} 份</Text>
-        </View>
+        <Image className='referral-hero__image' src={referralBanner} mode='widthFix' />
       </View>
 
       {failedPage ? (
