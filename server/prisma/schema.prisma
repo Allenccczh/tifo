@@ -457,6 +457,7 @@ model AgentProof {
 }
 
 model Job {
+  recruitment   Json?
   id            Int       @id @default(autoincrement()) @db.UnsignedInt
   teamId        Int?      @map("team_id") @db.UnsignedInt
   agentId       Int?      @map("agent_id") @db.UnsignedInt

@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo } from 'react'
 import { formatRegion } from '@/utils/region'
 import { View, Text, ScrollView } from '@tarojs/components'
-import Taro, { useLoad } from '@tarojs/taro'
+import Taro, { useLoad, useDidShow } from '@tarojs/taro'
 import { PullToRefresh, Divider, Tag } from '@nutui/nutui-react-taro'
 import { IconBriefcase, IconShield, IconJersey } from '@/components/icons/tifo-icons'
 import PlayerCard from '@/components/player-card/player-card'
@@ -77,6 +77,7 @@ export default function HomePage() {
   }
 
   const { load, loadMore, refresh } = activeList
+  useDidShow(()=>{ if(tab==='job' && !jobHook.loading) void jobHook.load(currentState) })
 
   const handleSearch = useCallback((val: string) => {
     applyTabState(tab, (state) => ({
@@ -109,7 +110,7 @@ export default function HomePage() {
 
   const cards = tab === 'job' ? (
     jobHook.items.map((job) => (
-      <JobCard key={job.id} job={job} onClick={() => navigateToDetail(`/pages/home/job-detail/detail?id=${job.id}`)} />
+      <JobCard positions={positions} key={job.id} job={job} onClick={() => navigateToDetail(`/pages/home/job-detail/detail?id=${job.id}`)} />
     ))
   ) : tab === 'team' ? (
     Array.from(new Map(teamAgentHook.items.map(item => [`${item.type}-${item.profile.id}`, item])), ([key, { type, profile }]) => {
@@ -144,6 +145,10 @@ export default function HomePage() {
   const listContent = (
     <View className="home-list-content">
       {failedFirstPage && retry}
+      {tab==='job' && process.env.TARO_APP_LOCAL_MOCK==='1' && <View className="recruit-tools">
+        <View onClick={()=>Taro.navigateTo({url:'/pages/profile/team/job-form/job-form'})}>＋ 发布招募</View>
+        <View onClick={()=>Taro.navigateTo({url:'/pages/profile/team/jobs/jobs'})}>我的招募　›</View>
+      </View>}
       {cards}
       {!failedFirstPage && retry}
       {!cards.length && !activeList.failedPage && (activeList.loading ? (

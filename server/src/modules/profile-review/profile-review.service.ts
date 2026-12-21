@@ -34,7 +34,7 @@ export class ProfileReviewService {
         where: reviewableJob(jobId, userId),
         select: { status: true, auditStatus: true, rejectReason: true },
       });
-      if (!job) throw new NotFoundException('未找到该职位');
+      if (!job) throw new NotFoundException('未找到该招募');
       if (job.status === 'published' && job.auditStatus === 0) return openProfileReview(tx, 'job', jobId, userId);
       const outcome = job.status !== 'published' ? 'cancel' : job.auditStatus === 1 ? 'approve' : 'reject';
       const result = { kind: 'job', profileId: jobId, userId, outcome };

@@ -57,8 +57,8 @@ function InviteeSteps({ friend }: { friend: Invitee }) {
   const steps = [
     ['注册', '已注册', true],
     ['创建球队', friend.teamCreated ? '已创建' : '未创建', friend.teamCreated],
-    ['本人发布职位', friend.jobPublished ? '已发布' : '未发布', friend.jobPublished],
-    ['职位审核', reviewLabels[friend.review], friend.review === 'approved'],
+    ['本人发布招募', friend.jobPublished ? '已发布' : '未发布', friend.jobPublished],
+    ['招募审核', reviewLabels[friend.review], friend.review === 'approved'],
   ] as const
   return (
     <View className='invitee-detail'>
@@ -194,7 +194,7 @@ export default function ReferralPage() {
   const rules = [
     '注册并登录【找踢 Find Team】小程序。',
     '球员或球队档案评分达到 70 分，任一角色达标即可。',
-    <>邀请好友通过邀请链接注册、创建<Text style={{ fontWeight: 700 }}>球队</Text>，发布通过审核的职位。</>,
+    <>邀请好友通过邀请链接注册、创建<Text style={{ fontWeight: 700 }}>球队</Text>，发布通过审核的招募。</>,
   ]
 
   return (

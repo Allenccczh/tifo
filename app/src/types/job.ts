@@ -1,6 +1,8 @@
 import type { PlayerRegionFilter } from './player'
 
 export interface Job {
+  recruitment?: Record<string, any>
+
   id: number;
   teamId: number | null;
   agentId?: number | null;
@@ -27,6 +29,8 @@ export interface Job {
     userId: number;        // User.id (used for chat peerId)
     teamName: string;
     teamShortName?: string;
+    logoUrl?: string;
+    isVerified?: boolean;
   };
   match?: { id: number; competition?: string };
   _count?: { applications: number };
@@ -34,6 +38,7 @@ export interface Job {
 }
 
 export interface JobFilterParams {
+  kind?:string; event?:string; squad?:string; open?:string; free?:string
   page?: number;
   pageSize?: number;
   keyword?: string;
@@ -47,6 +52,7 @@ export interface JobFilterParams {
 }
 
 export interface CreateJobPayload {
+  recruitment?: Record<string, any>
   teamId?: number
   title: string;
   positions: number[];

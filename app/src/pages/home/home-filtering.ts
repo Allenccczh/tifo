@@ -1,3 +1,4 @@
+import { fields } from '@/utils/recruitment'
 import { AGENT_SUBJECT_LABELS } from '@/types/agent'
 import type { Position } from '@/types'
 import type { PlayerRegionFilter } from '@/types/player'
@@ -9,13 +10,14 @@ import {
 } from '@/utils/labels'
 
 export type HomeTab = 'job' | 'team' | 'player'
-export const TAB_LABELS: Record<HomeTab, string> = { job: '职位', team: '球队/经纪', player: '球员' }
+export const TAB_LABELS: Record<HomeTab, string> = { job: '招募', team: '球队/经纪', player: '球员' }
 
 type LocationFilterValue = { regions?: PlayerRegionFilter[] }
 
 export type JobFilterValue = LocationFilterValue & {
   positionIds?: number[]
   salaryMin?: number
+  kind?:string; event?:string; squad?:string; open?:string; free?:string
   salaryUnit?: string
 }
 
@@ -126,6 +128,10 @@ export function buildFilterSections(params: {
     return [
       { key: 'positionIds', label: '招募位置', mode: 'multiple', options: buildPositionOptions(positions) },
       { key: 'salaryUnit', label: '薪资单位', mode: 'single', options: JOB_SALARY_UNITS },
+      { key:'salaryMin',label:'最低薪资（元）',mode:'single',options:[{label:'全部',value:''},...[100,300,500,1000,3000,5000,10000].map(value=>({label:value+' 元以上',value}))] },
+      ...[['kind','招募类型','kind'],['event','目标赛事','events'],['squad','招募梯队','squads'],['open','正在招募',''],['free','免费试训（仅试训费）','']].map(([key,label,source])=>({
+        key,label,mode:'single' as const,options:[{label:'全部',value:''},...[...(fields.find(f=>f.key===source)?.options||['是','否']),...(key==='event'?['苏超','东北超','浙超']:key==='squad'?['梯队']:[])].map(value=>({label:value,value}))]
+      })),
     ]
   }
 

@@ -1,3 +1,3 @@
 export default definePageConfig({
-  navigationBarTitleText: '职位详情',
+  navigationBarTitleText: '招募详情',
 })

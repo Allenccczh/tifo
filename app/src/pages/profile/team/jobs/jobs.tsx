@@ -1,3 +1,4 @@
+import {state} from '@/utils/recruitment'
 import { useState, useCallback } from 'react'
 import { View, Text } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
@@ -46,7 +47,7 @@ export default function TeamJobsPage() {
   }
 
   const handleClose = async (job: Job) => {
-    const { confirm } = await Taro.showModal({ title: '完结职位', content: `确认完结「${job.title}」？完结后将不再展示给球员。` })
+    const { confirm } = await Taro.showModal({ title: '完结招募', content: `确认完结「${job.title}」？完结后将不再展示给球员。` })
     if (!confirm) return
     try {
       await executeWithLoading('处理中...', () => closeJob(job.id))
@@ -58,7 +59,7 @@ export default function TeamJobsPage() {
   }
 
   const handleDelete = async (job: Job) => {
-    const { confirm } = await Taro.showModal({ title: '删除职位', content: `确认删除「${job.title}」？删除后不可恢复。` })
+    const { confirm } = await Taro.showModal({ title: '删除招募', content: `确认删除「${job.title}」？删除后不可恢复。` })
     if (!confirm) return
     try {
       await executeWithLoading('删除中...', () => deleteJob(job.id))
@@ -74,7 +75,7 @@ export default function TeamJobsPage() {
   if (items.length === 0) {
     return (
       <View className='team-jobs'>
-        <Empty title='还没有发布职位' description='去“发布职位”招募合适的球员' />
+        <Empty title='还没有发布招募' description='去“发布招募”招募合适的球员' />
       </View>
     )
   }
@@ -87,7 +88,7 @@ export default function TeamJobsPage() {
             <View className='team-jobs__main'>
               <Text className='team-jobs__title'>{job.title}</Text>
               <Text className='team-jobs__subtitle'>
-                {STATUS_LABEL[job.status]} · {job.createdAt.slice(0, 10)}
+                {job.status==='published'?state(job):STATUS_LABEL[job.status]} · {job.createdAt.slice(0, 10)}
               </Text>
             </View>
             <View className='team-jobs__meta'>
@@ -99,6 +100,7 @@ export default function TeamJobsPage() {
             </View>
           </View>
           <View className='team-jobs__actions'>
+            <Text className='team-jobs__action' onClick={() => Taro.navigateTo({url:'/pages/home/job-detail/detail?mine=1&id='+job.id})}>查看</Text>
             <Text className='team-jobs__action' onClick={() => handleEdit(job)}>编辑</Text>
             {job.status === 'published' && (
               <Text className='team-jobs__action' onClick={() => handleClose(job)}>完结</Text>

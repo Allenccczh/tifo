@@ -4,7 +4,7 @@
   @include page-fixed;
 }
 
-// 顶部三个 tab：球员、球队/经纪、职位
+// 顶部三个 tab：球员、球队/经纪、招募
 // 简化版：去掉装饰性 hero 卡片，只保留紧凑的 segmented 控件，腾出空间展示更多列表
 .home-tabs {
   position: relative;
@@ -97,3 +97,4 @@
   text-align: center;
   color: var(--tifo-color-primary);
 }
+.recruit-tools {display:flex;justify-content:space-between;padding:12px 6px;color:#116448;font-size:14px;font-weight:600}

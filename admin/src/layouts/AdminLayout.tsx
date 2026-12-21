@@ -35,7 +35,7 @@ const menuRoutes = {
       icon: <FileOutlined />,
       routes: [
         { path: '/content/matches', name: '赛事管理', icon: <TrophyOutlined /> },
-        { path: '/content/jobs', name: '职位管理', icon: <SolutionOutlined /> },
+        { path: '/content/jobs', name: '招募管理', icon: <SolutionOutlined /> },
         { path: '/content/applications', name: '投递记录', icon: <SolutionOutlined /> },
         { path: '/content/ad-banners', name: '广告位', icon: <PictureOutlined /> },
         ...(import.meta.env.DEV ? [{ path: '/content/official', name: '官方消息管理', icon: <GiftOutlined /> }] : []),

@@ -47,7 +47,7 @@ export const JOB_STATUS_MAP: Record<string, string> = {
 export const AD_BANNER_LINK_TYPE_MAP: Record<string, string> = {
   none: '无跳转',
   external: '外链',
-  job: '职位',
+  job: '招募',
   team: '球队',
   page: '站内页面',
 }

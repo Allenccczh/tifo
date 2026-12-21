@@ -46,7 +46,7 @@ export default function ApplicationsPage() {
   if (items.length === 0) {
     return (
       <View className='applications'>
-        <Empty title='还没有投递记录' description='去职位页找一份合适的机会' />
+        <Empty title='还没有投递记录' description='去招募页找一份合适的机会' />
       </View>
     )
   }

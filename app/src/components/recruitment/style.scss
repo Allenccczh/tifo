@@ -1,0 +1,77 @@
+.recruit {
+  color: #14352a;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  .rc-box {
+    background: #fffefb;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+    border: 1px solid #ebe6d7;
+  }
+  .rc-heading,
+  .rc-title {
+    font-weight: 650;
+    font-size: 16px;
+  }
+  .rc-title {
+    font-size: 20px;
+    margin: 8px 0 12px;
+  }
+  .rc-status,
+  .rc-prefer,
+  .rc-must {
+    display: inline-block;
+    color: #086449;
+    background: #e2f2e7;
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 12px;
+    margin-right: 6px;
+  }
+  .rc-must {
+    color: #a93e16;
+    background: #fff0e1;
+  }
+  .rc-brand,
+  .rc-row {
+    display: flex;
+    gap: 10px;
+  }
+  .rc-brand {
+    align-items: center;
+    color: #126348;
+  }
+  .rc-logo {
+    border-radius: 50%;
+    width: 36px;
+    height: 36px;
+    line-height: 36px;
+    background: #16563f;
+    color: white;
+    text-align: center;
+    flex-shrink: 0;
+  }
+  .rc-row {
+    margin-top: 12px;
+    white-space: pre-wrap;
+  }
+  .rc-row > view {
+    flex: 1;
+    min-width: 0;
+  }
+  .rc-key {
+    width: 100px;
+    color: #64756a;
+    flex-shrink: 0;
+  }
+  .rc-important {
+    color: #b35315;
+    font-weight: 600;
+  }
+  .rc-copy {
+    color: #007449;
+    font-weight: 600;
+  }
+}

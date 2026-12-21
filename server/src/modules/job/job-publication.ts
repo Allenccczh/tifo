@@ -2,11 +2,11 @@ import type { Prisma } from '@prisma/client';
 import type { JobFilterDto } from './dto/job-filter.dto';
 
 export const publicJob = { status: 'published', auditStatus: 1, deletedAt: null } as const;
-function deadlineWhere(now = new Date()) {
+export function deadlineWhere(now = new Date()) {
   // The job form stores a calendar date as UTC midnight. Keep it open through that day in China.
   const today = new Date(new Date(now.getTime() + 8 * 3600_000).toISOString().slice(0, 10));
   return {
-    OR: [{ deadline: null }, { deadline: { gte: now } }, { deadline: today }],
+    OR: [{ deadline: null }, { deadline: { gte: today } }],
   };
 }
 
@@ -14,15 +14,24 @@ export function acceptingAgentJob(now = new Date()) {
   return { ...publicJob, agent: { auditStatus: 1 }, ...deadlineWhere(now) };
 }
 
-export function publicAgentOrTeamJob(now = new Date()) {
-  return { OR: [{ agentId: null }, acceptingAgentJob(now)] };
+export function publicAgentOrTeamJob(_now = new Date()) {
+  return { OR: [{ agentId: null }, { ...publicJob, agent: {auditStatus:1} }] };
 }
 
-export function jobFilterWhere({ keyword, salaryUnit, salaryMin, positionIds }: JobFilterDto): Prisma.JobWhereInput {
+export function jobFilterWhere({ keyword, salaryUnit, salaryMin, positionIds, kind, event, squad, open, free }: JobFilterDto): Prisma.JobWhereInput {
+  const clauses:Prisma.JobWhereInput[]=[]
+  const json=(key:string,value:string|boolean)=>({recruitment:{path:'$.'+key,equals:value}})
+  if(kind)clauses.push(json('kind',kind))
+  if(free)clauses.push(json('fee',free==='是'?'免费试训':'收取试训费用'))
+  if(open)clauses.push(open==='是'?deadlineWhere():{NOT:deadlineWhere()})
+  for(const [key,value] of [['events',event],['squads',squad]] as const){
+    if(value)clauses.push({OR:[{recruitment:{path:'$.'+key,array_contains:value}},json(key+'Extra',value)]})
+  }
+  if(positionIds?.length)clauses.push({OR:[json('anyPosition',true),{AND:positionIds.map(pid=>({positions:{array_contains:pid}}))}]})
   return {
     ...(salaryUnit && { salaryUnit }),
     ...(salaryMin != null && { salaryMin: { gte: salaryMin } }),
-    ...(positionIds?.length && { AND: positionIds.map((pid) => ({ positions: { array_contains: pid } })) }),
+    ...(clauses.length && { AND: clauses }),
     ...(keyword && { OR: [
       { title: { contains: keyword } }, { description: { contains: keyword } },
       { team: { teamName: { contains: keyword } } }, { agent: { name: { contains: keyword } } },

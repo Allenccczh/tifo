@@ -10,7 +10,7 @@ import { get, post } from '@/utils/request';
 import * as jobService from './job.service';
 
 describe('job.service', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => { vi.clearAllMocks() });
 
   it('getJobs passes params through', async () => {
     await jobService.getJobs({ page: 1, city: '北京' });

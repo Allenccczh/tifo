@@ -1,50 +1,45 @@
 import { View, Text } from '@tarojs/components'
 import Taro from '@tarojs/taro'
-import { Tag } from '@nutui/nutui-react-taro'
-import { formatRegion } from '@/utils/region'
-import type { Job } from '@/types'
+import type { Job, Position } from '@/types'
+import { state, labels, salary, countText, positionText, trialText } from '@/utils/recruitment'
 import './job-card.scss'
 
-interface JobCardProps {
+export default function JobCard({
+  job,
+  onClick,
+  positions = [],
+}: {
   job: Job
   onClick?: () => void
-}
-
-function formatSalary(job: Job) {
-  if (job.salaryMin == null && job.salaryMax == null) return '面议'
-  const unit = job.salaryUnit === 'match' ? '/场' : job.salaryUnit === 'season' ? '/季' : '/月'
-  if (job.salaryMin != null && job.salaryMax != null) {
-    return `${job.salaryMin}-${job.salaryMax}${unit}`
-  }
-  const val = job.salaryMin ?? job.salaryMax
-  return `${val}${unit}`
-}
-
-export default function JobCard({ job, onClick }: JobCardProps) {
-  const region = formatRegion(job)
-  const handleTap = () => {
-    if (onClick) {
-      onClick()
-      return
-    }
-    Taro.navigateTo({ url: `/pages/home/job-detail/detail?id=${job.id}` })
-  }
-
+  positions?: Position[]
+}) {
+  const r = job.recruitment || {}
+  const tags = [r.kind, ...labels(r, 'events'), ...labels(r, 'squads')].filter(Boolean)
+  const region = [job.locationProvince, job.locationCity].filter(Boolean).join('·')
   return (
-    <View className='job-card' onClick={handleTap}>
-      <View className='job-card__header'>
-        <Text className='job-card__title'>{job.title}</Text>
-        <Text className='job-card__salary'>{formatSalary(job)}</Text>
+    <View
+      className="job-card"
+      onClick={onClick || (() => Taro.navigateTo({ url: '/pages/home/job-detail/detail?id=' + job.id }))}
+    >
+      <View className="job-card__header">
+        <Text className="job-card__title">{job.title}</Text>
+        <Text className="job-card__salary">{state(job)}</Text>
       </View>
-      <View className='job-card__team'>
-        <Text>{job.agent?.name || job.team?.teamName || '-'}</Text>
+      <View className="job-card__team">
+        {job.agent?.name || job.team?.teamName}
+        {job.team?.isVerified ? '　✓ 已认证' : ''}
       </View>
-      <View className='job-card__meta'>
-        {region && <Tag type='primary'>{region}</Tag>}
-        <Tag>招 {job.headcount} 人</Tag>
-        {job.deadline && (
-          <Text className='job-card__deadline'>截止 {job.deadline.slice(0, 10)}</Text>
-        )}
+      <View className="job-lines">
+        {tags.map((tag) => (
+          <Text className="job-chip" key={tag}>
+            {tag}
+          </Text>
+        ))}
+        <View>
+          {[region, positionText(job, positions), countText(job), salary(job)].filter(Boolean).join(' ｜ ')}
+        </View>
+        {!!trialText(r) && <View>试训时间　{trialText(r)}</View>}
+        {job.deadline && <View className="job-end">报名截止　{job.deadline.slice(0, 10)}</View>}
       </View>
     </View>
   )

@@ -1,258 +1,379 @@
-import { useState, useCallback, useRef } from 'react'
-import { View, Text, Picker } from '@tarojs/components'
+import { useState, useRef } from 'react'
+import { View, Text, Picker, Input, Textarea } from '@tarojs/components'
 import Taro, { useLoad } from '@tarojs/taro'
-import { Input, Radio, Form, Button, TextArea } from '@nutui/nutui-react-taro'
-import MultiPicker from '@/components/multi-picker/multi-picker'
-import CoveragePicker from '@/components/location-picker/coverage-picker'
 import { createJob, updateJob, getMyJobById } from '@/services/job.service'
-import { getMyAgent } from '@/services/agent.service'
-import { useAuthStore } from '@/stores/auth'
 import { getPositions } from '@/services/dict.service'
+import { getMyAgent } from '@/services/agent.service'
 import { getMyTeamIdentities } from '@/services/team-member.service'
+import { useAuthStore } from '@/stores/auth'
 import { useGuestGuard } from '@/utils/guestGuard'
-import { executeWithLoading } from '@/utils/toast'
-import { getErrorMessage } from '@/utils/error'
-import { jobReviewSubmissionRoute } from '@/utils/profile-review-route'
 import { getActiveTeamId, setActiveTeamId } from '@/utils/teamContext'
-import type { CreateJobPayload, Position, TeamIdentity } from '@/types'
+import { jobReviewSubmissionRoute } from '@/utils/profile-review-route'
+import {
+  sections,
+  materials,
+  levels,
+  stages,
+  toJob,
+  fromJob,
+  checkForm,
+  today,
+  type Values,
+  type Field,
+} from '@/utils/recruitment'
+import Details from '@/components/recruitment/details'
+import type { TeamIdentity, Position, CreateJobPayload } from '@/types'
 import './job-form.scss'
 
-type ExtForm = {
-  locationProvince?: string
-  locationCity?: string
-  positions: (number | string)[]
-  deadline?: string
+const hints: Record<string, string> = {
+  title: '例如：2027赛季中冠联赛球员公开试训',
+  eventsExtra: '例如：苏超',
+  squadsExtra: '例如：U14',
+  requirements: '例如：具备良好的职业素养、团队意识及高强度训练能力，无禁赛记录等。',
+  subject: '姓名＋年龄＋场上位置＋宿迁楚王试训报名',
+  rate: '例如：180元/天',
+  phone: '填写后需勾选确认公开',
+  email: '请填写球队报名邮箱',
 }
-
-export default function TeamJobFormPage() {
-  const agentRole = useAuthStore(s => s.activeRole === 'agent')
-  const [agentName, setAgentName] = useState('')
-  const [loadError, setLoadError] = useState('')
-  const [extForm, setExtForm] = useState<ExtForm>({ positions: [] })
-  const [positionOptions, setPositionOptions] = useState<Position[]>([])
-  const [identities, setIdentities] = useState<TeamIdentity[]>([])
-  const [selectedTeamId, setSelectedTeamId] = useState<number | undefined>(getActiveTeamId())
-  const [jobId, setJobId] = useState<number | undefined>(undefined)
-  const [ready, setReady] = useState(false)
-  const [savedDeadline, setSavedDeadline] = useState<string>()
-  const [initialValues, setInitialValues] = useState<Record<string, any>>({})
-  const { checkGuest } = useGuestGuard()
-  const formRef = useRef<any>(null)
-  const isEdit = jobId != null
-  const deadline = extForm.deadline ?? savedDeadline
-
-  async function load(options?: { id?: string }) {
-    if (await checkGuest()) return
-    const [positions, identityResult, agent] = await Promise.all([
-      getPositions(), agentRole ? null : getMyTeamIdentities(), agentRole ? getMyAgent() : null,
-    ])
-    setPositionOptions(positions)
-    const manageable = identityResult?.items.filter((item) => item.canManage) ?? []
-    setIdentities(manageable)
-    if (agent) {
-      if (agent.auditStatus !== 1) throw new Error('经纪资料通过审核后即可提交职位')
-      setAgentName(agent.name)
-    }
-
-    const editId = options?.id ? Number(options.id) : undefined
-    if (editId) {
-      Taro.setNavigationBarTitle({ title: '编辑职位' })
-      const job = await getMyJobById(editId)
-      setJobId(editId)
-      if (job.teamId != null) {
-        setSelectedTeamId(job.teamId)
-        setActiveTeamId(job.teamId)
-      }
-      setSavedDeadline(job.deadline?.slice(0, 10))
-      setExtForm({
-        locationProvince: job.locationProvince,
-        locationCity: job.locationCity,
-        positions: job.positions ?? [],
-      })
-      setInitialValues({
-        title: job.title,
-        headcount: String(job.headcount ?? ''),
-        salaryMin: job.salaryMin != null ? String(job.salaryMin) : '',
-        salaryMax: job.salaryMax != null ? String(job.salaryMax) : '',
-        salaryUnit: job.salaryUnit ?? '',
-        description: job.description ?? '',
-        requirements: job.requirements ?? '',
-      })
-    } else {
-      const active = manageable.find((item) => item.teamId === getActiveTeamId()) ?? manageable[0]
-      if (active) {
-        setSelectedTeamId(active.teamId)
-        setActiveTeamId(active.teamId)
-      }
-    }
-    setReady(true)
-  }
-  useLoad((options) => { void load(options).catch((error) => setLoadError(getErrorMessage(error, '职位表单加载失败'))) })
-
-  const selectTeam = useCallback((teamId: number) => {
-    setSelectedTeamId(teamId)
-    setActiveTeamId(teamId)
-  }, [])
-
-  const setLocation = useCallback((province: string, city: string) => {
-    setExtForm((prev) => ({ ...prev, locationProvince: province, locationCity: city }))
-  }, [])
-
-  const setPositions = useCallback((ids: (number | string)[]) => {
-    setExtForm((prev) => ({ ...prev, positions: ids }))
-  }, [])
-
-  const setDeadline = (value?: string) => {
-    setExtForm((prev) => ({ ...prev, deadline: value }))
-  }
-
-  const handleFinish = useCallback(async (values: any) => {
-    if (!extForm.positions.length) {
-      Taro.showToast({ title: '请选择招募位置', icon: 'none' })
-      return
-    }
-
-    if (!agentRole && !selectedTeamId) {
-      Taro.showToast({ title: '请选择发布球队', icon: 'none' })
-      return
-    }
-
-    const headcount = parseInt(values.headcount)
-    if (!Number.isFinite(headcount) || headcount < 1 || headcount > 20) {
-      Taro.showToast({ title: '招募人数需在 1-20 之间', icon: 'none' })
-      return
-    }
-
-    const salaryMin = values.salaryMin !== '' && values.salaryMin != null ? Number(values.salaryMin) : undefined
-    const salaryMax = values.salaryMax !== '' && values.salaryMax != null ? Number(values.salaryMax) : undefined
-
-    const payload: CreateJobPayload = {
-      teamId: agentRole ? undefined : selectedTeamId,
-      title: values.title,
-      positions: extForm.positions.map((id) => Number(id)),
-      headcount,
-      salaryMin,
-      salaryMax,
-      salaryUnit: values.salaryUnit || undefined,
-      locationProvince: extForm.locationProvince,
-      locationCity: extForm.locationCity,
-      description: values.description || undefined,
-      requirements: values.requirements || undefined,
-      deadline,
-      status: 'published',
-    }
-
-    try {
-      const job = await executeWithLoading('提交中...', async () => {
-        if (isEdit) {
-          const { status: _status, teamId: _teamId, ...rest } = payload
-          return updateJob(jobId!, rest)
-        }
-        return createJob(payload)
-      })
-      if (!isEdit) {
-        void Taro.redirectTo({ url: jobReviewSubmissionRoute(job.id) })
-        return
-      }
-      Taro.showToast({ title: '已保存', icon: 'success' })
-      setTimeout(() => Taro.navigateBack(), 800)
-    } catch (e) {
-      Taro.showToast({ title: getErrorMessage(e, '提交失败'), icon: 'none' })
-    }
-  }, [extForm, selectedTeamId, isEdit, jobId, deadline, agentRole])
-
-  const handleFinishFailed = (_values: any, errors: any) => {
-    const first = errors?.[0]?.message
-    if (first) Taro.showToast({ title: first, icon: 'none' })
-  }
-
-  const positionPickerOptions = positionOptions.map((p) => ({ id: p.id, name: p.name }))
-
-  if (loadError) return <View className="job-form__loading">{loadError}</View>
-  if (!ready) return <View className="job-form__loading">加载中…</View>
-
+const required = ['title', 'kind', 'positions', 'headcount', 'area']
+const defaults: Values = { kind: '定向招募', methods: ['平台内联系'], positions: [] }
+const years = Array.from({ length: 12 }, (_, i) => String(new Date().getFullYear() - 2 + i))
+function chips(options: any[], chosen: any[], toggle: (s: any) => void, names?: string[]) {
   return (
-    <View className="job-form">
-      <View className="job-form__teams">
-        <Text className="job-form__section-title">{agentRole ? '发布经纪' : '发布球队'}</Text>
-        {agentRole ? <Text>{agentName}</Text> : identities.length > 0 ? (
-          <View className="job-form__team-list">
-            {identities.map((item) => (
-              <View
-                key={item.teamId}
-                className={`job-form__team-chip${item.teamId === selectedTeamId ? ' job-form__team-chip--active' : ''}`}
-                onClick={() => selectTeam(item.teamId)}
-              >
-                {item.team.teamName}
-              </View>
-            ))}
+    <View className="rf-chips">
+      {options.map((x, i) => (
+        <Text key={x} onClick={() => toggle(x)} className={'rf-chip' + (chosen.includes(x) ? ' picked' : '')}>
+          {names?.[i] || x}
+        </Text>
+      ))}
+    </View>
+  )
+}
+function Materials({ rows, change }: { rows: Values[]; change: (v: Values[]) => void }) {
+  const add = (name: string) =>
+    change([...rows, { name: name === '其他' ? '' : name, level: levels[0], stage: stages[0], note: '' }])
+  return (
+    <View>
+      <View className="rf-hint">仅说明材料要求，不收集证件。可为同一材料设置多个提交阶段。</View>
+      {chips(
+        materials,
+        rows.map((x) => x.name),
+        (x) => (rows.some((m) => m.name === x) ? change(rows.filter((m) => m.name !== x)) : add(x)),
+      )}
+      {rows.map((m, i) => {
+        const set = (key: string, value: string) =>
+          change(rows.map((item, n) => (n === i ? { ...item, [key]: value } : item)))
+        return (
+          <View key={i} className="rf-material">
+            <View className="rf-line">
+              <Text>{m.name || '自定义材料'}</Text>
+              <Text className="rf-link" onClick={() => change(rows.filter((_, n) => i !== n))}>
+                移除
+              </Text>
+            </View>
+            {!materials.includes(m.name) && (
+              <Input
+                placeholder="材料名称"
+                maxlength={80}
+                value={m.name}
+                onInput={(e) => set('name', e.detail.value)}
+              />
+            )}
+            {chips(levels, [m.level], (x) => set('level', x))}
+            {chips(stages, [m.stage], (x) => set('stage', x))}
+            <Input
+              placeholder="补充说明（选填）"
+              maxlength={1000}
+              value={m.note}
+              onInput={(e) => set('note', e.detail.value)}
+            />
+            {!!m.name && (
+              <Text className="rf-link" onClick={() => add(m.name)}>
+                ＋ 另加提交阶段
+              </Text>
+            )}
           </View>
-        ) : (
-          <Text className="job-form__empty">暂无可管理球队</Text>
-        )}
-      </View>
-
-      <Form
-        ref={formRef}
-        labelPosition="left"
-        divider
-        initialValues={initialValues}
-        onFinish={handleFinish}
-        onFinishFailed={handleFinishFailed}
-        footer={
-          <Button type="primary" block onClick={() => formRef.current?.submit()}>{isEdit ? '保存' : '发布'}</Button>
-        }
-      >
-        <Form.Item label="职位标题" name="title" required rules={[{ required: true, message: '请输入职位标题' }]}>
-          <Input placeholder="如：中后卫 · 2024赛季" maxLength={60} clearable />
-        </Form.Item>
-
-        <MultiPicker
-          label="招募位置"
-          options={positionPickerOptions}
-          value={extForm.positions}
-          onChange={setPositions}
-        />
-
-        <Form.Item label="招募人数" name="headcount" required rules={[{ required: true, message: '请输入招募人数' }]}>
-          <Input type="number" placeholder="1-20" />
-        </Form.Item>
-
-        <Form.Item label="薪资下限" name="salaryMin">
-          <Input type="number" placeholder="选填" />
-        </Form.Item>
-        <Form.Item label="薪资上限" name="salaryMax">
-          <Input type="number" placeholder="选填" />
-        </Form.Item>
-        <Form.Item label="薪资单位" name="salaryUnit">
-          <Radio.Group direction="horizontal">
-            <Radio value="month">月</Radio>
-            <Radio value="match">场</Radio>
-            <Radio value="season">季度</Radio>
-          </Radio.Group>
-        </Form.Item>
-
-        <CoveragePicker label="区域" value={extForm} onConfirm={setLocation} />
-
-        <Form.Item label="资质要求" name="description">
-          <TextArea placeholder="选填" maxLength={500} rows={4} showCount />
-        </Form.Item>
-        <Form.Item label="能力要求" name="requirements">
-          <TextArea placeholder="选填" maxLength={500} rows={4} showCount />
-        </Form.Item>
-        <View className="job-form__deadline">
-          <Picker mode="date" value={deadline ?? ''} onChange={({ detail }) => setDeadline(detail.value)}>
-            <Form.Item label="截止日期">
-              <View>{deadline || '请选择'}</View>
-            </Form.Item>
+        )
+      })}
+    </View>
+  )
+}
+export default function TeamJobFormPage() {
+  const agentRole = useAuthStore((s) => s.activeRole === 'agent')
+  const { checkGuest } = useGuestGuard()
+  const [teams, setTeams] = useState<TeamIdentity[]>([])
+  const [teamId, setTeam] = useState<number>()
+  const [agent, setAgent] = useState('')
+  const [dict, setDict] = useState<Position[]>([])
+  const [v, set] = useState<Values>(defaults)
+  const [id, setId] = useState<number>()
+  const [open, expand] = useState<number[]>([0])
+  const [preview, show] = useState(false)
+  const [error, fail] = useState('加载中…')
+  const busy = useRef(false)
+  const dirty = useRef(false)
+  const team = teams.find((t) => t.teamId === teamId)?.team
+  const warn = () => {
+    if (!dirty.current) {
+      dirty.current = true
+      void Taro.enableAlertBeforeUnload?.({ message: '放弃尚未保存的招募修改？' })
+    }
+  }
+  const toggle = (i: number) => expand((a) => (a.includes(i) ? a.filter((n) => n !== i) : [...a, i]))
+  useLoad(async (o) => {
+    if (await checkGuest()) return
+    try {
+      const [positions, identities, owner, job] = await Promise.all([
+        getPositions(),
+        agentRole ? null : getMyTeamIdentities(),
+        agentRole ? getMyAgent() : null,
+        o?.id ? getMyJobById(+o.id) : null,
+      ])
+      setDict(positions)
+      const managed = identities?.items.filter((t) => t.canManage) || []
+      if (agentRole && owner?.auditStatus !== 1) throw Error('经纪资料通过审核后即可发布招募')
+      if (!agentRole && !managed.length) throw Error('暂无可管理球队')
+      setTeams(managed)
+      setAgent(owner?.name || '')
+      setTeam(
+        job?.teamId ?? managed.find((t) => t.teamId === getActiveTeamId())?.teamId ?? managed[0]?.teamId,
+      )
+      if (job) {
+        setId(job.id)
+        set({ ...defaults, ...fromJob(job), kind: job.recruitment?.kind || '' })
+        Taro.setNavigationBarTitle({ title: '编辑招募' })
+      }
+      fail('')
+    } catch (e) {
+      fail((e as Error).message || '加载失败')
+    }
+  })
+  function edit(k: string, x: any) {
+    warn()
+    if (k === 'kind')
+      expand((a) =>
+        ['公开试训', '球员选拔'].includes(x) ? (a.includes(2) ? a : [...a, 2]) : a.filter((n) => n !== 2),
+      )
+    set((prev) => {
+      const next = { ...prev, [k]: k === 'methods' && x === undefined ? ['平台内联系'] : x }
+      if (['contact', 'phone', 'email', 'wechat', 'methods'].includes(k)) delete next.consent
+      if (k === 'visibility' && x !== '公开场地') {
+        delete next.address
+        next.venue = next.venue?.slice(0, 2)
+      }
+      if (k === 'pay' && x === '金额范围' && !next.unit) next.unit = '月'
+      return next
+    })
+  }
+  function input(f: Field) {
+    const { key: k, type: t, options } = f,
+      x = v[k],
+      put = (a: any) => edit(k, a)
+    if (t === 'materials') return <Materials rows={x || []} change={put} />
+    if (t === 'one') return chips(options, [x], (a) => put(x === a && k !== 'kind' ? '' : a))
+    if (t === 'many' || t === 'positions') {
+      const pos = t === 'positions',
+        arr: any[] = x || [],
+        exclusive = (a: any) => typeof a === 'string' && (a.startsWith('不限') || a === '位置不限')
+      return chips(
+        pos ? ['位置不限', ...dict.map((p) => p.id)] : options,
+        arr,
+        (a) =>
+          put(
+            arr.includes(a)
+              ? arr.filter((b) => b !== a)
+              : exclusive(a)
+                ? [a]
+                : [...arr.filter((b) => !exclusive(b)), a],
+          ),
+        pos ? ['位置不限', ...dict.map((p) => p.name)] : undefined,
+      )
+    }
+    if (t === 'region')
+      return (
+        <Picker
+          mode="region"
+          value={x || []}
+          onChange={(e) =>
+            put(
+              e.detail.value.slice(
+                0,
+                k === 'localArea' || (k === 'venue' && v.visibility === '仅公开城市') ? 2 : 3,
+              ),
+            )
+          }
+        >
+          <View className="rf-pick">{x?.join(' · ') || '选择地区'}　›</View>
+        </Picker>
+      )
+    if (t === 'year')
+      return (
+        <Picker mode="selector" range={years} onChange={(e) => put(years[+e.detail.value])}>
+          <View className="rf-pick">{x || '选择年份'}　›</View>
+        </Picker>
+      )
+    if (t === 'deadline' || t === 'date')
+      return (
+        <View>
+          <Picker
+            mode="date"
+            start={k === 'deadline' ? today() : '1900-01-01'}
+            end="2099-12-31"
+            value={x && x !== '长期有效' ? x : today()}
+            onChange={(e) => put(e.detail.value)}
+          >
+            <View className="rf-pick">{x || '选择日期'}　›</View>
           </Picker>
-          {deadline && !savedDeadline && (
-            <Button className="job-form__clear-deadline" size="small" fill="none" onClick={() => setDeadline()}>
-              清除
-            </Button>
-          )}
+          {t === 'deadline' && chips(['长期有效'], [x], (a) => put(x === a ? '' : a))}
         </View>
-      </Form>
+      )
+    if (t === 'count')
+      return (
+        <View>
+          <Input
+            type="number"
+            maxlength={3}
+            placeholder="1–255 人"
+            value={x === '若干人' ? '' : x || ''}
+            onInput={(e) => put(e.detail.value)}
+          />
+          {chips(['若干人'], [x], (a) => put(x === a ? '' : a))}
+        </View>
+      )
+    if (t === 'note')
+      return (
+        <Textarea
+          autoHeight
+          maxlength={1000}
+          placeholder={hints[k] || '选填，最多1000字'}
+          value={x || ''}
+          onInput={(e) => put(e.detail.value)}
+        />
+      )
+    return (
+      <Input
+        maxlength={k === 'title' ? 60 : 1000}
+        type={t === 'number' ? 'number' : t === 'digit' ? 'digit' : 'text'}
+        placeholder={hints[k] || '请输入'}
+        value={x || ''}
+        onInput={(e) => put(e.detail.value)}
+      />
+    )
+  }
+  async function submit(isPreview: boolean) {
+    if (busy.current) return
+    const message = checkForm(v)
+    if (message) {
+      Taro.showToast({ title: message, icon: 'none', duration: 2500 })
+      return
+    }
+    if (isPreview) {
+      show(true)
+      Taro.pageScrollTo({ scrollTop: 0, duration: 0 })
+      return
+    }
+    busy.current = true
+    try {
+      if (!agentRole && !team) throw Error('请选择可管理的球队')
+      if (teamId) setActiveTeamId(teamId)
+      const payload = toJob(v) as CreateJobPayload
+      const saved = id
+        ? await updateJob(id, payload)
+        : await createJob({ ...payload, status: 'published', teamId: agentRole ? undefined : teamId })
+      dirty.current = false
+      await Taro.disableAlertBeforeUnload?.()
+      if (process.env.TARO_APP_LOCAL_MOCK === '1')
+        Taro.redirectTo({ url: '/pages/home/job-detail/detail?id=' + saved.id })
+      else if (id) Taro.navigateBack()
+      else Taro.redirectTo({ url: jobReviewSubmissionRoute(saved.id) })
+    } catch (e) {
+      Taro.showToast({ title: (e as Error).message || '保存失败', icon: 'none' })
+    } finally {
+      busy.current = false
+    }
+  }
+  if (error) return <View className="rf">{error}</View>
+  return (
+    <View className="rf">
+      {preview ? (
+        <Details preview job={{ ...toJob(v), team, agent: agent ? { name: agent } : null }} />
+      ) : (
+        <View>
+          <View className="rf-brand">
+            {agent || team?.teamName}　{process.env.TARO_APP_LOCAL_MOCK === '1' ? '本地模拟' : ''}
+          </View>
+          {!id &&
+            teams.length > 1 &&
+            chips(
+              teams.map((t) => t.teamId),
+              [teamId],
+              (a) => {
+                warn()
+                setTeam(a)
+              },
+              teams.map((t) => t.team.teamName),
+            )}
+          {sections.map(({ name, fields }, i) => {
+            const visible = fields.filter((f) => f.when(v))
+            if (i === 0)
+              visible.sort((a, b) => Number(required.includes(b.key)) - Number(required.includes(a.key)))
+            const filled = visible.some((f) => v[f.key]?.length)
+            return (
+              <View id={i === 1 ? 'conditions' : 'module' + i} className="rf-box" key={name}>
+                <View className="rf-line" onClick={() => toggle(i)}>
+                  <Text className="rf-head">{name}</Text>
+                  <Text className="rf-link">
+                    {i ? (filled ? '已填写' : '选填') : '5 项必填'}　{open.includes(i) ? '收起' : '展开'}
+                  </Text>
+                </View>
+                {open.includes(i) && (
+                  <View>
+                    {visible.map((f) => (
+                      <View key={f.key} className="rf-field">
+                        <View className="rf-line">
+                          <Text>
+                            {f.label}
+                            {required.includes(f.key) ? ' *' : ''}
+                          </Text>
+                          {!required.includes(f.key) && !!v[f.key]?.length && (
+                            <Text className="rf-link" onClick={() => edit(f.key, undefined)}>
+                              清空
+                            </Text>
+                          )}
+                        </View>
+                        {input(f)}
+                      </View>
+                    ))}
+                    {i === 5 && (
+                      <View
+                        className="rf-hint"
+                        onClick={() => {
+                          if (!open.includes(1)) toggle(1)
+                          Taro.pageScrollTo({ selector: '#conditions', duration: 200 })
+                        }}
+                      >
+                        球员能力要求在「球员招募条件」中统一填写 ›
+                      </View>
+                    )}
+                  </View>
+                )}
+              </View>
+            )
+          })}
+        </View>
+      )}
+      <View className="rf-bar">
+        <View
+          onClick={() =>
+            preview ? (show(false), Taro.pageScrollTo({ scrollTop: 0, duration: 0 })) : submit(true)
+          }
+        >
+          {preview ? '返回编辑' : '预览招募'}
+        </View>
+        <View className="rf-primary" onClick={() => submit(false)}>
+          {id ? '保存修改' : '确认发布'}
+        </View>
+      </View>
     </View>
   )
 }

@@ -51,9 +51,9 @@ describe('JobService', () => {
       prisma.job.findUnique.mockResolvedValue({ id: 11, team: { id: 2, userId: 7, teamName: '测试球队', teamShortName: null } });
       const result = await service.findOne(11);
       expect(prisma.job.findUnique).toHaveBeenCalledWith({
-        where: { id: 11, AND: expect.objectContaining({ OR: expect.any(Array) }) },
+        where: { id: 11, status:'published',auditStatus:1,deletedAt:null, AND: expect.objectContaining({ OR: expect.any(Array) }) },
         omit: { publishedById: true },
-        include: { team: { select: { id: true, userId: true, teamName: true, teamShortName: true } }, agent: { select: { id: true, userId: true, name: true } }, match: true },
+        include: { team: { select: { id: true, userId: true, teamName: true, teamShortName: true, logoUrl:true, isVerified:true } }, agent: { select: { id: true, userId: true, name: true } }, match: true },
       });
       expect(result.team).not.toHaveProperty('takedownReviewPending');
       expect(result.team).not.toHaveProperty('auditStatus');
@@ -103,7 +103,8 @@ describe('JobService', () => {
       await service.findAll({ positionIds: [3, 5] });
 
       const call = prisma.job.findMany.mock.calls[0][0];
-      expect(call.where.AND[1].AND).toEqual(
+      expect(call.where.AND[1].AND[0].OR[0].recruitment).toEqual({path:'$.anyPosition',equals:true});
+      expect(call.where.AND[1].AND[0].OR[1].AND).toEqual(
         expect.arrayContaining([
           { positions: { array_contains: 3 } },
           { positions: { array_contains: 5 } },

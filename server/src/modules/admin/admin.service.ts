@@ -1,3 +1,4 @@
+import {checkRecruitment} from '../job/recruitment';
 import { playerHighlightsData } from '../../common/utils/player-highlights';
 import { playerResidenceData } from '../../common/utils/player-residence';
 import { refreshProfileScore, lockProfileForScore } from '../../common/utils/profile-score';
@@ -832,7 +833,8 @@ export class AdminService {
   }
 
   async createJob(data: any) {
-    if (data.agentId != null || data.agent != null) throw new BadRequestException('经纪职位由经纪发布');
+    checkRecruitment(data);
+    if (data.agentId != null || data.agent != null) throw new BadRequestException('经纪招募由经纪发布');
     if (data.teamId == null && data.team == null) throw new BadRequestException('请选择发布球队');
     return this.prisma.$transaction(async tx => {
       const job = await tx.job.create({ data });
@@ -855,6 +857,7 @@ export class AdminService {
 
     return this.prisma.$transaction(async (tx) => {
       const before = await this.lockJobForModeration(tx, id, job.agentId);
+      checkRecruitment(data,before);
       const { agentId: _agentId, agent: _agent, ...changes } = data;
       if (before.agentId != null) {
         delete changes.teamId;

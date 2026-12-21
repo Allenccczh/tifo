@@ -1,0 +1,128 @@
+import { act, useEffect } from 'react'
+import { createRoot } from 'react-dom/client'
+import { expect, it, vi } from 'vitest'
+import Taro from '@tarojs/taro'
+import { createJob, updateJob } from '@/services/job.service'
+import JobForm from './job-form'
+const flags = vi.hoisted(() => ({ edit: false }))
+vi.mock('@tarojs/taro', () => ({
+  default: {
+    pageScrollTo: vi.fn(),
+    setNavigationBarTitle: vi.fn(),
+    enableAlertBeforeUnload: vi.fn(),
+    disableAlertBeforeUnload: vi.fn(),
+    redirectTo: vi.fn(),
+    showToast: vi.fn(),
+    navigateBack: vi.fn(),
+  },
+  useLoad: (fn: any) =>
+    useEffect(() => {
+      void fn(flags.edit ? { id: '53' } : {})
+    }, []),
+}))
+vi.mock('@tarojs/components', () => ({
+  View: 'div',
+  Text: 'span',
+  Image: 'img',
+  Input: ({ value, onInput, placeholder }: any) => (
+    <input
+      value={value}
+      placeholder={placeholder}
+      onChange={(e) => onInput({ detail: { value: e.target.value } })}
+    />
+  ),
+  Textarea: 'textarea',
+  Picker: ({ mode, children, onChange }: any) => (
+    <button data-mode={mode} onClick={() => onChange({ detail: { value: ['浙江省', '杭州市', '西湖区'] } })}>
+      {children}
+    </button>
+  ),
+}))
+vi.mock('@/utils/guestGuard', () => ({ useGuestGuard: () => ({ checkGuest: async () => false }) }))
+vi.mock('@/stores/auth', () => ({ useAuthStore: () => false }))
+vi.mock('@/utils/teamContext', () => ({ getActiveTeamId: () => 1, setActiveTeamId: vi.fn() }))
+vi.mock('@/services/agent.service', () => ({ getMyAgent: vi.fn() }))
+vi.mock('@/services/team-member.service', () => ({
+  getMyTeamIdentities: async () => ({
+    items: [{ teamId: 1, canManage: true, team: { teamName: '杭州青岚' } }],
+  }),
+}))
+vi.mock('@/services/dict.service', () => ({ getPositions: async () => [{ id: 1, name: '中锋' }] }))
+vi.mock('@/utils/request', () => ({ resolveFileUrl: () => '' }))
+vi.mock('@/services/job.service', () => ({
+  createJob: vi.fn(async () => ({ id: 101 })),
+  updateJob: vi.fn(async () => ({ id: 53 })),
+  getMyJobById: async () => ({
+    id: 53,
+    teamId: 1,
+    title: '编辑测试',
+    locationProvince: '浙江省',
+    locationCity: '杭州市',
+    positions: [],
+    headcount: 0,
+    recruitment: { kind: '定向招募', several: true, anyPosition: true, methods: ['平台内联系'] },
+  }),
+}))
+async function mount(edit = false) {
+  flags.edit = edit
+  const box = document.createElement('div')
+  const root = createRoot(box)
+  await act(async () => {
+    root.render(<JobForm />)
+  })
+  const click = async (label: string) => {
+    const item = Array.from(box.querySelectorAll<HTMLElement>('span,div')).find(
+      (n) => n.textContent === label && n.childElementCount === 0,
+    )
+    expect(item, label).toBeTruthy()
+    await act(async () => {
+      item!.click()
+    })
+  }
+  return { box, click, root }
+}
+it('five basic fields, automatic expansion, preview, return and local creation', async () => {
+  const { box, click, root } = await mount()
+  expect(box.querySelectorAll('.rf-box')).toHaveLength(6)
+  expect(box.textContent).not.toContain('免费试训')
+  await click('公开试训')
+  await click('免费试训')
+  await click('试训安排')
+  await click('中锋')
+  await click('位置不限')
+  await click('若干人')
+  await act(async () => {
+    const title = box.querySelector('input')!
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(title, '周末招募')
+    title.dispatchEvent(new Event('input', { bubbles: true }))
+    box.querySelector<HTMLButtonElement>('button[data-mode=region]')!.click()
+  })
+  expect(Taro.enableAlertBeforeUnload).toHaveBeenCalled()
+  await click('预览招募')
+  expect(box.textContent).toContain('周末招募')
+  expect(box.textContent).toContain('免费试训')
+  expect(box.textContent).not.toContain('食宿安排')
+  expect(box.textContent).toContain('西湖区')
+  expect(createJob).not.toHaveBeenCalled()
+  await click('返回编辑')
+  await click('确认发布')
+  expect(createJob).toHaveBeenCalledWith(
+    expect.objectContaining({
+      positions: [],
+      headcount: 0,
+      title: '周末招募',
+      recruitment: expect.objectContaining({ anyPosition: true, fee: '免费试训' }),
+    }),
+  )
+  await act(async () => root.unmount())
+})
+it('loads an owned job and preserves the publisher on editing', async () => {
+  const { click, box, root } = await mount(true)
+  await click('中锋')
+  await click('预览招募')
+  expect(box.textContent).toContain('编辑测试')
+  await click('保存修改')
+  expect(updateJob).toHaveBeenCalledWith(53, expect.objectContaining({ positions: [1] }))
+  expect(vi.mocked(updateJob).mock.calls[0][1]).not.toHaveProperty('teamId')
+  await act(async () => root.unmount())
+})

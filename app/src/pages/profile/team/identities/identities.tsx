@@ -110,7 +110,7 @@ export default function TeamIdentitiesPage() {
 
   return (
     <View className='team-identities'>
-      <Text className='team-identities__hint'>当前球队会用于发布职位、邀请球员等球队操作。</Text>
+      <Text className='team-identities__hint'>当前球队会用于发布招募、邀请球员等球队操作。</Text>
       {items.map((item) => {
         const active = item.teamId === activeTeamId
         return (

@@ -1,5 +1,6 @@
 import {
-  ArrayNotEmpty,
+  IsObject,
+  IsNotEmpty,
   IsArray,
   IsDateString,
   IsIn,
@@ -13,22 +14,27 @@ import {
 
 export class CreateJobDto {
   @IsOptional()
+  @IsObject()
+  recruitment?: Record<string, any>;
+
+  @IsOptional()
   @IsInt()
   @Min(1)
   teamId?: number;
 
   @IsString()
+  @IsNotEmpty()
   @MaxLength(60)
   title!: string;
 
   @IsArray()
-  @ArrayNotEmpty()
+  @Min(1, { each: true })
   @IsInt({ each: true })
   positions!: number[];
 
   @IsInt()
-  @Min(1)
-  @Max(20)
+  @Min(0)
+  @Max(255)
   headcount!: number;
 
   @IsOptional()
@@ -55,12 +61,12 @@ export class CreateJobDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(500)
+  @MaxLength(1000)
   requirements?: string;
 
   @IsOptional()
   @IsString()
-  @MaxLength(500)
+  @MaxLength(1000)
   description?: string;
 
   @IsOptional()

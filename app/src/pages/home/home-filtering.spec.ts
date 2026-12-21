@@ -146,7 +146,7 @@ describe('home-filtering', () => {
   // --- buildFilterSections ---
 
   describe('buildFilterSections', () => {
-    it('returns 2 sections for job tab with position options', () => {
+    it('returns 8 sections for job tab with position options', () => {
       const positions: Position[] = [
         { id: 1, name: '前锋', abbreviation: 'FW', enabled: true, sortOrder: 1 },
         { id: 2, name: '中场', abbreviation: 'MF', enabled: true, sortOrder: 2 },
@@ -154,7 +154,7 @@ describe('home-filtering', () => {
 
       const sections = buildFilterSections({ type: 'job', positions })
 
-      expect(sections).toHaveLength(2)
+      expect(sections).toHaveLength(8)
       expect(sections[0]).toEqual({
         key: 'positionIds',
         label: '招募位置',
@@ -174,7 +174,7 @@ describe('home-filtering', () => {
 
     it('buildFilterSections returns position + salary sections for job tab', () => {
       const sections = buildFilterSections({ type: 'job', positions: [{ id: 1, name: '中场' } as any] })
-      expect(sections.map((s) => s.key)).toEqual(['positionIds', 'salaryUnit'])
+      expect(sections.map((s) => s.key)).toEqual(['positionIds','salaryUnit','salaryMin','kind','event','squad','open','free'])
     })
 
     it('returns empty position options for job tab when none provided', () => {

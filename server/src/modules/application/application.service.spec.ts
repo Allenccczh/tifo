@@ -81,6 +81,14 @@ describe('ApplicationService', () => {
       ).rejects.toThrow('Team not found');
     });
 
+    it('stops new applications after a calendar deadline without deleting history',async()=>{
+      prisma.playerProfile.findUnique.mockResolvedValue({id:7,userId:42})
+      prisma.teamProfile.findUnique.mockResolvedValue({id:3})
+      prisma.job.findUnique.mockResolvedValue({id:5,teamId:3,status:'published',deadline:new Date('2020-01-01')})
+      await expect(service.create(42,{teamId:3,jobId:5,resumeType:'profile_link'} as any)).rejects.toThrow('招募已截止')
+      expect(prisma.application.create).not.toHaveBeenCalled()
+    })
+
     it('verifies jobId belongs to team when provided', async () => {
       prisma.playerProfile.findUnique.mockResolvedValue({ id: 7, userId: 42 });
       prisma.teamProfile.findUnique.mockResolvedValue({ id: 3 });

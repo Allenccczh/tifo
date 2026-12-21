@@ -1,8 +1,14 @@
-import { IsArray, IsInt, IsOptional, IsString, Min } from 'class-validator';
+import { IsIn, MaxLength, IsArray, IsInt, IsOptional, IsString, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 import { RegionFilters, type BrowseRegion } from '../../../common/utils/browse-region';
 
 export class JobFilterDto {
+  @IsOptional() @IsString() @MaxLength(40) kind?: string;
+  @IsOptional() @IsString() @MaxLength(100) event?: string;
+  @IsOptional() @IsString() @MaxLength(100) squad?: string;
+  @IsOptional() @IsIn(['是','否']) open?: string;
+  @IsOptional() @IsIn(['是','否']) free?: string;
+
   @IsOptional()
   @Type(() => Number)
   @IsInt()

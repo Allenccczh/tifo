@@ -311,7 +311,7 @@ export default function ProfilePage() {
 
   const handleGridClick = (item: GridItemConfig) => {
     if (userType === UserType.Agent && item.key === 'publish' && agentProfile?.auditStatus !== 1) {
-      Taro.showToast({ title: '经纪资料通过审核后即可发布职位', icon: 'none' })
+      Taro.showToast({ title: '经纪资料通过审核后即可发布招募', icon: 'none' })
       return
     }
     if (item.action === 'navigate' && item.url) {

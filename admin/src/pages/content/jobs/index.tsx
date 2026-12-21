@@ -17,9 +17,9 @@ const AUDIT_LABELS: Record<number, { text: string; color: string }> = {
 
 const columns = (navigate: ReturnType<typeof useNavigate>, actionRef: React.RefObject<ActionType | undefined>): ProColumns<Job>[] => [
   { title: 'ID', dataIndex: 'id', width: 60, search: false },
-  { title: '职位标题', dataIndex: 'title' },
+  { title: '招募标题', dataIndex: 'title' },
   { title: '发布方', search: false, render: (_, r) => r.agent?.name || r.team?.teamName || '-' },
-  { title: '招募人数', dataIndex: 'headcount', search: false, width: 80 },
+  { title: '招募人数', dataIndex: 'headcount', search: false, width: 80, render: (_,row)=>row.recruitment?.several?'若干人':row.headcount||'未注明' },
   { title: '状态', dataIndex: 'status', search: false, render: (_, r) => JOB_STATUS_MAP[r.status] ?? r.status },
   {
     title: '审核', dataIndex: 'auditStatus',
@@ -53,13 +53,13 @@ export default function JobListPage() {
 
   return (
     <ProTable<Job>
-      headerTitle="职位管理"
+      headerTitle="招募管理"
       rowKey="id"
       actionRef={actionRef}
       columns={columns(navigate, actionRef)}
       toolBarRender={() => [
         <Button key="add" type="primary" icon={<PlusOutlined />} onClick={() => navigate('/content/jobs/new')}>
-          新建职位
+          新建招募
         </Button>,
       ]}
       request={async (params) => {

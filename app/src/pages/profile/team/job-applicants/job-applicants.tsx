@@ -48,13 +48,14 @@ export default function JobApplicantsPage() {
     e.stopPropagation?.()
     let reason: string | undefined
     if (action === 'reject') {
-      const res = await Taro.showModal({
+      const options = {
         title: '拒绝投递',
         editable: true,
         placeholderText: '可填写拒绝理由（选填）',
         confirmText: '确定拒绝',
         confirmColor: '#e54d42',
-      })
+      }
+      const res: {confirm:boolean;content?:string} = await Taro.showModal(options)
       if (!res.confirm) return
       reason = res.content?.trim() || undefined
     } else {
@@ -79,7 +80,7 @@ export default function JobApplicantsPage() {
   if (items.length === 0) {
     return (
       <View className='job-applicants'>
-        <Empty title='暂无投递' description='还没有球员投递这个职位' />
+        <Empty title='暂无投递' description='还没有球员投递这个招募' />
       </View>
     )
   }

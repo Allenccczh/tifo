@@ -12,7 +12,7 @@ const columns: ProColumns<Application>[] = [
   { title: 'ID', dataIndex: 'id', width: 60, search: false },
   { title: '投递球员', search: false, render: (_, r) => r.player?.realName ?? '-' },
   { title: '接收方', search: false, render: (_, r) => r.agent?.name || r.team?.teamName || '-' },
-  { title: '应聘职位', search: false, render: (_, r) => r.job?.title ?? '直接投递' },
+  { title: '应聘招募', search: false, render: (_, r) => r.job?.title ?? '直接投递' },
   {
     title: '简历类型', dataIndex: 'resumeType', search: false, width: 100,
     render: (_, r) => {

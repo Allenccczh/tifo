@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ScrollView, View, Text } from '@tarojs/components'
+import { ScrollView, View, Text, Input } from '@tarojs/components'
 import { Button, Popup } from '@nutui/nutui-react-taro'
 import PlayerRegionFilter from '@/components/player-region-filter/player-region-filter'
 import { TAB_LABELS, type FilterSection, type HomeTab, type HomeFilterValue } from '@/pages/home/home-filtering'
@@ -153,6 +153,12 @@ function FilterPanel({ type, value, visible, sections, onClose, onChange, onRese
                       )
                     })}
                   </View>
+                  {type==='job' && ['event','squad'].includes(activeSection.key) && <Input
+                    className="filter-panel__custom"
+                    placeholder={activeSection.key==='event'?'输入其他赛事全名':'输入其他梯队名称'} maxlength={100}
+                    value={activeSection.options.some(o=>o.value===(local as Record<string, unknown>)[activeSection.key])?'':String((local as Record<string,unknown>)[activeSection.key]||'')}
+                    onInput={e=>set(activeSection.key,e.detail.value.trim())}
+                  />}
                 </ScrollView>
               </>
             ) : null}

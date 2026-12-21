@@ -42,6 +42,8 @@ export class ApplicationService {
     if (dto.jobId) {
       const job = await this.prisma.job.findUnique({ where: { id: dto.jobId } });
       if (!job || job.deletedAt) throw new NotFoundException('Job not found');
+      const today = new Date(new Date(Date.now()+8*3600000).toISOString().slice(0,10))
+      if (job.status==='closed' || job.deadline && job.deadline < today) throw new BadRequestException('招募已截止')
       if (job.teamId !== dto.teamId) {
         throw new BadRequestException('Job does not belong to team');
       }

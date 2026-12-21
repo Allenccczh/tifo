@@ -1,3 +1,4 @@
+import { caseTeams, localRecruitment } from './local-recruitment'
 import banner from '../assets/referral-banner.jpg'
 
 const now = new Date().toISOString()
@@ -31,6 +32,7 @@ const jobs = teams.map((team, i) => ({
   requirements: '有十一人制比赛经验，能稳定参加周末比赛。', description: team.description,
   deadline: new Date(Date.now() + 30 * 86400000).toISOString(),
 }))
+const recruit = localRecruitment(jobs, teams[0])
 const invitees = ['小夏', '阿齐', '小周'].map((nickname, i) => ({
   number: i + 1, nickname, avatarUrl: null, unavailable: false, qualified: i < 1,
   teamCreated: true, jobPublished: i < 1, review: i < 1 ? 'approved' : 'pending',
@@ -44,6 +46,8 @@ export function localRequest(method: string, url: string, data?: Record<string, 
     const [key, value] = pair.split('=')
     params[decodeURIComponent(key)] = decodeURIComponent(value || '')
   }
+  if (/^\/jobs(\/|$)/.test(path) || path === '/team-members/mine' || path === '/favorites/mine' || path.startsWith('/favorites/job/') || (path === '/favorites' && params.targetType === 'job')) return recruit(method,path,params)
+  if (/^\/teams\/5[12]$/.test(path)) return caseTeams.find(t=>t.id===Number(path.split('/')[2]))
   if (path === '/chat/v2/conversations') return []
   if (path === '/team-members/notifications/count') return { invitations: 0, joinRequests: 0 }
   if (path === '/auth/profile') return { id: 101, nickname: '林远', roles: ['player'], activeRole: 'player', userType: 1 }
@@ -60,14 +64,12 @@ export function localRequest(method: string, url: string, data?: Record<string, 
   if (path.startsWith('/dict/')) return path === '/dict/positions' ? positions : []
   const discovery = path.startsWith('/discovery/teams-agents')
   const [, resource, id] = path.split('/')
-  const rows = discovery || resource === 'teams' ? teams : resource === 'jobs' ? jobs : resource === 'players' ? players : null
+  const rows = discovery || resource === 'teams' ? teams : resource === 'players' ? players : null
   if (rows && (method === 'GET' || path.endsWith('/search'))) {
     if (id === 'me') return resource === 'players' ? players[0] : null
     if (/^\d+$/.test(id)) return rows.find(row => row.id === Number(id))
     const ids = String(params.positionIds || '').split(',').map(Number)
     const matches = rows.filter(row => {
-      if ('salaryUnit' in row && params.salaryUnit && params.salaryUnit !== row.salaryUnit) return false
-      if ('salaryMax' in row && row.salaryMax < Number(params.salaryMin)) return false
       if ('locationProvince' in row && Array.isArray(params.regions) && params.regions.length &&
         !params.regions.some(r => (!r.province || r.province === row.locationProvince) &&
           (!r.city || r.city === row.locationCity))) return false

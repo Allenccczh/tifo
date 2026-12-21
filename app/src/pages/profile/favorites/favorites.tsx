@@ -8,7 +8,7 @@ import type { FavoriteItem, FavoriteTargetType } from '@/types'
 import './favorites.scss'
 
 const TARGET_LABEL: Record<FavoriteTargetType, string> = {
-  job: '职位',
+  job: '招募',
   player: '球员',
   team: '球队',
 }
@@ -26,7 +26,7 @@ export default function FavoritesPage() {
   if (!loaded) return <View className='favorites__loading'>加载中…</View>
 
   if (items.length === 0) {
-    return <View className='favorites'><Empty title='还没有收藏' description='收藏职位、球队或球员后会出现在这里' /></View>
+    return <View className='favorites'><Empty title='还没有收藏' description='收藏招募、球队或球员后会出现在这里' /></View>
   }
 
   return (

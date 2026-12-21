@@ -258,7 +258,7 @@ export class ChatService {
     if (identity.role === 'agent' && type !== 'text') throw new ForbiddenException('经纪会话支持发送文字');
     if (targetRole === 'agent') {
       if (type !== 'text') {
-        if (identity.role !== 'player' || !submissionId) throw new BadRequestException('请从经纪职位发送球员档案');
+        if (identity.role !== 'player' || !submissionId) throw new BadRequestException('请从经纪招募发送球员档案');
         return this.applyToAgentJob(identity.id, targetId, conversationId, type, content, submissionId);
       }
       const [approved, existing] = await Promise.all([
@@ -278,7 +278,7 @@ export class ChatService {
     try { attachment = JSON.parse(content); } catch { throw new BadRequestException('档案附件无效'); }
     const jobId = attachment?.jobId;
     if (jobId == null || !Number.isInteger(jobId) || jobId < 1 || jobId > 0xffffffff) {
-      throw new BadRequestException('请从经纪职位发送球员档案');
+      throw new BadRequestException('请从经纪招募发送球员档案');
     }
     const templateId = attachment?.templateId;
     if (type === 'status_image' && (!templateId || !Number.isInteger(templateId) || templateId < 1 || templateId > 0xffffffff)) {
@@ -302,7 +302,7 @@ export class ChatService {
         where: { id: jobId, ...acceptingAgentJob(), agent: { userId: targetId, auditStatus: 1, user: { isActive: true } } },
         select: { agentId: true },
       });
-      if (!job?.agentId) throw new NotFoundException('职位当前不可投递');
+      if (!job?.agentId) throw new NotFoundException('招募当前不可投递');
       if (type === 'status_image' && !await tx.cardTemplate.findUnique({ where: { id: templateId }, select: { id: true } })) {
         throw new BadRequestException('状态图模板不存在');
       }

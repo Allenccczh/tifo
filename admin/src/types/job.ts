@@ -1,4 +1,5 @@
 export interface Job {
+  recruitment?: {anyPosition?:boolean;several?:boolean;kind?:string};
   id: number;
   teamId: number | null;
   agent?: { id: number; name: string } | null;

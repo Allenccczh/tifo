@@ -1,0 +1,121 @@
+import { fields, standard, state, validate, type Values } from '../../../shared/recruitment'
+export {
+  sections,
+  fields,
+  materials,
+  levels,
+  stages,
+  state,
+  today,
+  validate,
+} from '../../../shared/recruitment'
+export type { Values, Field } from '../../../shared/recruitment'
+const units: Record<string, string> = { month: '月', match: '场', season: '季度' }
+export function fromJob(j: Values): Values {
+  const r = j.recruitment || {}
+  return {
+    ...r,
+    title: j.title,
+    positions: r.anyPosition ? ['位置不限'] : j.positions || [],
+    headcount: r.several ? '若干人' : String(j.headcount || ''),
+    area: [j.locationProvince, j.locationCity, r.district].filter(Boolean),
+    deadline: r.longTerm ? '长期有效' : j.deadline?.slice(0, 10),
+    salaryMin: j.salaryMin == null ? '' : String(j.salaryMin),
+    salaryMax: j.salaryMax == null ? '' : String(j.salaryMax),
+    unit: units[j.salaryUnit],
+    pay: r.pay || (j.salaryMin != null || j.salaryMax != null ? '金额范围' : ''),
+    description: j.description,
+    requirements: j.requirements,
+    methods: r.methods || ['平台内联系'],
+  }
+}
+export function toJob(v: Values) {
+  const r: Values = {}
+  for (const f of fields) {
+    const x = v[f.key]
+    if (!standard.includes(f.key) && f.when(v) && x?.length) r[f.key] = typeof x === 'string' ? x.trim() : x
+  }
+  if (r.visibility === '仅公开城市' && r.venue) r.venue = r.venue.slice(0, 2)
+  if (v.area?.[2]) r.district = v.area[2]
+  if (v.positions?.includes('位置不限')) r.anyPosition = true
+  if (v.headcount === '若干人') r.several = true
+  if (v.deadline === '长期有效') r.longTerm = true
+  const money = v.pay === '金额范围'
+  return {
+    title: v.title?.trim() || '',
+    positions: r.anyPosition ? [] : v.positions || [],
+    headcount: r.several ? 0 : Number(v.headcount),
+    locationProvince: v.area?.[0],
+    locationCity: v.area?.[1],
+    deadline: r.longTerm ? null : v.deadline || null,
+    salaryMin: money && v.salaryMin ? Number(v.salaryMin) : null,
+    salaryMax: money && v.salaryMax ? Number(v.salaryMax) : null,
+    salaryUnit: money ? Object.keys(units).find((k) => units[k] === v.unit) || null : null,
+    description: v.description?.trim() || null,
+    requirements: v.requirements?.trim() || null,
+    recruitment: r,
+  }
+}
+export function checkForm(v: Values) {
+  const job = toJob(v)
+  return validate(job)
+}
+export function salary(j: Values) {
+  const { salaryMin: a, salaryMax: b, salaryUnit: u } = j
+  if (a == null && b == null) return j.recruitment?.pay === '金额范围' ? '' : j.recruitment?.pay || ''
+  return (
+    (a != null && b != null ? a + '–' + b + '元' : a != null ? a + '元起' : b + '元以内') +
+    (units[u] ? '/' + units[u] : '')
+  )
+}
+export function labels(r: Values = {}, key: string) {
+  return [...(r[key] || []).filter((s: string) => s !== '其他'), r[key + 'Extra']].filter(Boolean)
+}
+export function positionText(j: Values, dict: { id: number; name: string }[]) {
+  return j.recruitment?.anyPosition
+    ? '位置不限'
+    : j.positions?.length
+      ? j.positions.map((id: number) => dict.find((p) => p.id === id)?.name || '位置 ' + id).join('、')
+      : '位置未注明'
+}
+export function countText(j: Values) {
+  return j.recruitment?.several ? '若干人' : j.headcount ? j.headcount + '人' : '人数未注明'
+}
+export function trialText(r: Values = {}) {
+  return r.start ? [r.start, r.end].filter(Boolean).join(' 至 ') : r.trial === '另行通知' ? r.trial : ''
+}
+export function matchJob(j: Values, p: Values) {
+  const r = j.recruitment || {}
+  if ((p.teamId && Number(p.teamId) !== j.teamId) || (p.keyword && !JSON.stringify(j).includes(p.keyword)))
+    return false
+  if (
+    (p.salaryUnit && p.salaryUnit !== j.salaryUnit) ||
+    (p.salaryMin && !(j.salaryMin >= Number(p.salaryMin)))
+  )
+    return false
+  if (
+    p.positionIds?.length &&
+    !r.anyPosition &&
+    !String(p.positionIds)
+      .split(',')
+      .every((x) => j.positions.includes(Number(x)))
+  )
+    return false
+  if (
+    p.regions?.length &&
+    !p.regions.some(
+      (x: Values) =>
+        (!x.province || x.province === j.locationProvince) && (!x.city || x.city === j.locationCity),
+    )
+  )
+    return false
+  if (
+    (p.kind && r.kind !== p.kind) ||
+    (p.event && !labels(r, 'events').includes(p.event) && !r.events?.includes(p.event)) ||
+    (p.squad && !labels(r, 'squads').includes(p.squad) && !r.squads?.includes(p.squad))
+  )
+    return false
+  if (p.open && (p.open === '是') === (state(j) === '已截止')) return false
+  if (p.free && r.fee !== (p.free === '是' ? '免费试训' : '收取试训费用')) return false
+  return true
+}

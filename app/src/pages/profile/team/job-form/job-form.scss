@@ -1,64 +1,103 @@
-@import '@/styles/_list-mixins.scss';
-
-.job-form {
-  padding: 24px;
-  background: var(--tifo-background, #f7f5ee);
+@import '@/styles/tifo-variables.scss';
+.rf {
   min-height: 100vh;
-
-  .nut-textarea-textarea {
-    height: 80px;
-    max-height: 80px;
-    line-height: 20px;
+  background: $color-surface-warm-soft;
+  color: $color-brand-deep;
+  padding: 14px 14px calc(104px + env(safe-area-inset-bottom));
+  font-size: 14px;
+  line-height: 1.55;
+  .rf-brand {
+    font-size: 13px;
+    color: #557066;
+    margin: 4px 4px 14px;
   }
-
-  &__teams {
-    margin-bottom: 14px;
-    padding: 14px;
-    background: var(--tifo-surface, #fff);
-    border-radius: 12px;
+  .rf-box {
+    background: #fffefb;
+    border: 1px solid #ede8d9;
+    padding: 16px;
+    border-radius: 16px;
+    margin-bottom: 12px;
   }
-
-  &__section-title {
-    @include list-section-title;
+  .rf-line,
+  .rf-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
-
-  &__team-list {
+  .rf-head {
+    font-size: 16px;
+    font-weight: 650;
+  }
+  .rf-field {
+    margin-top: 18px;
+  }
+  .rf-hint,
+  .rf-link {
+    font-size: 12px;
+    color: #367358;
+  }
+  .rf-hint {
+    margin: 10px 0;
+  }
+  .rf-chips {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+    margin-top: 9px;
   }
-
-  &__team-chip {
-    max-width: 100%;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: var(--tifo-background, #f7f5ee);
-    color: var(--tifo-text-secondary, #666);
+  .rf-chip {
+    background: #f3f4ec;
+    color: #415a4c;
+    padding: 7px 12px;
+    border-radius: 18px;
     font-size: 13px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
-
-  &__team-chip--active {
-    background: var(--tifo-color-domain-player-bg, #e8f6ee);
-    color: var(--tifo-color-brand-green, #2fba7c);
+  .picked {
+    background: #126144;
+    color: #fff;
+  }
+  input,
+  textarea,
+  .rf-pick {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    font-size: 14px;
+    background: #f8f7ef;
+    margin-top: 8px;
+    border-radius: 10px;
+    min-height: 42px;
+    padding: 10px;
+  }
+  textarea {
+    min-height: 74px;
+  }
+  .rf-material {
+    border-top: 1px solid #ebe8de;
+    margin-top: 14px;
+    padding-top: 14px;
+  }
+  .rf-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    background: #fffefb;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    gap: 12px;
+    box-shadow: 0 -3px 16px #14352a0a;
+  }
+  .rf-bar view {
+    flex: 1;
+    text-align: center;
+    background: #e9f0e6;
+    border-radius: 24px;
+    padding: 12px;
     font-weight: 600;
   }
-
-  &__empty {
-    color: var(--tifo-text-secondary, #666);
-    font-size: 13px;
-  }
-
-  &__deadline {
-    position: relative;
-  }
-
-  &__clear-deadline {
-    position: absolute;
-    top: 50%;
-    right: 16px;
-    transform: translateY(-50%);
+  .rf-bar .rf-primary {
+    color: #fff;
+    background: #10583e;
   }
 }

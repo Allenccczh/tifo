@@ -5,5 +5,5 @@ import { parseProfileReviewId } from '@/utils/profile-review-route'
 
 export default function JobResultPage() {
   const jobId = parseProfileReviewId(useRouter().params.id)
-  return jobId ? <AuditSubmittedView kind="job" jobId={jobId} /> : <TifoEmpty description="职位链接无效" />
+  return jobId ? <AuditSubmittedView kind="job" jobId={jobId} /> : <TifoEmpty description="招募链接无效" />
 }

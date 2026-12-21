@@ -1,3 +1,4 @@
+import {checkRecruitment} from './recruitment';
 import {
   Injectable,
   NotFoundException,
@@ -13,10 +14,10 @@ import { ContentSecurityService } from '../content-security/content-security.ser
 import type { Prisma } from '@prisma/client';
 import type { Role } from '../../common/roles';
 import { browseLocationWhere } from '../../common/utils/browse-region';
-import { jobFilterWhere, publicAgentOrTeamJob, publicJob } from './job-publication';
+import { deadlineWhere, jobFilterWhere, publicAgentOrTeamJob, publicJob } from './job-publication';
 import { finishProfileReview } from '../profile-review/profile-review-round';
 
-const JOB_TEAM_SELECT = { id: true, userId: true, teamName: true, teamShortName: true } as const;
+const JOB_TEAM_SELECT = { id: true, userId: true, teamName: true, teamShortName: true, logoUrl:true, isVerified:true } as const;
 const JOB_PUBLISHER = {
   team: { select: JOB_TEAM_SELECT },
   agent: { select: { id: true, userId: true, name: true } },
@@ -64,23 +65,26 @@ export class JobService {
       ...(teamId && { teamId }),
     };
 
-    const [items, total] = await Promise.all([
-      this.prisma.job.findMany({
-        where,
-        omit: PUBLIC_JOB_OMIT,
-        skip: (page - 1) * pageSize,
-        take: pageSize,
-        include: JOB_PUBLISHER,
-        orderBy: { createdAt: 'desc' },
-      }),
-      this.prisma.job.count({ where }),
-    ]);
-
+    // Paginate the two partitions together so expired listings stay accessible at the end.
+    const valid = deadlineWhere()
+    const current = { ...where, AND: [...where.AND, valid] }
+    const [total, active] = await Promise.all([
+      this.prisma.job.count({where}), this.prisma.job.count({where:current}),
+    ])
+    const skip=(page-1)*pageSize
+    const fetch=(criteria:Prisma.JobWhereInput,offset:number,take:number)=>this.prisma.job.findMany({
+      where:criteria,omit:PUBLIC_JOB_OMIT,include:JOB_PUBLISHER,skip:offset,take,
+      orderBy:[{createdAt:'desc'},{id:'desc'}],
+    })
+    const items=await fetch(current,skip,pageSize)
+    if(total>active && items.length<pageSize){
+      items.push(...await fetch({...where,NOT:valid},Math.max(0,skip-active),pageSize-items.length))
+    }
     return { items, total, page, pageSize };
   }
 
   async findOne(id: number, includeAgent = true) {
-    const where = { id, AND: publicAgentOrTeamJob(), ...(!includeAgent && { agentId: null }) };
+    const where = { id, ...publicJob, AND: publicAgentOrTeamJob(), ...(!includeAgent && { agentId: null }) };
     const job = await this.prisma.job.findUnique({
       where,
       omit: PUBLIC_JOB_OMIT,
@@ -99,12 +103,13 @@ export class JobService {
 
   async create(userId: number, dto: CreateJobDto, role?: Role | null) {
     await this.contentSecurity.assertTextSafe(
-      [dto.title, dto.requirements, dto.description],
+      [dto.title, dto.requirements, dto.description, dto.recruitment && JSON.stringify(dto.recruitment)],
       userId,
     );
     const team = role === 'agent' ? null : await this.teamMemberService.resolveManageableTeam(userId, dto.teamId);
-    if (role === 'agent' && dto.teamId != null) throw new BadRequestException('经纪职位以经纪身份发布');
+    if (role === 'agent' && dto.teamId != null) throw new BadRequestException('经纪招募以经纪身份发布');
 
+    checkRecruitment(dto);
     if (dto.matchId) {
       const match = await this.prisma.match.findUnique({
         where: { id: dto.matchId },
@@ -115,6 +120,7 @@ export class JobService {
     const data = {
         publishedById: dto.status === 'published' ? userId : undefined,
         title: dto.title,
+        recruitment: dto.recruitment,
         positions: dto.positions,
         headcount: dto.headcount,
         salaryMin: dto.salaryMin,
@@ -137,14 +143,15 @@ export class JobService {
 
   async update(userId: number, id: number, dto: UpdateJobDto, role?: Role | null) {
     const job = await this.assertJobOwner(userId, id, role);
+    checkRecruitment(dto,job);
     await this.contentSecurity.assertTextSafe(
-      [dto.title, dto.requirements, dto.description],
+      [dto.title, dto.requirements, dto.description, dto.recruitment && JSON.stringify(dto.recruitment)],
       userId,
     );
     // teamId / status are never mutated here — reassigning a job to another
     // team is a cross-tenant change, and status transitions go through close().
     const { teamId: _teamId, status: _status, ...rest } = dto;
-    const data = { ...rest, deadline: dto.deadline ? new Date(dto.deadline) : undefined };
+    const data = { ...rest, deadline: dto.deadline ? new Date(dto.deadline) : dto.deadline === null ? null : undefined };
     if (!job.agentId) return this.prisma.job.update({ where: { id }, data });
     return this.prisma.$transaction(async (tx) => {
       await this.approvedAgent(tx, userId);
@@ -177,7 +184,7 @@ export class JobService {
   private async approvedAgent(tx: Prisma.TransactionClient, userId: number) {
     await tx.$queryRaw`SELECT id FROM agent_profile WHERE user_id = ${userId} FOR UPDATE`;
     const agent = await tx.agentProfile.findUnique({ where: { userId, auditStatus: 1 }, select: { id: true } });
-    if (!agent) throw new ForbiddenException('经纪资料通过审核后即可提交职位');
+    if (!agent) throw new ForbiddenException('经纪资料通过审核后即可提交招募');
     return agent;
   }
 

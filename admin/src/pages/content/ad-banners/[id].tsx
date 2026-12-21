@@ -124,8 +124,8 @@ export default function AdBannerEditPage() {
               return (
                 <ProFormSelect
                   name="linkValue"
-                  label="跳转值（职位）"
-                  rules={[{ required: true, message: '请选择职位' }]}
+                  label="跳转值（招募）"
+                  rules={[{ required: true, message: '请选择招募' }]}
                   fieldProps={{ showSearch: true, optionFilterProp: 'label' }}
                   request={async () => {
                     const res = await getJobs({ pageSize: 200 })

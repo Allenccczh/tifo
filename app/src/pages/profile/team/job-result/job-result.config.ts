@@ -1,1 +1,1 @@
-export default definePageConfig({ navigationBarTitleText: '职位提交成功' })
+export default definePageConfig({ navigationBarTitleText: '招募提交成功' })

@@ -39,8 +39,8 @@ export const PLAYER_OTHER_GRID: GridItemConfig[] = [
 
 // Team grids
 const JOB_ENTRIES: GridItemConfig[] = [
-  { key: 'publish', label: '发布职位', icon: IconWhistle, action: 'navigate', url: '/pages/profile/team/job-form/job-form' },
-  { key: 'my-jobs', label: '我的职位', icon: IconBriefcase, action: 'navigate', url: '/pages/profile/team/jobs/jobs' },
+  { key: 'publish', label: '发布招募', icon: IconWhistle, action: 'navigate', url: '/pages/profile/team/job-form/job-form' },
+  { key: 'my-jobs', label: '我的招募', icon: IconBriefcase, action: 'navigate', url: '/pages/profile/team/jobs/jobs' },
 ]
 
 export const AGENT_MAIN_GRID: GridItemConfig[] = [
