@@ -114,6 +114,7 @@ class ChatSocket {
   }
 
   private connect() {
+    if (process.env.TARO_APP_LOCAL_MOCK === '1') return
     if (this.task || this.connecting) return
     const token = authStore.getState().token
     if (!token) return

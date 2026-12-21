@@ -36,6 +36,7 @@ function App(props) {
       wsUrl: process.env.TARO_APP_SERVER_WS_URL || '',
     })
     authStore.getState().rehydrate()
+    if (process.env.TARO_APP_LOCAL_MOCK === '1') authStore.getState().setAuth({ token: 'offline-only', userId: 101, nickname: '林远', userType: 1, roles: ['player'], activeRole: 'player', isGuest: false, phone: null, avatarUrl: null })
     const { token, isGuest } = authStore.getState()
     const signedIn = Boolean(token && !isGuest)
     const path = options.path.replace(/^\//, '')

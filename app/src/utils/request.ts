@@ -1,3 +1,4 @@
+import { localRequest } from './local-request'
 import Taro from '@tarojs/taro'
 import { authStore } from '@/stores/auth'
 import { getAuthSessionEpoch } from '@/stores/auth-session'
@@ -11,6 +12,7 @@ const SERVER_ORIGIN = process.env.TARO_APP_SERVER_URL || ''
 /** Resolve a server-relative path (e.g. /uploads/xxx.jpeg) to a full URL */
 export function resolveFileUrl(url?: string | null): string {
   if (!url) return ''
+  if (process.env.TARO_APP_LOCAL_MOCK === '1') return /^https?:|^\/\//i.test(url) ? '' : url
   if (url.startsWith('http')) return url
   if (process.env.TARO_ENV === 'h5') return url
   return `${SERVER_ORIGIN}${url}`
@@ -99,6 +101,7 @@ async function request<T>(
   url: string,
   data?: any,
 ): Promise<T> {
+  if (process.env.TARO_APP_LOCAL_MOCK === '1') return localRequest(method, url, data) as T
   const fullUrl = url.startsWith('http') ? url : `${BASE_URL}${url}`
   const epoch = getAuthSessionEpoch()
   const token = authStore.getState().token
@@ -157,6 +160,7 @@ export async function uploadRecord(filePath: string, purpose?: string): Promise<
     filePath = await prepareTeamLogo(filePath)
     if (epoch !== getAuthSessionEpoch()) throw new Error('登录状态已变更，请重新上传')
   }
+  if (process.env.TARO_APP_LOCAL_MOCK === '1') throw new Error('本地模拟环境已关闭上传')
   const res = await Taro.uploadFile({
     url: `${BASE_URL}/files/upload`,
     filePath,

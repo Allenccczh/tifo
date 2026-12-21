@@ -32,7 +32,7 @@ export default defineConfig<'webpack5'>(async (merge, { mode }) => {
   if (serverEnv && !['test', 'production'].includes(serverEnv)) {
     throw new Error('TIFO_SERVER_ENV must be test or production')
   }
-  const env = loadEnv(serverEnv || envMode)
+  const env = { TARO_APP_SERVER_URL: 'http://127.0.0.1:39999', TARO_APP_SERVER_API_PATH: '/api/v1', TARO_APP_ADMIN_URL: 'http://127.0.0.1:5173/admin', TARO_APP_LOCAL_MOCK: '1' }
   const defineConstants: Record<string, string> = {}
   for (const [k, v] of Object.entries(env)) {
     defineConstants[`process.env.${k}`] = JSON.stringify(v)
@@ -42,7 +42,7 @@ export default defineConfig<'webpack5'>(async (merge, { mode }) => {
   // For H5, keep API_PATH relative (proxy handles it)
   const serverUrl = env.TARO_APP_SERVER_URL || ''
   const apiPath = env.TARO_APP_SERVER_API_PATH || '/api/v1'
-  console.log(`[build] server=${serverEnv || envMode} url=${serverUrl}`)
+  console.log(`[build] server=local-mock url=${serverUrl}`)
 
   if (process.env.TARO_ENV === 'h5') {
     defineConstants['process.env.TARO_APP_SERVER_API_PATH'] = JSON.stringify(apiPath)
