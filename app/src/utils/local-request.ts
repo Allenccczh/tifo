@@ -61,7 +61,7 @@ export function localRequest(method: string, url: string, data?: Record<string, 
   const discovery = path.startsWith('/discovery/teams-agents')
   const [, resource, id] = path.split('/')
   const rows = discovery || resource === 'teams' ? teams : resource === 'jobs' ? jobs : resource === 'players' ? players : null
-  if (rows && (method === 'GET' || id === 'search')) {
+  if (rows && (method === 'GET' || path.endsWith('/search'))) {
     if (id === 'me') return resource === 'players' ? players[0] : null
     if (/^\d+$/.test(id)) return rows.find(row => row.id === Number(id))
     const ids = String(params.positionIds || '').split(',').map(Number)
