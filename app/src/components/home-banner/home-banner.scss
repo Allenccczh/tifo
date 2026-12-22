@@ -2,7 +2,30 @@
   flex: none;
   width: 100%;
   aspect-ratio: 1046 / 371;
-  margin-bottom: 16px;
+  position: relative;
+
+  &__dots {
+    position: absolute;
+    right: 12px;
+    bottom: 7px;
+    z-index: 2;
+    display: flex;
+    gap: 3px;
+    padding: 3px 5px;
+    border-radius: 12px;
+    background: rgba(0, 20, 12, 0.42);
+    pointer-events: none;
+  }
+
+  &__dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.72);
+    transition: background-color 160ms ease;
+
+    &--active { background: #38df79; }
+  }
 
   &__slide {
     border-radius: 16px;
@@ -16,4 +39,18 @@
     // Cover the 4px white strip in the 1046 × 372 artwork.
     transform: scale(1.025);
   }
+}
+
+.home-banner__guide {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding-left: 20px;
+  background: #14352a;
+  color: #fffcf4;
+  font-size: 21px;
+  font-weight: bold;
+  justify-content: space-between;
+
+  image, img { width: 52%; height: 100%; }
 }

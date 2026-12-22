@@ -1,4 +1,5 @@
 import { caseTeams, localRecruitment } from './local-recruitment'
+import guide from '../assets/images/home-hero-player.svg'
 import banner from '../assets/referral-banner.jpg'
 
 let activeRole: 'player' | 'team' = 'player'
@@ -62,7 +63,7 @@ export function localRequest(method: string, url: string, data?: Record<string, 
     if (method === 'PUT') Object.assign(teams[0], params, { id: 1 })
     return { ...teams[0], userId: 101 }
   }
-  if (path === '/auth/activity' || /^\/ad-banners\/1\/click$/.test(path)) return { ok: true }
+  if (path === '/auth/activity' || /^\/ad-banners\/[12]\/click$/.test(path)) return { ok: true }
   if (path === '/referrals/tasks' || path === '/referrals/rewards/claim') {
     const grantedCount = method === 'POST' && !claimed ? 1 : 0
     if (grantedCount) claimed = true
@@ -70,8 +71,10 @@ export function localRequest(method: string, url: string, data?: Record<string, 
       tasks: { playerScore: true }, claimedCount: Number(claimed), claimableCount: claimed ? 0 : 1, grantedCount,
       rewards: claimed ? [{ sequence: 1, claimedAt: now, rewardUrl: 'http://127.0.0.1:39999/mock', rewardNote: '模拟奖励' }] : [] }
   }
-  if (path === '/ad-banners') return { total: 1, items: [{ id: 1, enabled: true, imageUrl: banner,
-    linkType: 'page', linkValue: '/pages/common/referral/referral', sortOrder: 1, createdAt: now, clickCount: 0 }] }
+  if (path === '/ad-banners') return { total: 2, items: [{ id: 1, enabled: true, imageUrl: banner,
+    linkType: 'page', linkValue: '/pages/common/referral/referral', sortOrder: 1, createdAt: now, clickCount: 0 },
+    { id: 2, enabled: true, imageUrl: guide, linkType: 'page', linkValue: '/pages/common/introduction/introduction',
+      sortOrder: 2, createdAt: now, clickCount: 0 }] }
   if (path.startsWith('/dict/')) return path === '/dict/positions' ? positions : []
   const discovery = path.startsWith('/discovery/teams-agents')
   const [, resource, id] = path.split('/')

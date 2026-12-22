@@ -21,8 +21,8 @@ vi.mock('@tarojs/components', () => ({
 }))
 vi.mock('@nutui/nutui-react-taro', () => ({
   Swiper: Object.assign(
-    ({ children, height }: { children: React.ReactNode; height: string }) =>
-      React.createElement('div', { 'data-testid': 'carousel', 'data-height': height }, children),
+    ({ children, height, onChange }: { onChange: (e: { detail: { current: number } }) => void; children: React.ReactNode; height: string }) =>
+      React.createElement('div', { 'data-testid': 'carousel', 'data-height': height, onDoubleClick: () => onChange({ detail: { current: 1 } }) }, children),
     { Item: 'div' },
   ),
 }))
@@ -66,6 +66,13 @@ describe('HomeBanner', () => {
     expect(images.every(image => image.dataset.mode === 'aspectFit')).toBe(true)
     expect(container.querySelector('[data-testid="carousel"]')?.getAttribute('data-height')).toBe(height)
     expect(container.querySelectorAll('.home-banner__slide img')).toHaveLength(2)
+    const dots = container.querySelectorAll('.home-banner__dot')
+    expect(dots).toHaveLength(2)
+    expect(dots[0].classList.contains('home-banner__dot--active')).toBe(true)
+    await act(async () => {
+      container.querySelector('[data-testid="carousel"]')!.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    })
+    expect(container.querySelector('.home-banner__dot--active')).toBe(dots[1])
     await act(async () => images[1].click())
     expect(Taro.navigateTo).toHaveBeenCalledWith({ url: referral.linkValue })
     expect(recordAdBannerClick).toHaveBeenCalledWith(referral.id)

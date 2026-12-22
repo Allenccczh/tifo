@@ -10,10 +10,13 @@ import './home-banner.scss'
 export default function HomeBanner() {
   const [banners, setBanners] = useState<AdBanner[]>([])
 
+  const [current, setCurrent] = useState(0)
+
   useDidShow(async () => {
     try {
       const { items } = await getActiveAdBanners()
       setBanners(items)
+      setCurrent(index => index < items.length ? index : 0)
     } catch {
       // silent — no banner is fine
     }
@@ -47,18 +50,31 @@ export default function HomeBanner() {
 
   return (
     <View className='home-banner'>
-      <Swiper height={carouselHeight} autoPlay={multiple} interval={5000} loop={multiple}>
+      <Swiper height={carouselHeight} autoPlay={multiple} interval={5000} loop={multiple}
+        current={current} onChange={event => setCurrent(event.detail.current)}>
         {banners.map((b) => (
           <Swiper.Item key={b.id} className='home-banner__slide'>
-            <Image
+            {process.env.TARO_APP_LOCAL_MOCK === '1' && b.linkValue === '/pages/common/introduction/introduction' ? (
+              <View className='home-banner__guide' onClick={() => handleTap(b)}>
+                <View>找踢使用指南</View>
+                <Image src={b.imageUrl} mode='aspectFit' />
+              </View>
+            ) : <Image
               className='home-banner__image'
               src={resolveFileUrl(b.imageUrl)}
               mode='aspectFit'
               onClick={() => handleTap(b)}
-            />
+            />}
           </Swiper.Item>
         ))}
       </Swiper>
+      {multiple && (
+        <View className='home-banner__dots' aria-label={`第${current + 1}页，共${banners.length}页`}>
+          {banners.map((banner, index) => (
+            <View key={banner.id} className={`home-banner__dot${index === current ? ' home-banner__dot--active' : ''}`} />
+          ))}
+        </View>
+      )}
     </View>
   )
 }
