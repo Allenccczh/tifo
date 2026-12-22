@@ -1,6 +1,8 @@
 import { caseTeams, localRecruitment } from './local-recruitment'
 import banner from '../assets/referral-banner.jpg'
 
+let activeRole: 'player' | 'team' = 'player'
+const localIdentity = () => ({ roles: ['player', 'team'], activeRole, userType: activeRole === 'team' ? 2 : 1 })
 const now = new Date().toISOString()
 const base = { createdAt: now, updatedAt: now, auditStatus: 1, isVerified: true, profileScore: 95 }
 const positions = ['中锋', '中场', '中后卫', '守门员'].map((name, i) => ({
@@ -50,7 +52,16 @@ export function localRequest(method: string, url: string, data?: Record<string, 
   if (/^\/teams\/5[12]$/.test(path)) return caseTeams.find(t=>t.id===Number(path.split('/')[2]))
   if (path === '/chat/v2/conversations') return []
   if (path === '/team-members/notifications/count') return { invitations: 0, joinRequests: 0 }
-  if (path === '/auth/profile') return { id: 101, nickname: '林远', roles: ['player'], activeRole: 'player', userType: 1 }
+  if (method === 'PUT' && path === '/auth/active-role') {
+    if (params.role !== 'team' && params.role !== 'player') throw Error('本地仅支持球员和球队')
+    activeRole = params.role
+    return { token: 'offline-only', ...localIdentity() }
+  }
+  if (path === '/auth/profile') return { id: 101, nickname: '林远', ...localIdentity() }
+  if (path === '/teams/me' || path === '/teams/me/partial') {
+    if (method === 'PUT') Object.assign(teams[0], params, { id: 1 })
+    return { ...teams[0], userId: 101 }
+  }
   if (path === '/auth/activity' || /^\/ad-banners\/1\/click$/.test(path)) return { ok: true }
   if (path === '/referrals/tasks' || path === '/referrals/rewards/claim') {
     const grantedCount = method === 'POST' && !claimed ? 1 : 0
