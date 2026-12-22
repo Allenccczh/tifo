@@ -9,6 +9,7 @@ import { getAvatarColor, getAvatarInitial } from '@/utils/helpers'
 import { resolveFileUrl } from '@/utils/request'
 import { captureReferralEntryCleanup, referralSharePath, rememberReferralEntry } from '@/utils/referral'
 import referralBanner from '@/assets/referral-banner.jpg'
+import assistantQr from './assistant-qr.jpg'
 import type { ReferralProgress } from '@/types'
 import './referral.scss'
 
@@ -96,6 +97,7 @@ export default function ReferralPage() {
   const [failedPage, setFailedPage] = useState<number>()
   const [claiming, setClaiming] = useState(false)
   const [rewardPopupOpen, setRewardPopupOpen] = useState(false)
+  const [qrPopupOpen, setQrPopupOpen] = useState(false)
   const signedIn = useAuthStore((state) => Boolean(state.token && !state.isGuest))
   const clearEntryOnUnload = useRef<() => void>()
 
@@ -267,6 +269,12 @@ export default function ReferralPage() {
           <View className='referral-task'>
             <Text>每位达标好友计 1 份奖励，同 1 好友只计 1 次，每人最多领取 {rewardLimit} 份。</Text>
           </View>
+          <View className='referral-contact'>
+            <Text className='referral-contact__text'>如有邀请记录、达标条件、奖励领取等相关疑问，欢迎联系我们。</Text>
+            <Button className='referral-contact__link' onClick={() => setQrPopupOpen(true)}>
+              🎧 联系找踢官方助手 ＞
+            </Button>
+          </View>
         </View>
 
         <View className='referral-reward'>
@@ -318,6 +326,20 @@ export default function ReferralPage() {
               </View>
             </View>
           ))}
+        </View>
+      </Popup>
+
+      <Popup
+        visible={qrPopupOpen}
+        position='center'
+        round
+        closeable
+        onClose={() => setQrPopupOpen(false)}
+      >
+        <View className='referral-qr-popup'>
+          <Text className='referral-popup__title'>联系找踢官方助手</Text>
+          <Image className='referral-qr-popup__image' src={assistantQr} mode='widthFix' showMenuByLongpress />
+          <Text className='referral-popup__instructions'>微信内可长按二维码识别添加</Text>
         </View>
       </Popup>
     </View>

@@ -28,8 +28,13 @@ vi.mock('@tarojs/components', () => ({
     React.createElement('div', { className: props.className }, props.children),
   Text: (props: { children?: React.ReactNode; className?: string }) =>
     React.createElement('span', { className: props.className }, props.children),
-  Image: (props: { className?: string; src?: string; onError?: () => void }) =>
-    React.createElement('img', { className: props.className, src: props.src, onError: props.onError }),
+  Image: (props: { className?: string; src?: string; showMenuByLongpress?: boolean; onError?: () => void }) =>
+    React.createElement('img', {
+      className: props.className,
+      src: props.src,
+      'data-longpress-menu': props.showMenuByLongpress ? 'true' : undefined,
+      onError: props.onError,
+    }),
   Button: (props: { children?: React.ReactNode; className?: string; disabled?: boolean; onClick?: () => void }) =>
     React.createElement(
       'button',
@@ -184,6 +189,31 @@ describe('ReferralPage reward link claiming', async () => {
     expect(container.querySelector('.referral-card')?.textContent).not.toMatch(/未完成|已完成|✓/)
     expect(container.textContent).toContain('领取奖励（3 份）')
     expect(container.textContent).toContain('查看已领取奖励（2 份）')
+  })
+
+  it('shows official assistant contact below the last rule and toggles the QR popup', async () => {
+    getReferralTasksMock.mockResolvedValue(initial)
+    await renderAndShow()
+
+    const cardText = container.querySelector('.referral-card')?.textContent ?? ''
+    const lastRuleIndex = cardText.indexOf('每人最多领取 10 份。')
+    const contactCopy = '如有邀请记录、达标条件、奖励领取等相关疑问，欢迎联系我们。'
+    const contactIndex = cardText.indexOf(contactCopy)
+    expect(lastRuleIndex).toBeGreaterThan(-1)
+    expect(contactIndex).toBeGreaterThan(lastRuleIndex)
+
+    const linkBtn = container.querySelector<HTMLButtonElement>('.referral-contact__link')!
+    expect(linkBtn.textContent).toBe('🎧 联系找踢官方助手 ＞')
+    expect(container.querySelector('.referral-qr-popup')).toBeNull()
+
+    await act(async () => { linkBtn.click() })
+    const qrImage = container.querySelector<HTMLImageElement>('.referral-qr-popup__image')
+    expect(qrImage?.getAttribute('src')).toBeTruthy()
+    expect(qrImage?.getAttribute('data-longpress-menu')).toBe('true')
+    expect(container.querySelector('.referral-qr-popup')?.textContent).toContain('联系找踢官方助手')
+
+    await act(async () => { container.querySelector<HTMLButtonElement>('[data-testid="popup-close"]')!.click() })
+    expect(container.querySelector('.referral-qr-popup')).toBeNull()
   })
 
   it('caps progress at ten and opens the history without claiming', async () => {

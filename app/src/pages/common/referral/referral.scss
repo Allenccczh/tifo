@@ -160,3 +160,36 @@
   &__primary { border: 0; color: #fff; background: #0a8c65; }
   &__secondary { border: 1px solid #0a8c65; color: #0a8c65; background: #fff; }
 }
+
+.referral-contact {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #e7eee9;
+
+  &__text { display: block; color: #395749; font-size: 14px; line-height: 1.5; }
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    width: auto;
+    margin: 10px 0 0;
+    padding: 6px 14px;
+    border-radius: 999px;
+    color: #087b59;
+    background: #e7f5ee;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.4;
+    &::after { border: 0; }
+  }
+}
+
+.referral-qr-popup {
+  box-sizing: border-box;
+  width: 280px;
+  max-width: 100%;
+  padding: 20px 16px 18px;
+  text-align: center;
+
+  & .referral-popup__title { padding: 0 24px; }
+  &__image { display: block; width: 100%; height: auto; aspect-ratio: 888 / 1131; margin-top: 8px; border-radius: 12px; }
+}
