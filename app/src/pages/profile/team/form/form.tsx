@@ -105,6 +105,7 @@ export default function TeamFormPage() {
     try {
       try {
         const team = await getMyTeam()
+        if (!team) throw Object.assign(new Error('尚未创建球队'), { statusCode: 404 })
         setIsEdit(true)
         setAuditStatus(team.auditStatus ?? 0)
         setRejectReason(team.rejectReason)
@@ -174,6 +175,7 @@ export default function TeamFormPage() {
 
       await executeWithLoading('提交中...', async () => {
         const team = await saveMyTeam(payload)
+        if (!team) throw new Error('未能保存球队信息，请重试')
         saved = true
         setAuditStatus(team.auditStatus ?? 0)
         setRejectReason(team.rejectReason)
