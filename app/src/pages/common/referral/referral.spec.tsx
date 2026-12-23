@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client'
 
 let didShowCb: (() => void) | undefined
 let shareAppMessageCb: (() => Record<string, unknown>) | undefined
+let shareTimelineCb: (() => Record<string, unknown>) | undefined
 const setClipboardDataMock = vi.fn((..._args: unknown[]) => Promise.resolve())
 const showToastMock = vi.fn()
 const navigateToMock = vi.fn()
@@ -22,6 +23,7 @@ vi.mock('@tarojs/taro', () => ({
   useLoad: vi.fn(),
   useUnload: vi.fn(),
   useShareAppMessage: (cb: () => Record<string, unknown>) => { shareAppMessageCb = cb },
+  useShareTimeline: (cb: () => Record<string, unknown>) => { shareTimelineCb = cb },
 }))
 
 vi.mock('@tarojs/components', () => ({
@@ -90,6 +92,7 @@ describe('ReferralPage reward link claiming', async () => {
   beforeEach(() => {
     didShowCb = undefined
     shareAppMessageCb = undefined
+    shareTimelineCb = undefined
     setClipboardDataMock.mockClear()
     showToastMock.mockClear()
     navigateToMock.mockClear()
@@ -193,13 +196,18 @@ describe('ReferralPage reward link claiming', async () => {
     expect(container.textContent).toContain('查看已领取奖励（2 份）')
   })
 
-  it('configures share app message with custom referral cover image and path', async () => {
+  it('configures friend and timeline sharing with custom referral cover image and inviter params', async () => {
     getReferralTasksMock.mockResolvedValue(initial)
     await renderAndShow()
 
     expect(shareAppMessageCb?.()).toEqual({
       title: '动动手指，你的星巴克【找踢】包了！',
       path: '/pages/common/referral/referral?ref=7',
+      imageUrl: expect.stringContaining('share-cover.jpg'),
+    })
+    expect(shareTimelineCb?.()).toEqual({
+      title: '动动手指，你的星巴克【找踢】包了！',
+      query: 'ref=7',
       imageUrl: expect.stringContaining('share-cover.jpg'),
     })
   })

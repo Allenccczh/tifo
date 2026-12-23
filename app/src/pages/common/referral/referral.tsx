@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { Button, Image, Text, View } from '@tarojs/components'
-import Taro, { useDidShow, useLoad, useShareAppMessage, useUnload } from '@tarojs/taro'
+import Taro, { useDidShow, useLoad, useShareAppMessage, useShareTimeline, useUnload } from '@tarojs/taro'
 import { Popup } from '@nutui/nutui-react-taro'
 import { claimReferralReward, getReferralTasks } from '@/services/referral.service'
 import { authStore, useAuthStore } from '@/stores/auth'
@@ -131,11 +131,24 @@ export default function ReferralPage() {
     if (authStore.getState().token && !authStore.getState().isGuest) void loadStatus(status.page)
   })
 
-  useShareAppMessage(() => ({
+  const shareContent = {
     title: '动动手指，你的星巴克【找踢】包了！',
-    path: referralSharePath(signedIn ? authStore.getState().userId : null),
     imageUrl: shareCover,
+  }
+  const shareUserId = () => (signedIn ? authStore.getState().userId : null)
+
+  useShareAppMessage(() => ({
+    ...shareContent,
+    path: referralSharePath(shareUserId()),
   }))
+
+  useShareTimeline(() => {
+    const userId = shareUserId()
+    return {
+      ...shareContent,
+      ...(userId ? { query: `ref=${userId}` } : {}),
+    }
+  })
 
   const handleRewardAction = async () => {
     if (claiming || !status.claimableCount) return
