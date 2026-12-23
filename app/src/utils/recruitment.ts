@@ -11,15 +11,25 @@ export {
 } from '../../../shared/recruitment'
 export type { Values, Field } from '../../../shared/recruitment'
 const units: Record<string, string> = { month: '月', match: '场', season: '季度' }
+export function kindLabel(kind?: string) {
+  if (kind === '球员选拔') return '公开试训'
+  if (kind === '长期招募' || kind === '定向招募') return '球员招募'
+  return kind
+}
+export function wireKind(kind?: string) {
+  return kind === '球员招募' ? '定向招募' : kind
+}
 export function fromJob(j: Values): Values {
   const r = j.recruitment || {}
   return {
     ...r,
+    kind: kindLabel(r.kind),
+    originalKind: r.kind,
     title: j.title,
     positions: r.anyPosition ? ['位置不限'] : j.positions || [],
     headcount: r.several ? '若干人' : String(j.headcount || ''),
     area: [j.locationProvince, j.locationCity, r.district].filter(Boolean),
-    deadline: r.longTerm ? '长期有效' : j.deadline?.slice(0, 10),
+    deadline: r.longTerm || (!j.deadline && r.kind === '长期招募') ? '长期有效' : j.deadline?.slice(0, 10),
     salaryMin: j.salaryMin == null ? '' : String(j.salaryMin),
     salaryMax: j.salaryMax == null ? '' : String(j.salaryMax),
     unit: units[j.salaryUnit],
@@ -35,6 +45,8 @@ export function toJob(v: Values) {
     const x = v[f.key]
     if (!standard.includes(f.key) && f.when(v) && x?.length) r[f.key] = typeof x === 'string' ? x.trim() : x
   }
+  if (r.kind) r.kind = v.originalKind && kindLabel(v.originalKind) === r.kind &&
+    (v.originalKind !== '长期招募' || v.deadline === '长期有效') ? v.originalKind : wireKind(r.kind)
   if (r.visibility === '仅公开城市' && r.venue) r.venue = r.venue.slice(0, 2)
   if (v.area?.[2]) r.district = v.area[2]
   if (v.positions?.includes('位置不限')) r.anyPosition = true
@@ -58,6 +70,7 @@ export function toJob(v: Values) {
 }
 export function checkForm(v: Values) {
   const job = toJob(v)
+  if (v.start && job.deadline && job.deadline > v.start) return '报名截止日期不能晚于试训开始日期'
   return validate(job)
 }
 export function salary(j: Values) {
@@ -110,7 +123,7 @@ export function matchJob(j: Values, p: Values) {
   )
     return false
   if (
-    (p.kind && r.kind !== p.kind) ||
+    (p.kind && kindLabel(r.kind) !== kindLabel(p.kind)) ||
     (p.event && !labels(r, 'events').includes(p.event) && !r.events?.includes(p.event)) ||
     (p.squad && !labels(r, 'squads').includes(p.squad) && !r.squads?.includes(p.squad))
   )

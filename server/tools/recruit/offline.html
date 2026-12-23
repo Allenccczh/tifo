@@ -1,0 +1,36 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<title>找踢 · 本机公告识别</title>
+<style>
+body{max-width:680px;margin:6vh auto;padding:1rem;background:#faf7ef;color:#103b30;font:16px/1.6 system-ui}
+main{background:white;padding:24px;border-radius:20px}
+h1{font-size:26px}button{background:#076948;color:white;border:none;border-radius:14px;padding:12px 22px;font-size:16px}
+textarea{box-sizing:border-box;width:100%;border:1px solid #cadcd4;border-radius:12px;padding:14px;font:inherit;height:36vh}
+button:disabled{opacity:.5}p{font-size:14px}
+</style>
+<main><b>找踢 Find Team</b><h1>本机公告识别</h1>
+<p>请选择可信的脱敏图片或 PDF。文件仅在这台电脑上读取，最多 10 MB、8 页。</p>
+<input id="file" type="file" accept=".pdf,.jpg,.jpeg,.png"><button id="run">识别文字</button>
+<p id="message" role="status">核对后复制到小程序的「AI智能发布 → 粘贴文字」。</p>
+<textarea id="out" placeholder="这里显示识别原文，可直接校正"></textarea>
+<button id="copy">复制公告文字</button></main>
+<script>
+const el=id=>document.getElementById(id), msg=t=>el('message').textContent=t
+el('run').onclick=async()=>{
+ const file=el('file').files[0]
+ if(!file||file.size>10485760)return msg('请检查文件大小。')
+ el('run').disabled=true
+ msg('本机识别中…')
+ try{
+ const r=await fetch('/read',{method:'POST',headers:{'X-FindTeam-OCR':'devtools'},body:file})
+ if(!r.ok)throw Error()
+ el('out').value=(await r.json()).source
+ msg('请核对文字，复制后在小程序中填入。')
+ }catch{msg('识别失败，请检查文件格式和清晰度。已保留此前文字。')}
+ finally{el('run').disabled=false}
+}
+el('copy').onclick=async()=>{
+ if(!el('out').value)return
+ try{await navigator.clipboard.writeText(el('out').value);msg('已复制，回到小程序粘贴即可。')}
+ catch{el('out').select();msg('请按 Command+C 复制。')}
+}
+</script></html>

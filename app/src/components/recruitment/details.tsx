@@ -4,7 +4,7 @@ import Taro from '@tarojs/taro'
 import { getPositions } from '@/services/dict.service'
 import { resolveFileUrl } from '@/utils/request'
 import {
-  state,
+  kindLabel, state,
   labels,
   salary,
   positionText,
@@ -41,7 +41,7 @@ export default function Details({ job: j, preview = false }: { job: Values; prev
     [
       '基础招募信息',
       [
-        ['招募类型', r.kind],
+        ['招募方式', kindLabel(r.kind)],
         ['所属赛季', r.season],
         ['目标赛事', labels(r, 'events')],
         ['招募梯队', labels(r, 'squads')],
@@ -49,7 +49,7 @@ export default function Details({ job: j, preview = false }: { job: Values; prev
         ['招募人数', countText(j)],
         ['所在地区', region],
         ['薪资待遇', salary(j)],
-        ['报名截止', j.deadline?.slice(0, 10) || (r.longTerm ? '长期有效' : '')],
+        ['招募有效期', j.deadline?.slice(0, 10) || (r.longTerm || (r.kind === '长期招募' && !j.deadline) ? '长期有效' : '')],
       ],
     ],
     [

@@ -29,7 +29,7 @@ const sections = [
     '基础招募信息',
     [
       field('title', '招募标题'),
-      one('kind', '招募类型', '定向招募|公开试训|球员选拔|长期招募'),
+      one('kind', '招募方式', '球员招募|公开试训'),
       field('season', '所属赛季', 'year'),
       many('events', '目标赛事', '中超|中甲|中乙|中冠|足协杯|城市足球联赛|省级足球联赛|青少年足球联赛|其他'),
       other('events', '自定义赛事'),
@@ -43,7 +43,7 @@ const sections = [
         field(k, i ? '薪资上限（元）' : '薪资下限（元）', 'number', '', at('pay', '金额范围')),
       ),
       one('unit', '计量单位', '月|场|季度', at('pay', '金额范围')),
-      field('deadline', '报名截止时间', 'deadline'),
+      field('deadline', '招募有效期', 'deadline'),
     ],
   ],
   [
@@ -150,7 +150,7 @@ function state(job, time = Date.now()) {
   const date = job.deadline?.slice(0, 10)
   if (job.status === 'closed' || (date && date < today(time))) return '已截止'
   if (date && date <= today(time + 3 * 86400000)) return '即将截止'
-  return !date && job.recruitment?.longTerm ? '长期有效' : '招募中'
+  return !date && (job.recruitment?.longTerm || job.recruitment?.kind === '长期招募') ? '长期有效' : '招募中'
 }
 function validate(j) {
   const r = j.recruitment
@@ -167,7 +167,7 @@ function validate(j) {
     j.locationProvince.length > 50 ||
     j.locationCity.length > 50
   )
-    return '请填写招募标题、类型和所在地区'
+    return '请填写招募标题、方式和所在地区'
   if (
     !Array.isArray(j.positions) ||
     !j.positions.every((x) => Number.isInteger(x) && x > 0) ||
@@ -209,6 +209,7 @@ function validate(j) {
     }
     const f = fields.find((x) => x.key === k)
     if (!f || standard.includes(k) || !f.when(r)) return '请检查招募字段 ' + k
+    if (k === 'kind' && ['定向招募', '球员选拔', '长期招募'].includes(v)) continue
     if (f.type === 'many') {
       if (
         !Array.isArray(v) ||

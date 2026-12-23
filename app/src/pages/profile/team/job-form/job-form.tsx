@@ -21,6 +21,8 @@ import {
   type Values,
   type Field,
 } from '@/utils/recruitment'
+import NoticeCard from './notice-card'
+import { essential } from '@/utils/notice-draft'
 import Details from '@/components/recruitment/details'
 import type { TeamIdentity, Position, CreateJobPayload } from '@/types'
 import './job-form.scss'
@@ -35,8 +37,8 @@ const hints: Record<string, string> = {
   phone: '填写后需勾选确认公开',
   email: '请填写球队报名邮箱',
 }
-const required = ['title', 'kind', 'positions', 'headcount', 'area']
-const defaults: Values = { kind: '定向招募', methods: ['平台内联系'], positions: [] }
+const required = essential
+const defaults: Values = { methods: ['平台内联系'], positions: [] }
 const years = Array.from({ length: 12 }, (_, i) => String(new Date().getFullYear() - 2 + i))
 function chips(options: any[], chosen: any[], toggle: (s: any) => void, names?: string[]) {
   return (
@@ -110,7 +112,9 @@ export default function TeamJobFormPage() {
   const [open, expand] = useState<number[]>([0])
   const [preview, show] = useState(false)
   const [error, fail] = useState('加载中…')
+  const [reading, setReading] = useState(false)
   const busy = useRef(false)
+  const locked = useRef(false)
   const dirty = useRef(false)
   const team = teams.find((t) => t.teamId === teamId)?.team
   const warn = () => {
@@ -140,7 +144,7 @@ export default function TeamJobFormPage() {
       )
       if (job) {
         setId(job.id)
-        set({ ...defaults, ...fromJob(job), kind: job.recruitment?.kind || '' })
+        set({ ...defaults, ...fromJob(job) })
         Taro.setNavigationBarTitle({ title: '编辑招募' })
       }
       fail('')
@@ -151,9 +155,7 @@ export default function TeamJobFormPage() {
   function edit(k: string, x: any) {
     warn()
     if (k === 'kind')
-      expand((a) =>
-        ['公开试训', '球员选拔'].includes(x) ? (a.includes(2) ? a : [...a, 2]) : a.filter((n) => n !== 2),
-      )
+      expand((a) => (x === '公开试训' ? (a.includes(2) ? a : [...a, 2]) : a.filter((n) => n !== 2)))
     set((prev) => {
       const next = { ...prev, [k]: k === 'methods' && x === undefined ? ['平台内联系'] : x }
       if (['contact', 'phone', 'email', 'wechat', 'methods'].includes(k)) delete next.consent
@@ -261,13 +263,17 @@ export default function TeamJobFormPage() {
     )
   }
   async function submit(isPreview: boolean) {
-    if (busy.current) return
+    if (busy.current || locked.current) return
+    if (reading) {
+      Taro.showToast({ title: '请等待识别完成或取消识别', icon: 'none' })
+      return
+    }
     const message = checkForm(v)
     if (message) {
       Taro.showToast({ title: message, icon: 'none', duration: 2500 })
       return
     }
-    if (isPreview) {
+    if (isPreview || !preview) {
       show(true)
       Taro.pageScrollTo({ scrollTop: 0, duration: 0 })
       return
@@ -280,6 +286,7 @@ export default function TeamJobFormPage() {
       const saved = id
         ? await updateJob(id, payload)
         : await createJob({ ...payload, status: 'published', teamId: agentRole ? undefined : teamId })
+      locked.current = true
       dirty.current = false
       await Taro.disableAlertBeforeUnload?.()
       if (process.env.TARO_APP_LOCAL_MOCK === '1')
@@ -295,6 +302,26 @@ export default function TeamJobFormPage() {
   if (error) return <View className="rf">{error}</View>
   return (
     <View className="rf">
+      <View style={{ display: preview ? 'none' : 'block' }}>
+        <NoticeCard
+          onReading={setReading}
+          form={v}
+          dict={dict}
+          warn={warn}
+          apply={(patch) => {
+            warn()
+            set((prev) => {
+              const next = { ...prev, ...patch }
+              if (patch.trial && patch.trial !== '指定日期范围') delete next.end
+              if (patch.trial === '另行通知') delete next.start
+              return next
+            })
+            expand((prev) =>
+              Array.from(new Set([...prev, 0, ...(patch.kind === '公开试训' || patch.trial ? [2] : [])])),
+            )
+          }}
+        />
+      </View>
       {preview ? (
         <Details preview job={{ ...toJob(v), team, agent: agent ? { name: agent } : null }} />
       ) : (
@@ -342,6 +369,14 @@ export default function TeamJobFormPage() {
                           )}
                         </View>
                         {input(f)}
+                        {f.key === 'kind' && (
+                          <View className="rf-hint">
+                            球员招募：筛选球员档案后联系。公开试训：报名参加集中试训或选拔。
+                          </View>
+                        )}
+                        {f.key === 'deadline' && (
+                          <View className="rf-hint">选择报名截止日期，或勾选长期有效。</View>
+                        )}
                       </View>
                     ))}
                     {i === 5 && (
@@ -364,15 +399,18 @@ export default function TeamJobFormPage() {
       )}
       <View className="rf-bar">
         <View
+          className={preview ? '' : 'rf-primary'}
           onClick={() =>
             preview ? (show(false), Taro.pageScrollTo({ scrollTop: 0, duration: 0 })) : submit(true)
           }
         >
           {preview ? '返回编辑' : '预览招募'}
         </View>
-        <View className="rf-primary" onClick={() => submit(false)}>
-          {id ? '保存修改' : '确认发布'}
-        </View>
+        {preview && (
+          <View className="rf-primary" onClick={() => submit(false)}>
+            {id ? '保存修改' : '确认发布'}
+          </View>
+        )}
       </View>
     </View>
   )

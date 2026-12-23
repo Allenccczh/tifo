@@ -1,3 +1,7 @@
+import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
+import { ForbiddenException, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { readAnnouncement } from './notice-reader';
 import {
   Body,
   Controller,
@@ -37,6 +41,15 @@ export class JobController {
   @Header('Vary', 'Origin, X-TiFo-Agent')
   search(@Body() filterDto: JobFilterDto, @Headers(AGENT_CLIENT_HEADER) supported?: string) {
     return this.findAll(filterDto, supported);
+  }
+
+  @Post('notice-text')
+  @HttpCode(200)
+  @Throttle({ global: { limit: 6, ttl: 60000 } })
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10485760, files: 1, fields: 0 } }))
+  noticeText(@CurrentUser() user: { activeRole?: Role }, @UploadedFile() file: Express.Multer.File) {
+    if (user.activeRole !== 'team' && user.activeRole !== 'agent') throw new ForbiddenException();
+    return readAnnouncement(file);
   }
 
   @Get('mine/list')

@@ -21,7 +21,11 @@ export function publicAgentOrTeamJob(_now = new Date()) {
 export function jobFilterWhere({ keyword, salaryUnit, salaryMin, positionIds, kind, event, squad, open, free }: JobFilterDto): Prisma.JobWhereInput {
   const clauses:Prisma.JobWhereInput[]=[]
   const json=(key:string,value:string|boolean)=>({recruitment:{path:'$.'+key,equals:value}})
-  if(kind)clauses.push(json('kind',kind))
+  if (kind) {
+    const aliases = ['球员招募','定向招募'].includes(kind) ? ['球员招募','定向招募','长期招募']
+      : kind === '公开试训' ? ['公开试训','球员选拔'] : [kind]
+    clauses.push({ OR: aliases.map(value => json('kind', value)) })
+  }
   if(free)clauses.push(json('fee',free==='是'?'免费试训':'收取试训费用'))
   if(open)clauses.push(open==='是'?deadlineWhere():{NOT:deadlineWhere()})
   for(const [key,value] of [['events',event],['squads',squad]] as const){

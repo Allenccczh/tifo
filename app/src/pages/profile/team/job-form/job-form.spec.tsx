@@ -31,7 +31,13 @@ vi.mock('@tarojs/components', () => ({
       onChange={(e) => onInput({ detail: { value: e.target.value } })}
     />
   ),
-  Textarea: 'textarea',
+  Textarea: ({ value, onInput, placeholder }: any) => (
+    <textarea
+      placeholder={placeholder}
+      value={value}
+      onChange={(e) => onInput({ detail: { value: e.target.value } })}
+    />
+  ),
   Picker: ({ mode, children, onChange }: any) => (
     <button data-mode={mode} onClick={() => onChange({ detail: { value: ['浙江省', '杭州市', '西湖区'] } })}>
       {children}
@@ -105,6 +111,7 @@ it('five basic fields, automatic expansion, preview, return and local creation',
   expect(box.textContent).toContain('西湖区')
   expect(createJob).not.toHaveBeenCalled()
   await click('返回编辑')
+  await click('预览招募')
   await click('确认发布')
   expect(createJob).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -124,5 +131,31 @@ it('loads an owned job and preserves the publisher on editing', async () => {
   await click('保存修改')
   expect(updateJob).toHaveBeenCalledWith(53, expect.objectContaining({ positions: [1] }))
   expect(vi.mocked(updateJob).mock.calls[0][1]).not.toHaveProperty('teamId')
+  await act(async () => root.unmount())
+})
+
+it('只填空项、逐项核对冲突，解析失败保留手填内容', async () => {
+  const { box, click, root } = await mount(true)
+  expect(box.textContent).not.toContain('定向招募')
+  expect(box.textContent).toContain('球员招募')
+  await click('粘贴文字')
+  const type = async (value: string) =>
+    act(async () => {
+      const el = box.querySelector('textarea')!
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(el, value)
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  await type('公开试训公告\n薪资待遇：面议')
+  await click('识别并填入')
+  expect(box.textContent).toContain('AI已为您填写1项信息')
+  expect(box.querySelector('input')!.value).toBe('编辑测试')
+  await click('保留原值')
+  await click('采用识别值')
+  expect(box.textContent).toContain('免费试训')
+  await click('核对原文 / 重新识别　›')
+  await type('无有效字段')
+  await click('识别并填入')
+  expect(box.textContent).toContain('未提取')
+  expect(box.querySelector('input')!.value).toBe('编辑测试')
   await act(async () => root.unmount())
 })
