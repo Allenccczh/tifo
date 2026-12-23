@@ -37,10 +37,10 @@ See [SKILLS.md](SKILLS.md) for the slash commands used in this project.
 
 ## Git Workflow
 
-- **本地唯一分支为 `r-develop`**。所有代码和文档改动都在该分支完成，按逻辑拆分本地提交。不要为每次修改新建分支，不创建本地 `main`，上传后继续保留并使用 `r-develop`。
+- **个人开发分支为 `feature/yudong`**。在本仓库根目录执行 Git 操作，先核对工作区和分支，保留 `r-develop` 作为历史分支。按逻辑拆分本地提交。同步前先获取并比较 `origin/main`，有冲突时先说明。
 - **默认仅在本地工作**。完成修改和验证后汇报结果，等待用户明确要求上传。未经用户本次明确指示，不推送任何分支、不创建 PR、不更新远端 `main`。纯文档改动也适用。
 - **远端主线**为 GitHub `origin`（`https://github.com/Allenccczh/tifo.git`）的 `origin/main`。用户要求上传时先核对远端最新状态及本地待上传提交，按用户指定范围操作，保留提交历史。
-- **代码审查**由独立 subagent 完成，修正仍追加提交到 `r-develop`。如用户要求走 PR，说明改动范围及验证结果，使用 merge commit 合并，禁止 squash merge 和 rebase merge。Copilot Review 暂停。
+- **代码审查**由独立 subagent 完成，个人开发的修正仍追加提交到 `feature/yudong`。如用户要求走 PR，说明改动范围及验证结果，使用 merge commit 合并，禁止 squash merge 和 rebase merge。Copilot Review 暂停。
 - **旧 Gitea 已弃用**。禁止从 `gitea` 或 `gitea-main` 拉取、切分支、合并或向其推送。
 
 ## Common Commands
