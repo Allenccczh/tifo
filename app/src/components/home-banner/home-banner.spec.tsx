@@ -19,10 +19,18 @@ vi.mock('@tarojs/components', () => ({
   Image: ({ mode, ...props }: { mode: string; src: string; onClick: () => void; className: string }) =>
     React.createElement('img', { ...props, 'data-mode': mode }),
 }))
+let lastSwiperOnChange: ((event: { detail: { current: number } }) => void) | undefined
+
 vi.mock('@nutui/nutui-react-taro', () => ({
   Swiper: Object.assign(
-    ({ children, height }: { children: React.ReactNode; height: string }) =>
-      React.createElement('div', { 'data-testid': 'carousel', 'data-height': height }, children),
+    ({ children, height, onChange }: {
+      children: React.ReactNode
+      height: string
+      onChange?: (event: { detail: { current: number } }) => void
+    }) => {
+      lastSwiperOnChange = onChange
+      return React.createElement('div', { 'data-testid': 'carousel', 'data-height': height }, children)
+    },
     { Item: 'div' },
   ),
 }))
@@ -40,6 +48,7 @@ describe('HomeBanner', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    lastSwiperOnChange = undefined
     container = document.createElement('div')
     document.body.appendChild(container)
     root = createRoot(container)
@@ -137,6 +146,26 @@ describe('HomeBanner', () => {
       expect(Taro.navigateTo).toHaveBeenNthCalledWith(index + 1, { url: `/pages/common/introduction/${pages[index]}` })
       expect(recordAdBannerClick).toHaveBeenNthCalledWith(index + 1, 7 + index)
     }
+  })
+
+  it('shows a centered bottom dot indicator for multiple banners and tracks active page', async () => {
+    const items = Array.from({ length: 5 }, (_, index) => ({ ...banner, id: index + 1 }))
+    await render(items)
+    const getDots = () => Array.from(container.querySelectorAll('.home-banner__dot'))
+    expect(container.querySelector('.home-banner__indicator')).not.toBeNull()
+    expect(getDots()).toHaveLength(5)
+    expect(getDots().map((dot) => dot.classList.contains('home-banner__dot--active'))).toEqual([
+      true, false, false, false, false,
+    ])
+    await act(async () => lastSwiperOnChange?.({ detail: { current: 2 } }))
+    expect(getDots().map((dot) => dot.classList.contains('home-banner__dot--active'))).toEqual([
+      false, false, true, false, false,
+    ])
+  })
+
+  it('hides the dot indicator when only one banner is active', async () => {
+    await render([banner])
+    expect(container.querySelector('.home-banner__indicator')).toBeNull()
   })
 
   it('hides the entire banner area when no banners are active', async () => {

@@ -9,11 +9,13 @@ import './home-banner.scss'
 
 export default function HomeBanner() {
   const [banners, setBanners] = useState<AdBanner[]>([])
+  const [current, setCurrent] = useState(0)
 
   useDidShow(async () => {
     try {
       const { items } = await getActiveAdBanners()
       setBanners(items)
+      setCurrent((prev) => (prev < items.length ? prev : 0))
     } catch {
       // silent — no banner is fine
     }
@@ -42,12 +44,22 @@ export default function HomeBanner() {
 
   if (!banners.length) return null
   const multiple = banners.length > 1
+  const activeIndex = current < banners.length ? current : 0
   // Give the native swiper a definite height after the page's 24rpx padding on each side.
   const carouselHeight = process.env.TARO_ENV === 'weapp' ? `${Math.round((750 - 2 * 24) * 371 / 1046)}rpx` : '100%'
 
   return (
     <View className='home-banner'>
-      <Swiper height={carouselHeight} autoPlay={multiple} interval={5000} loop={multiple}>
+      <Swiper
+        height={carouselHeight}
+        autoPlay={multiple}
+        interval={5000}
+        loop={multiple}
+        onChange={(e) => {
+          const next = e?.detail?.current
+          if (typeof next === 'number') setCurrent(next)
+        }}
+      >
         {banners.map((b) => (
           <Swiper.Item key={b.id} className='home-banner__slide'>
             <Image
@@ -59,6 +71,16 @@ export default function HomeBanner() {
           </Swiper.Item>
         ))}
       </Swiper>
+      {multiple && (
+        <View className='home-banner__indicator'>
+          {banners.map((b, index) => (
+            <View
+              key={b.id}
+              className={`home-banner__dot${index === activeIndex ? ' home-banner__dot--active' : ''}`}
+            />
+          ))}
+        </View>
+      )}
     </View>
   )
 }
