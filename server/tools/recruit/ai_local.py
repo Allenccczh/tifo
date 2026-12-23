@@ -1,6 +1,7 @@
 """Standalone local test backend. No application tokens, database or remote OCR."""
 import json
 import signal
+from urllib.error import HTTPError, URLError
 from http.server import HTTPServer
 from pathlib import Path
 import local
@@ -14,6 +15,9 @@ def expired(*args):
 
 
 class Handler(local.Handler):
+    # Release speculative browser connections on the single-threaded server.
+    timeout = 3
+
     def do_GET(self):
         if self.path != '/' or self.headers.get('Host') != local.host:
             return self.send_error(404)
@@ -43,6 +47,16 @@ class Handler(local.Handler):
             cfg = model.config()
             signal.setitimer(signal.ITIMER_REAL, cfg['timeout'])
             result = model.analyze(raw, spec, cfg)
+        except HTTPError as exc:
+            messages = {
+                401: '模型密钥验证失败（401），请检查 model.env 中的密钥与供应商是否匹配',
+                403: '模型服务拒绝访问（403），请检查项目权限及服务可用性',
+                404: '找不到接口或模型（404），请检查模型名称和服务地址',
+                429: '模型服务限流或额度不足（429），请检查供应商用量',
+            }
+            result = {'error': messages.get(exc.code, f'模型接口返回 HTTP {exc.code}')}
+        except (TimeoutError, URLError):
+            result = {'error':'连接模型服务失败或超时，请检查网络'}
         except OverflowError:
             result = {'error':'已达到调用频率、次数或预算上限'}
         except Exception:
