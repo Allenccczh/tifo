@@ -10,6 +10,7 @@ import { resolveFileUrl } from '@/utils/request'
 import { captureReferralEntryCleanup, referralSharePath, rememberReferralEntry } from '@/utils/referral'
 import referralBanner from '@/assets/referral-banner.jpg'
 import assistantQr from './assistant-qr.jpg'
+import shareCover from './share-cover.jpg'
 import type { ReferralProgress } from '@/types'
 import './referral.scss'
 
@@ -133,6 +134,7 @@ export default function ReferralPage() {
   useShareAppMessage(() => ({
     title: '动动手指，你的星巴克【找踢】包了！',
     path: referralSharePath(signedIn ? authStore.getState().userId : null),
+    imageUrl: shareCover,
   }))
 
   const handleRewardAction = async () => {

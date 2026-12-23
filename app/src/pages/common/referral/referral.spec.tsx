@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 let didShowCb: (() => void) | undefined
+let shareAppMessageCb: (() => Record<string, unknown>) | undefined
 const setClipboardDataMock = vi.fn((..._args: unknown[]) => Promise.resolve())
 const showToastMock = vi.fn()
 const navigateToMock = vi.fn()
@@ -20,7 +21,7 @@ vi.mock('@tarojs/taro', () => ({
   useDidShow: (cb: () => void) => { didShowCb = cb },
   useLoad: vi.fn(),
   useUnload: vi.fn(),
-  useShareAppMessage: vi.fn(),
+  useShareAppMessage: (cb: () => Record<string, unknown>) => { shareAppMessageCb = cb },
 }))
 
 vi.mock('@tarojs/components', () => ({
@@ -88,6 +89,7 @@ describe('ReferralPage reward link claiming', async () => {
 
   beforeEach(() => {
     didShowCb = undefined
+    shareAppMessageCb = undefined
     setClipboardDataMock.mockClear()
     showToastMock.mockClear()
     navigateToMock.mockClear()
@@ -189,6 +191,17 @@ describe('ReferralPage reward link claiming', async () => {
     expect(container.querySelector('.referral-card')?.textContent).not.toMatch(/未完成|已完成|✓/)
     expect(container.textContent).toContain('领取奖励（3 份）')
     expect(container.textContent).toContain('查看已领取奖励（2 份）')
+  })
+
+  it('configures share app message with custom referral cover image and path', async () => {
+    getReferralTasksMock.mockResolvedValue(initial)
+    await renderAndShow()
+
+    expect(shareAppMessageCb?.()).toEqual({
+      title: '动动手指，你的星巴克【找踢】包了！',
+      path: '/pages/common/referral/referral?ref=7',
+      imageUrl: expect.stringContaining('share-cover.jpg'),
+    })
   })
 
   it('shows official assistant contact below the last rule and toggles the QR popup', async () => {
