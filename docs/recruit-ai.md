@@ -11,3 +11,17 @@
 仅编写代码，未部署。服务端从 server 目录启动，需技术人员确认 PyMuPDF 授权、隔离运行环境及进程内存限制，安装上述依赖，将 FT_RECRUIT_PYTHON 配置为解释器绝对路径。POST /api/v1/jobs/notice-text 使用现有登录鉴权，球队或经纪身份，multipart 字段 file，返回 data.source 字符串。接口限制每分钟 6 次、文件 10 MB、1–8 页、约 2 万字。网关需允许相应体积与超时，不记录请求正文。确认路由可用后在项目根目录执行 FT_TEST_OCR=1 pnpm --dir app run build:weapp:test。常规测试命令不发送公告到远程接口。无需数据库迁移。
 
 历史定向招募、长期招募显示为球员招募，球员选拔按公开试训显示。旧记录保存时尽量保留原始类型，明确截止日优先。新球员招募沿用定向招募的接口值。完整历史筛选归并需要后端更新。测试服是否支持现有 V1 扩展字段需联合验证。
+
+## 本机大模型测试（更新版）
+
+双击仓库根目录「启动智能识别.command」，需要现有 Mac 的 Python OCR 环境和 Node。常规测试构建使用 pnpm --dir app run build:weapp:test。开发者工具当前打开 FindTeam-Latest-Test-Direct，这是静态副本，后续编译后须核对并同步 app/weapp-test/dist 中的编译文件，保留 Direct 两份项目配置。仅本机开发和默认测试构建可切换模式。FT_TEST_OCR=1 的旧远程 OCR 模式保持原样。
+
+配置放在仓库外 ../.local/findteam-ai/model.env（权限 600）。换电脑时创建该目录并从 server/tools/recruit/model.env.example 复制空模板。可设 FT_AI_HOME 指定私有目录。同名环境变量优先，文件每次调用重读，不要加引号。FT_AI_KEY 仅供这个后端进程，勿放进 app、构建环境、共享文件或聊天。FT_AI_BASE_URL 填受信任的 HTTPS API 根路径，含版本路径，不含 /chat/completions。更换供应商时同时更换相应密钥，确认 FT_AI_MODEL 支持 Chat Completions、JSON 对象、max_tokens。图片直传未启用，未来在 model.messages 增加多模态适配前须另行征得同意。
+
+默认每分钟 3 次，每滚动 24 小时 12 次，单次 35 秒，最多输出 3000 Token。FT_AI_INPUT_PRICE、FT_AI_OUTPUT_PRICE 为每百万 Token 美元单价，示例 5 和 20 并非报价。FT_AI_BUDGET 默认 1 美元，每次按请求字节数加余量及最大输出预占，含失败尝试。quota.sqlite 只存时间和估算，不存公告。结果按供应商返回的 Token 数估算，并非账单，请另设供应商额度。取消或超时后供应商仍可能计费。
+
+打开 http://127.0.0.1:39998/ ，粘贴文字或选择文件后点识别文字，核对、删除隐私后分析。只有文字发往模型，自动遮盖常见联系方式无法涵盖所有隐私，供应商的数据处理条款需自行确认。导出包含原文和候选值，请勿外发。小程序 AI 模式粘贴该包即可校验导入（限 2 万字）。模拟器也可直连，不必关闭域名校验。手机不能直接访问 Mac 回环地址。比较时用两份空表和同一份原文，已填内容会触发冲突确认。统计的缺失数只包含五个基础必填项。AI 计时从确认后开始，不含前面的本机 OCR 和人工核对。无独立字段的年龄、放宽条件、各位置人数等保留在要求或备注。规则和模型均需人工核验，不得据此直接发布。
+
+### 技术交接
+
+本机服务为单用户测试用途，不得暴露公网。交付 model.py、model.env.example、test_model.py、shared/recruitment.js、前端 notice-model 和表单改动，勿交付私有配置、数据库、原文。技术人员在测试服将模型适配器置于私有后端，接入已有登录、球队权限和 OCR。新增受鉴权 POST /api/v1/jobs/notice-analysis，接收 {source}，返回 {items:[{key,value,quote,uncertain}],model,tokens,cost}。按用户和全局实施共享限额、请求大小限制、去敏、超时、日志过滤和密钥托管。需确认供应商数据处理及 OCR 授权。前端另接该接口并做测试环境开关，禁用回环地址；不把供应商密钥发给客户端。用脱敏公告做字段准确率和费用验收。当前未部署此路由。

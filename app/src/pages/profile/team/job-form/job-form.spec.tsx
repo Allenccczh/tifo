@@ -8,6 +8,9 @@ const flags = vi.hoisted(() => ({ edit: false }))
 vi.mock('@tarojs/taro', () => ({
   default: {
     pageScrollTo: vi.fn(),
+    getDeviceInfo: () => ({ platform: "devtools" }),
+    showModal: async () => ({ confirm: true }),
+    request: vi.fn(),
     setNavigationBarTitle: vi.fn(),
     enableAlertBeforeUnload: vi.fn(),
     disableAlertBeforeUnload: vi.fn(),
@@ -158,4 +161,38 @@ it('只填空项、逐项核对冲突，解析失败保留手填内容', async (
   expect(box.textContent).toContain('未提取')
   expect(box.querySelector('input')!.value).toBe('编辑测试')
   await act(async () => root.unmount())
+})
+
+it('本机模型失败后能降级，重试成功展示用量，保留手填值且不提交', async () => {
+  vi.stubEnv('TARO_APP_RECRUIT_READER', 'desktop')
+  const before = vi.mocked(createJob).mock.calls.length
+  const { box, click, root } = await mount()
+  try {
+    await click('OCR ＋ 大模型')
+    await click('粘贴文字')
+    const raw = '公开试训公告'
+    await act(async () => {
+      const el = box.querySelector('textarea')!
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(el, raw)
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    vi.mocked(Taro.request).mockResolvedValueOnce({ statusCode: 200, data: { error: '未配置' } } as any)
+    await click('识别并填入')
+    await click('改用普通识别')
+    expect(box.textContent).toContain('普通识别 ·')
+    await click('OCR ＋ 大模型')
+    vi.mocked(Taro.request).mockResolvedValueOnce({
+      statusCode: 200,
+      data: { model: 'fixture', tokens: 39, cost: 0.02, items: [
+        { key:'title', value:raw, quote:raw, uncertain:false },
+      ] },
+    } as any)
+    await click('识别并填入')
+    expect(box.textContent).toContain('fixture · Token 39')
+    expect(box.textContent).toContain('招募标题依据')
+    expect(createJob).toHaveBeenCalledTimes(before)
+  } finally {
+    vi.unstubAllEnvs()
+    await act(async () => root.unmount())
+  }
 })

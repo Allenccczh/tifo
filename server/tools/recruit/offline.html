@@ -12,7 +12,10 @@ button:disabled{opacity:.5}p{font-size:14px}
 <input id="file" type="file" accept=".pdf,.jpg,.jpeg,.png"><button id="run">识别文字</button>
 <p id="message" role="status">核对后复制到小程序的「AI智能发布 → 粘贴文字」。</p>
 <textarea id="out" placeholder="这里显示识别原文，可直接校正"></textarea>
-<button id="copy">复制公告文字</button></main>
+<button id="copy">复制公告文字</button><section hidden id="ai"><h2>AI 智能识别</h2>
+<p>可直接在上方粘贴文字，或先识别文件。请删除个人信息，仅使用已授权材料。</p>
+<button id="ask">分析上方文字</button> <button id="export" disabled>复制结果到小程序</button>
+<p id="usage"></p><pre style="white-space:pre-wrap" id="fields"></pre></section></main>
 <script>
 const el=id=>document.getElementById(id), msg=t=>el('message').textContent=t
 el('run').onclick=async()=>{
@@ -32,5 +35,35 @@ el('copy').onclick=async()=>{
  if(!el('out').value)return
  try{await navigator.clipboard.writeText(el('out').value);msg('已复制，回到小程序粘贴即可。')}
  catch{el('out').select();msg('请按 Command+C 复制。')}
+}
+if(location.port==='39998'){
+ el('ai').hidden=false
+ let packet=''
+ function clearResult(){packet='';el('export').disabled=true;el('fields').textContent='';el('usage').textContent=''}
+ el('out').oninput=clearResult
+ el('run').addEventListener('click',clearResult)
+ el('ask').onclick=async()=>{
+  const source=el('out').value
+  if(!source.trim()||source.length>20000)return msg('请提供 1–20000 字。')
+  if(!confirm('确认已脱敏并授权？文字将发往你配置的模型供应商，可能产生费用。'))return
+  clearResult()
+  const started=Date.now()
+  el('ask').disabled=el('run').disabled=el('out').disabled=true
+  msg('分析中…')
+  try{
+   const r=await fetch('/analyze',{method:'POST',headers:{'Content-Type':'application/json','X-FindTeam-OCR':'devtools'},body:JSON.stringify({source})})
+   const analysis=await r.json()
+   if(analysis.error)return msg(analysis.error)
+   const {model,tokens,cost,items}=analysis
+   el('usage').textContent=model+' · '+((Date.now()-started)/1000).toFixed(1)+' 秒 · Token '+(tokens??'未知')+' · '+(cost==null?'费用未知':'预估 $'+cost)
+   el('fields').textContent=items.map(x=>(x.uncertain?'待确认 ':'')+x.key+' '+JSON.stringify(x.value)+' — '+x.quote).join('\n')
+   packet=JSON.stringify({format:'findteam-v1',source,analysis})
+   if(packet.length>20000)return msg('结果过长，请精简原文。')
+   el('export').disabled=false
+   msg('复制内容含原文。回到小程序，选择 AI智能识别 → 粘贴文字 → 识别并填入。导入不再次扣费。')
+  }catch{msg('本机服务异常，请复制文字使用普通识别。')}
+  finally{el('ask').disabled=el('run').disabled=el('out').disabled=false}
+ }
+ el('export').onclick=async()=>{if(packet){await navigator.clipboard.writeText(packet);msg('已复制，粘贴后请清空剪贴板。')}}
 }
 </script></html>

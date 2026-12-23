@@ -7,6 +7,7 @@ export async function readNotice(
   status: (s: string) => void,
   register: (abort: () => void) => void,
   active: () => boolean,
+  ai = false,
 ) {
   const reader = process.env.TARO_APP_RECRUIT_READER
   const desktop =
@@ -43,7 +44,7 @@ export async function readNotice(
     if (!active()) return ''
     status('正在本机识别…')
     const task = Taro.request<{ source: string }>({
-      url: 'http://127.0.0.1:39997/read',
+      url: ai ? 'http://127.0.0.1:39998/read' : 'http://127.0.0.1:39997/read',
       method: 'POST',
       data,
       timeout: 60000,
@@ -71,4 +72,25 @@ export async function readNotice(
   if (typeof source !== 'string' || !source.trim() || source.length > 20000)
     throw Error('无法读取，请检查文件格式、页数及清晰度，或粘贴文字。')
   return source
+}
+
+export function isSimulator() {
+  const d = Taro.getDeviceInfo()
+  return d.platform === 'devtools' || d.brand === 'devtools'
+}
+export async function analyzeNotice(source: string, register: (abort: () => void) => void) {
+  if (process.env.TARO_APP_RECRUIT_READER !== 'desktop' || !isSimulator())
+    throw Error('请在 Mac 模拟器或本机网页使用大模型')
+  const task = Taro.request<import('@/utils/notice-model').Analysis>({
+    url: 'http://127.0.0.1:39998/analyze',
+    method: 'POST',
+    timeout: 50000,
+    header: { 'content-type': 'application/json', 'X-FindTeam-OCR': 'devtools' },
+    data: { source },
+  })
+  register(() => task.abort())
+  const r = await task
+  if (r.statusCode !== 200 || !r.data) throw Error('本机服务不可用')
+  if (r.data.error) throw Error(r.data.error)
+  return r.data
 }

@@ -1,0 +1,66 @@
+"""Standalone local test backend. No application tokens, database or remote OCR."""
+import json
+import signal
+from http.server import HTTPServer
+from pathlib import Path
+import local
+import model
+
+local.host = '127.0.0.1:39998'
+
+
+def expired(*args):
+    raise TimeoutError()
+
+
+class Handler(local.Handler):
+    def do_GET(self):
+        if self.path != '/' or self.headers.get('Host') != local.host:
+            return self.send_error(404)
+        body = Path(__file__).with_name('offline.html').read_bytes()
+        self.send_response(200)
+        self.send_header('Content-Type','text/html; charset=utf-8')
+        self.send_header('Content-Security-Policy',"default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'")
+        self.send_header('Cache-Control','no-store')
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_POST(self):
+        if self.path == '/read':
+            return super().do_POST()
+        if (self.path != '/analyze' or self.headers.get('Host') != local.host or
+                self.headers.get('Origin') not in (None, 'http://'+local.host) or
+                self.headers.get('X-FindTeam-OCR') != 'devtools'):
+            return self.send_error(403)
+        self.connection.settimeout(10)
+        try:
+            n = int(self.headers.get('Content-Length','0'))
+            if not 0<n<=100000:
+                return self.send_error(413)
+            raw = json.loads(self.rfile.read(n))['source']
+            if not isinstance(raw,str) or not 0<len(raw.strip())<=20000:
+                return self.send_error(400)
+            cfg = model.config()
+            signal.setitimer(signal.ITIMER_REAL, cfg['timeout'])
+            result = model.analyze(raw, spec, cfg)
+        except OverflowError:
+            result = {'error':'已达到调用频率、次数或预算上限'}
+        except Exception:
+            result = {'error':'模型请求失败，请检查本机配置、网络或供应商额度'}
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+        data = json.dumps(result,ensure_ascii=False).encode()
+        self.send_response(200)
+        self.send_header('Content-Type','application/json')
+        self.send_header('Cache-Control','no-store')
+        self.send_header('Content-Length',str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
+if __name__ == '__main__':
+    spec = model.schema()
+    signal.signal(signal.SIGALRM, expired)
+    with HTTPServer(('127.0.0.1',39998),Handler) as server:
+        print('本机智能识别 http://127.0.0.1:39998  按 Control+C 停止', flush=True)
+        server.serve_forever()

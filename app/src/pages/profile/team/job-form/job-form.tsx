@@ -312,6 +312,8 @@ export default function TeamJobFormPage() {
             warn()
             set((prev) => {
               const next = { ...prev, ...patch }
+              if (['contact', 'phone', 'email', 'wechat', 'methods', 'otherMethod'].some(k => k in patch))
+                delete next.consent
               if (patch.trial && patch.trial !== '指定日期范围') delete next.end
               if (patch.trial === '另行通知') delete next.start
               return next

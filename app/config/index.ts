@@ -48,7 +48,7 @@ export default defineConfig<'webpack5'>(async (merge, { mode }) => {
   } : { TARO_APP_SERVER_URL: 'http://127.0.0.1:39999', TARO_APP_SERVER_API_PATH: '/api/v1', TARO_APP_ADMIN_URL: 'http://127.0.0.1:5173/admin', TARO_APP_LOCAL_MOCK: '1' }
   const contactDemo = (!serverEnv || testing) && process.env.FINDTEAM_CONTACT_DEMO !== '0'
   const defineConstants: Record<string, string> = {
-    'process.env.TARO_APP_RECRUIT_READER': JSON.stringify(testing ? (process.env.FT_TEST_OCR === '1' ? 'remote' : 'desktop') : 'off'),
+    'process.env.TARO_APP_RECRUIT_READER': JSON.stringify(testing || (!serverEnv && envMode === 'development') ? (process.env.FT_TEST_OCR === '1' ? 'remote' : 'desktop') : 'off'),
     'process.env.TARO_APP_CONTACT_DEMO': JSON.stringify(contactDemo ? '1' : '0'),
   }
   for (const [k, v] of Object.entries(env)) {
