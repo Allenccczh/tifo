@@ -1,4 +1,5 @@
 import { caseTeams, localRecruitment } from './local-recruitment'
+import { createLocalChat } from './local-chat'
 import guide from '../assets/images/home-hero-player.svg'
 import banner from '../assets/referral-banner.jpg'
 
@@ -15,6 +16,7 @@ const teams = ['杭州青岚', '成都星野', '广州南风', '南京江岸'].m
   locationCity: teamName.slice(0, 2) + '市', registrationTypes: [], competitions: [],
   competitionNames: ['城市足球联赛'], description: teamName + '足球俱乐部，每周三训练，周末参加城市联赛。',
 }))
+const localChat = createLocalChat(teams)
 const players = ['林远', '周明泽', '陈宇航', '许一帆', '沈逸', '陆川', '方晨', '顾北'].map((realName, i) => {
   const position = positions[i % 4]
   const team = teams[i % 4]
@@ -51,7 +53,7 @@ export function localRequest(method: string, url: string, data?: Record<string, 
   }
   if (/^\/jobs(\/|$)/.test(path) || path === '/team-members/mine' || path === '/favorites/mine' || path.startsWith('/favorites/job/') || (path === '/favorites' && params.targetType === 'job')) return recruit(method,path,params)
   if (/^\/teams\/5[12]$/.test(path)) return caseTeams.find(t=>t.id===Number(path.split('/')[2]))
-  if (path === '/chat/v2/conversations') return []
+  if (path.startsWith('/chat/v2/')) return localChat(method, path, params)
   if (path === '/team-members/notifications/count') return { invitations: 0, joinRequests: 0 }
   if (method === 'PUT' && path === '/auth/active-role') {
     if (params.role !== 'team' && params.role !== 'player') throw Error('本地仅支持球员和球队')

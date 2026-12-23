@@ -32,8 +32,24 @@ export default defineConfig<'webpack5'>(async (merge, { mode }) => {
   if (serverEnv && !['test', 'production'].includes(serverEnv)) {
     throw new Error('TIFO_SERVER_ENV must be test or production')
   }
-  const env = { TARO_APP_SERVER_URL: 'http://127.0.0.1:39999', TARO_APP_SERVER_API_PATH: '/api/v1', TARO_APP_ADMIN_URL: 'http://127.0.0.1:5173/admin', TARO_APP_LOCAL_MOCK: '1' }
-  const defineConstants: Record<string, string> = {}
+  const testing = serverEnv === 'test'
+  const outputRoot = testing ? 'weapp-test/dist' : 'dist'
+  const testEnv = testing ? loadEnv('test') : {}
+  if (testing && (testEnv.TARO_APP_SERVER_URL !== 'https://dev.cuji-dev.cloud' ||
+    testEnv.TARO_APP_SERVER_API_PATH !== '/api/v1' ||
+    testEnv.TARO_APP_ADMIN_URL !== 'https://dev.cuji-dev.cloud/admin')) {
+    throw new Error('测试服配置不匹配，停止编译')
+  }
+  const env = testing ? {
+    TARO_APP_SERVER_URL: testEnv.TARO_APP_SERVER_URL,
+    TARO_APP_SERVER_API_PATH: testEnv.TARO_APP_SERVER_API_PATH,
+    TARO_APP_ADMIN_URL: testEnv.TARO_APP_ADMIN_URL,
+    TARO_APP_LOCAL_MOCK: '0',
+  } : { TARO_APP_SERVER_URL: 'http://127.0.0.1:39999', TARO_APP_SERVER_API_PATH: '/api/v1', TARO_APP_ADMIN_URL: 'http://127.0.0.1:5173/admin', TARO_APP_LOCAL_MOCK: '1' }
+  const contactDemo = (!serverEnv || testing) && process.env.FINDTEAM_CONTACT_DEMO !== '0'
+  const defineConstants: Record<string, string> = {
+    'process.env.TARO_APP_CONTACT_DEMO': JSON.stringify(contactDemo ? '1' : '0'),
+  }
   for (const [k, v] of Object.entries(env)) {
     defineConstants[`process.env.${k}`] = JSON.stringify(v)
   }
@@ -42,7 +58,7 @@ export default defineConfig<'webpack5'>(async (merge, { mode }) => {
   // For H5, keep API_PATH relative (proxy handles it)
   const serverUrl = env.TARO_APP_SERVER_URL || ''
   const apiPath = env.TARO_APP_SERVER_API_PATH || '/api/v1'
-  console.log(`[build] server=local-mock url=${serverUrl}`)
+  console.log(`[build] server=${testing ? "test" : "local-mock"} url=${serverUrl}`)
 
   if (process.env.TARO_ENV === 'h5') {
     defineConstants['process.env.TARO_APP_SERVER_API_PATH'] = JSON.stringify(apiPath)
@@ -80,11 +96,13 @@ export default defineConfig<'webpack5'>(async (merge, { mode }) => {
       828: 1.81 / 2
     },
     sourceRoot: 'src',
-    outputRoot: 'dist',
+    outputRoot,
     plugins: ['@tarojs/plugin-html'],
     defineConstants,
     copy: {
       patterns: [
+        { from: 'src/pages/common/contact/assets', to: outputRoot + '/pages/common/contact/assets' },
+        ...(contactDemo ? [{ from: 'src/assets/contact-banner.jpg', to: outputRoot + '/assets/contact-banner.jpg' }] : []),
       ],
       options: {
       }
@@ -111,6 +129,8 @@ export default defineConfig<'webpack5'>(async (merge, { mode }) => {
       ],
     },
     mini: {
+      // Shared JS sits outside src and otherwise bypasses Babel in WeChat builds.
+      compile: { include: [path.resolve(__dirname, '../../shared')] },
       miniCssExtractPluginOption: {
         ignoreOrder: true,
       },

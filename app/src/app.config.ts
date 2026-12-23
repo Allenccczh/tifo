@@ -112,6 +112,7 @@ export default defineAppConfig({
         'terms/terms',
         'privacy/privacy',
         'about/about',
+        'contact/index',
         'introduction/introduction',
         'introduction/about',
         'introduction/manual',

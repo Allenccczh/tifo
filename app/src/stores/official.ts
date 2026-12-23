@@ -10,9 +10,10 @@ export interface Notice {
   link: string
   read: boolean
 }
-export const officialHost = 'http://127.0.0.1:39998'
+export const officialHost = process.env.TARO_APP_LOCAL_MOCK === '1' ? 'http://127.0.0.1:39998' : ''
 export const useOfficial = create<{items: Notice[]; offline: boolean}>(() => ({items: [], offline: false}))
 export async function officialApi(action: string, id?: string) {
+  if (!officialHost) throw new Error('官方助手仅在本地模拟环境可用')
   const res = await Taro.request({
     url: officialHost + '/api/' + action, method: 'POST', data: {id},
     header: {'x-findteam-local': '1','content-type':'application/json'}, timeout: 3500,

@@ -15,3 +15,17 @@ test('offline home, details, banner and referral claim', () => {
   expect(get('/referrals/tasks').claimableCount).toBe(0)
   expect(() => localRequest('POST', '/files/upload')).toThrow()
 })
+
+test('offline chat opens, marks read and keeps replies in the right room', () => {
+  const list = (): any => localRequest('GET', '/chat/v2/conversations?scope=role')
+  const { conversationId, counterpart, unreadCount } = list()[0]
+  expect(unreadCount).toBe(1)
+  localRequest('POST', '/chat/v2/read', { conversationId })
+  expect(list()[0].unreadCount).toBe(0)
+  const sent = localRequest('POST', '/chat/v2/messages', {
+    targetId: counterpart.id, targetRole: 'team', type: 'text', content: '周六见',
+  })
+  expect(list()[0].lastMessage).toEqual(sent)
+  expect(localRequest('GET', '/chat/v2/messages?conversationId=' + conversationId))
+    .toMatchObject({ messages: expect.arrayContaining([sent]) })
+})

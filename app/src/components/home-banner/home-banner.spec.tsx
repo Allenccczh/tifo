@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Taro from '@tarojs/taro'
 import { getActiveAdBanners, recordAdBannerClick } from '@/services/ad-banner.service'
 import type { AdBanner } from '@/types'
-import HomeBanner from './home-banner'
+import HomeBanner, { withContact } from './home-banner'
 
 vi.mock('@tarojs/taro', () => ({
   default: { navigateTo: vi.fn(), setClipboardData: vi.fn() },
@@ -149,5 +149,24 @@ describe('HomeBanner', () => {
   it('hides the entire banner area when no banners are active', async () => {
     await render([])
     expect(container.childElementCount).toBe(0)
+  })
+
+  it('keeps one demo on repeated returns and skips local tracking', async () => {
+    vi.stubEnv('TARO_APP_CONTACT_DEMO', '1')
+    let items = [banner]
+    for (let i = 0; i < 3; i++) items = withContact(items)
+    expect(items).toHaveLength(2)
+    expect(withContact([{ ...items[1], id: 98 }])).toHaveLength(1)
+    await render([banner])
+    await act(async () => container.querySelectorAll('img')[1].click())
+    expect(Taro.navigateTo).toHaveBeenCalledWith({ url: '/pages/common/contact/index' })
+    expect(recordAdBannerClick).not.toHaveBeenCalled()
+  })
+
+  it('shows the contact card even on a failed initial load', async () => {
+    vi.stubEnv('TARO_APP_CONTACT_DEMO', '1')
+    vi.mocked(getActiveAdBanners).mockRejectedValueOnce(new Error())
+    await act(async () => root.render(<HomeBanner />))
+    expect(container.querySelector('img')?.getAttribute('src')).toBe('/assets/contact-banner.jpg')
   })
 })

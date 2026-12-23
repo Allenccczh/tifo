@@ -7,6 +7,18 @@ import { resolveFileUrl } from '@/utils/request'
 import type { AdBanner } from '@/types'
 import './home-banner.scss'
 
+const contact: AdBanner = {
+  id: -1, linkType: 'page', linkValue: '/pages/common/contact/index',
+  imageUrl: '/assets/contact-banner.jpg', enabled: true, sortOrder: 0, clickCount: 0, createdAt: '',
+}
+
+export function withContact(items: AdBanner[]) {
+  if (process.env.TARO_APP_CONTACT_DEMO !== '1' || items.some(item =>
+    item.linkType === 'page' && item.linkValue.split('?')[0] === contact.linkValue
+  )) return items
+  return [...items, contact]
+}
+
 export default function HomeBanner() {
   const [banners, setBanners] = useState<AdBanner[]>([])
 
@@ -15,16 +27,17 @@ export default function HomeBanner() {
   useDidShow(async () => {
     try {
       const { items } = await getActiveAdBanners()
-      setBanners(items)
-      setCurrent(index => index < items.length ? index : 0)
+      const slides = withContact(items)
+      setBanners(slides)
+      setCurrent(index => index < slides.length ? index : 0)
     } catch {
-      // silent — no banner is fine
+      setBanners(previous => withContact(previous))
     }
   })
 
   const handleTap = (banner: AdBanner) => {
     // fire-and-forget click tracking
-    recordAdBannerClick(banner.id).catch(() => {})
+    if (banner !== contact) recordAdBannerClick(banner.id).catch(() => {})
     switch (banner.linkType) {
       case 'none':
         break
@@ -61,7 +74,7 @@ export default function HomeBanner() {
               </View>
             ) : <Image
               className='home-banner__image'
-              src={resolveFileUrl(b.imageUrl)}
+              src={b === contact ? b.imageUrl : resolveFileUrl(b.imageUrl)}
               mode='aspectFit'
               onClick={() => handleTap(b)}
             />}
