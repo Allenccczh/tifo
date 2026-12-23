@@ -4,22 +4,21 @@ import { getAuthSessionEpoch } from '@/stores/auth-session'
 import type { ApiResponse } from '@/types/api'
 import { preserveReferralEntry } from './referral'
 import { UPLOAD_MAX_SIZE_MB } from './labels'
-
-const BASE_URL = process.env.TARO_APP_SERVER_API_PATH
-const SERVER_ORIGIN = process.env.TARO_APP_SERVER_URL || ''
+import { ensureServerConfig, getApiBaseUrl, getServerUrl, isServerConfigReady } from './server-config'
 
 /** Resolve a server-relative path (e.g. /uploads/xxx.jpeg) to a full URL */
 export function resolveFileUrl(url?: string | null): string {
   if (!url) return ''
   if (url.startsWith('http')) return url
   if (process.env.TARO_ENV === 'h5') return url
-  return `${SERVER_ORIGIN}${url}`
+  return `${getServerUrl()}${url}`
 }
 
 /** Keep our own uploaded file URLs environment-independent when persisting them. */
 export function toServerRelativeFileUrl(url: string): string {
-  const uploadOrigin = `${SERVER_ORIGIN}/uploads/`
-  return SERVER_ORIGIN && url.startsWith(uploadOrigin) ? url.slice(SERVER_ORIGIN.length) : url
+  const serverOrigin = getServerUrl()
+  const uploadOrigin = `${serverOrigin}/uploads/`
+  return serverOrigin && url.startsWith(uploadOrigin) ? url.slice(serverOrigin.length) : url
 }
 
 function getAuthHeader(token = authStore.getState().token): Record<string, string> {
@@ -99,7 +98,8 @@ async function request<T>(
   url: string,
   data?: any,
 ): Promise<T> {
-  const fullUrl = url.startsWith('http') ? url : `${BASE_URL}${url}`
+  if (!isServerConfigReady()) await ensureServerConfig()
+  const fullUrl = url.startsWith('http') ? url : `${getApiBaseUrl()}${url}`
   const epoch = getAuthSessionEpoch()
   const token = authStore.getState().token
 
@@ -151,6 +151,7 @@ export function del<T>(url: string): Promise<T> {
 }
 
 export async function uploadRecord(filePath: string, purpose?: string): Promise<{ url: string; id?: number }> {
+  if (!isServerConfigReady()) await ensureServerConfig()
   const epoch = getAuthSessionEpoch()
   const token = authStore.getState().token
   if (process.env.TARO_ENV === 'weapp' && purpose === 'logo') {
@@ -158,7 +159,7 @@ export async function uploadRecord(filePath: string, purpose?: string): Promise<
     if (epoch !== getAuthSessionEpoch()) throw new Error('登录状态已变更，请重新上传')
   }
   const res = await Taro.uploadFile({
-    url: `${BASE_URL}/files/upload`,
+    url: `${getApiBaseUrl()}/files/upload`,
     filePath,
     name: 'file',
     header: getAuthHeader(token),

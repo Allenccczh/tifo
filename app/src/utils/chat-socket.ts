@@ -1,6 +1,7 @@
 import Taro from '@tarojs/taro'
 import { authStore } from '@/stores/auth'
 import { getAuthSessionEpoch, onAuthSessionChange } from '@/stores/auth-session'
+import { ensureServerConfig, getWsBaseUrl, isServerConfigReady } from './server-config'
 import type { ChatMessage, ChatReadReceipt } from '@/types'
 
 type MessageHandler = (msg: ChatMessage) => void
@@ -53,7 +54,7 @@ function resolveWsUrl(token: string): string {
     const proto = loc.protocol === 'https:' ? 'wss:' : 'ws:'
     return `${proto}//${loc.host}${path}`
   }
-  const base = process.env.TARO_APP_SERVER_WS_URL || ''
+  const base = getWsBaseUrl()
   return `${base}${path}`
 }
 
@@ -121,6 +122,25 @@ class ChatSocket {
     const sessionEpoch = getAuthSessionEpoch()
     this.connecting = true
     this.manualClose = false
+    if (!isServerConfigReady()) {
+      void ensureServerConfig().then(() => {
+        if (this.manualClose || connectionEpoch !== this.connectionEpoch || sessionEpoch !== getAuthSessionEpoch()) {
+          this.connecting = false
+          return
+        }
+        const currentToken = authStore.getState().token
+        if (!currentToken) {
+          this.connecting = false
+          return
+        }
+        this.openSocket(currentToken, connectionEpoch, sessionEpoch)
+      })
+      return
+    }
+    this.openSocket(token, connectionEpoch, sessionEpoch)
+  }
+
+  private openSocket(token: string, connectionEpoch: number, sessionEpoch: number) {
     Taro.connectSocket({ url: resolveWsUrl(token) })
       .then((task) => {
         if (this.manualClose || connectionEpoch !== this.connectionEpoch || sessionEpoch !== getAuthSessionEpoch()) {

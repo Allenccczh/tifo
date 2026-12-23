@@ -1,5 +1,6 @@
 import Taro from '@tarojs/taro'
 import { get, post, uploadRecord } from '@/utils/request'
+import { ensureServerConfig, getApiBaseUrl, isServerConfigReady } from '@/utils/server-config'
 import { authStore } from '@/stores/auth'
 import type { AgentCardData, AgentProfile, AgentSubject, OwnedAgent, SubmitAgent } from '@/types/agent'
 import type { ListResult } from '@/types'
@@ -19,7 +20,8 @@ export async function uploadAgentProof(path: string) {
 }
 
 export async function previewAgentProof(id: number) {
-  const url = `${process.env.TARO_APP_SERVER_API_PATH}/files/agent-proofs/${id}`
+  if (!isServerConfigReady()) await ensureServerConfig()
+  const url = `${getApiBaseUrl()}/files/agent-proofs/${id}`
   const header = { Authorization: `Bearer ${authStore.getState().token}` }
   if (process.env.TARO_ENV === 'h5') {
     const response = await fetch(url, { headers: header })

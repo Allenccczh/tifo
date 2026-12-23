@@ -4,9 +4,11 @@ import { UserType, USER_TYPE_TO_ROLE } from '@/types'
 import type { Role } from '@/types'
 import { advanceAuthSession, getAuthSessionEpoch } from './auth-session'
 import { readStorageWithLegacy } from '@/utils/storage'
+import { getServerUrl, onServerConfigResolved } from '@/utils/server-config'
 
 const STORAGE_KEY = 'tifo_auth'
 const LEGACY_STORAGE_KEY = 'cuji_auth'
+const AUTH_ORIGIN_KEY = 'tifo_auth_origin'
 
 export interface AuthState {
   token: string | null
@@ -103,8 +105,11 @@ export const authStore = createStore<AuthState & AuthActions>()((set, get) => ({
     try {
       if (state.token && !state.isGuest) {
         Taro.setStorageSync(STORAGE_KEY, JSON.stringify(toPersistedAuth(state)))
+        const serverUrl = getServerUrl()
+        if (serverUrl) Taro.setStorageSync(AUTH_ORIGIN_KEY, serverUrl)
       } else {
         Taro.removeStorageSync(STORAGE_KEY)
+        Taro.removeStorageSync(AUTH_ORIGIN_KEY)
       }
     } catch (_e) {
       // storage write failure is non-critical
@@ -118,6 +123,7 @@ export const authStore = createStore<AuthState & AuthActions>()((set, get) => ({
     try {
       Taro.removeStorageSync(STORAGE_KEY)
       Taro.removeStorageSync(LEGACY_STORAGE_KEY)
+      Taro.removeStorageSync(AUTH_ORIGIN_KEY)
     } catch (_e) {
       // ignore
     }
@@ -180,3 +186,40 @@ export function useAuthStore<T>(
   const select = (selector ?? ((s) => s)) as (s: AuthState & AuthActions) => T
   return useStore(authStore, select)
 }
+
+function readAuthOrigin(): string {
+  try {
+    const raw = typeof Taro.getStorageSync === 'function' ? Taro.getStorageSync(AUTH_ORIGIN_KEY) : ''
+    return typeof raw === 'string' ? raw.trim().replace(/\/+$/, '') : ''
+  } catch {
+    return ''
+  }
+}
+
+onServerConfigResolved((config, defaultServerUrl) => {
+  if (!config.serverUrl) return
+  const savedOrigin = readAuthOrigin()
+  const effectiveOrigin = savedOrigin || defaultServerUrl
+  const state = authStore.getState()
+  const hasSignedInSession = Boolean(state.token && !state.isGuest)
+
+  if (effectiveOrigin && effectiveOrigin !== config.serverUrl) {
+    if (hasSignedInSession || savedOrigin) {
+      state.clearAuth()
+      if (hasSignedInSession && typeof Taro.reLaunch === 'function') {
+        Taro.reLaunch({ url: '/pages/profile/profile' })
+      }
+    }
+    return
+  }
+
+  if (hasSignedInSession && !savedOrigin) {
+    try {
+      if (typeof Taro.setStorageSync === 'function') {
+        Taro.setStorageSync(AUTH_ORIGIN_KEY, config.serverUrl)
+      }
+    } catch {
+      // ignore
+    }
+  }
+})

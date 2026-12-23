@@ -2,13 +2,12 @@ import { View, Text } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { Button } from '@nutui/nutui-react-taro'
 import { useAuthStore } from '@/stores/auth'
+import { getAdminUrl } from '@/utils/server-config'
 import { useShallow } from 'zustand/react/shallow'
 import './admin-landing.scss'
 
-const ADMIN_URL =
-  process.env.TARO_APP_ADMIN_URL || 'http://localhost:5173/admin'
-
 export default function AdminLanding() {
+  const adminUrl = getAdminUrl()
   const { roles, nickname } = useAuthStore(
     useShallow((s) => ({ roles: s.roles, nickname: s.nickname })),
   )
@@ -22,7 +21,7 @@ export default function AdminLanding() {
   })
 
   const handleCopy = () => {
-    Taro.setClipboardData({ data: ADMIN_URL })
+    Taro.setClipboardData({ data: adminUrl })
   }
 
   return (
@@ -32,7 +31,7 @@ export default function AdminLanding() {
       <Text className="admin-landing__desc">
         欢迎，{nickname || '管理员'}。管理功能请在网页端管理后台使用。
       </Text>
-      <View className="admin-landing__url">{ADMIN_URL}</View>
+      <View className="admin-landing__url">{adminUrl}</View>
       <Button type="primary" block onClick={handleCopy}>
         复制后台地址
       </Button>

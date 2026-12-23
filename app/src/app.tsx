@@ -1,4 +1,5 @@
 import { registerAppUpdate } from './utils/app-update'
+import { ensureServerConfig } from './utils/server-config'
 import Taro, { useLaunch, useDidShow } from '@tarojs/taro'
 import { authStore } from './stores/auth'
 import { recordActivity } from './services/auth.service'
@@ -28,14 +29,16 @@ function App(props) {
   })
   useLaunch((options) => {
     registerAppUpdate()
-    const apiUrl = process.env.TARO_APP_SERVER_API_PATH || ''
-    console.log('[startup] server config', {
-      serverUrl: process.env.TARO_APP_SERVER_URL || '',
-      apiUrl,
-      uploadUrl: `${apiUrl}/files/upload`,
-      wsUrl: process.env.TARO_APP_SERVER_WS_URL || '',
-    })
     authStore.getState().rehydrate()
+    void ensureServerConfig().then((cfg) => {
+      console.log('[startup] server config', {
+        source: cfg.source,
+        serverUrl: cfg.serverUrl,
+        apiUrl: cfg.apiBaseUrl,
+        uploadUrl: `${cfg.apiBaseUrl}/files/upload`,
+        wsUrl: cfg.wsBaseUrl,
+      })
+    })
     const { token, isGuest } = authStore.getState()
     const signedIn = Boolean(token && !isGuest)
     const path = options.path.replace(/^\//, '')

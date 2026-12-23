@@ -62,6 +62,12 @@ export default defineConfig<'webpack5'>(async (merge, { mode }) => {
   defineConstants['process.env.TARO_APP_SERVER_WS_URL'] = JSON.stringify(
     serverUrl ? serverUrl.replace(/^http/, 'ws') : '',
   )
+  defineConstants['process.env.TARO_APP_CLIENT_CONFIG_URL'] = JSON.stringify(
+    env.TARO_APP_CLIENT_CONFIG_URL || '',
+  )
+  defineConstants['process.env.TARO_APP_ALLOWED_SERVER_URLS'] = JSON.stringify(
+    env.TARO_APP_ALLOWED_SERVER_URLS || '',
+  )
 
   const baseConfig: UserConfigExport<'webpack5'> = {
     projectName: 'Tifo',
