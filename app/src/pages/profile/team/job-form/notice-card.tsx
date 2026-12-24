@@ -163,7 +163,7 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
       edit(true)
     }
   }
-  async function file(type: Medium) {
+  async function file(type: Medium, mac = false) {
     if (progress) return
     const started = Date.now()
     if (source.trim()) {
@@ -177,7 +177,7 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
     const active = () => epoch.current === id
     onReading(true)
     fail('')
-    retry(type)
+    retry(mac ? undefined : type)
     let stage = '选择文件'
     try {
       const raw = await readNotice(
@@ -191,6 +191,7 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
         },
         active,
         ai,
+        mac,
       )
       if (active() && raw) {
         warn()
@@ -278,6 +279,13 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
               粘贴文字
             </View>
           </View>
+          {process.env.TARO_APP_RECRUIT_READER === 'desktop' && isSimulator() && (
+            <View className="notice-ai__tools">
+              <View className="notice-ai__action" onClick={() => file('PDF', true)}>
+                Mac 本机选文件（PDF / 图片）
+              </View>
+            </View>
+          )}
           <View className="notice-ai__small">
             {ai
               ? 'Mac 本机服务 · 请先核对并脱敏，再确认调用'

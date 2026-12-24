@@ -20,10 +20,11 @@ function localPost<T>(
   register: (fn: () => void) => void,
 ) {
   const file = typeof data.byteLength === 'number'
-  const stage = (file ? '文件识别' : '智能分析') + '（端口' + port + '）'
+  const pick = 'pick' in data && data.pick === 'notice'
+  const stage = (pick ? 'Mac 选文件' : file ? '文件识别' : '智能分析') + '（端口' + port + '）'
   return new Promise<T>((resolve, reject) => {
     const task = wx.request({
-      url: 'http://127.0.0.1:' + port + (file ? '/read' : '/analyze'),
+      url: 'http://127.0.0.1:' + port + (pick ? '/pick' : file ? '/read' : '/analyze'),
       method: 'POST',
       data,
       timeout: file ? 60000 : 130000,
@@ -64,6 +65,7 @@ export async function readNotice(
   register: (abort: () => void) => void,
   active: () => boolean,
   ai = false,
+  mac = false,
 ) {
   const reader = process.env.TARO_APP_RECRUIT_READER
   const desktop =
@@ -71,6 +73,17 @@ export async function readNotice(
     (Taro.getDeviceInfo().platform === 'devtools' || Taro.getDeviceInfo().brand === 'devtools')
   if (!desktop && reader !== 'remote')
     throw Error('当前环境尚未接入文件识别，请粘贴公告文字或工具导出的 JSON。')
+  if (mac && desktop) {
+    status('请在 Mac 文件窗口选择 PDF 或图片，随后自动读取文字')
+    const result = await localPost<{ source?: string; cancelled?: boolean }>(
+      39998,
+      { pick: 'notice' },
+      register,
+    )
+    if (!active() || result.cancelled) return ''
+    if (!result.source?.trim() || result.source.length > 20000) throw Error('未读到有效文字，请检查文件')
+    return result.source
+  }
   status('正在选择' + type)
   const file =
     type === '图片'
@@ -79,6 +92,7 @@ export async function readNotice(
   if (!active()) return ''
   if (!file || file.size > 10485760) throw Error('请选择不超过 10 MB 的文件')
   const path = 'tempFilePath' in file ? file.tempFilePath : file.path
+  status('正在确认读取文件')
   const answer = await Taro.showModal({
     title: '识别招募公告',
     content:

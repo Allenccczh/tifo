@@ -6,6 +6,8 @@ import time
 from urllib.error import HTTPError, URLError
 from http.server import HTTPServer
 from pathlib import Path
+import subprocess
+import sys
 import local
 import model
 
@@ -32,10 +34,47 @@ class Handler(local.Handler):
         self.end_headers()
         self.wfile.write(body)
 
+    def pick(self):
+        # Never use a path supplied by an HTTP client.
+        script = """
+        activate
+        try
+          set f to choose file with prompt "找踢：选取已授权的脱敏公告，仅本机识别文字并返回模拟器" of type {"com.adobe.pdf", "public.jpeg", "public.png"}
+          return POSIX path of f
+        on error number -128
+          return ""
+        end try
+        """
+        try:
+            result = subprocess.run(['/usr/bin/osascript', '-e', script],
+                                    capture_output=True, check=True, timeout=70)
+            name = result.stdout.decode().rstrip('\n')
+            out = b'{"cancelled":true}'
+            if name:
+                path = Path(name)
+                if not path.is_file() or path.is_symlink() or path.suffix.lower() not in ('.pdf','.jpg','.jpeg','.png'):
+                    return self.send_error(422)
+                with path.open('rb') as stream:
+                    raw = stream.read(10485761)
+                if not 0 < len(raw) <= 10485760:
+                    return self.send_error(413)
+                out = subprocess.run([sys.executable, str(Path(__file__).with_name('reader.py'))],
+                                     input=raw, capture_output=True, timeout=50, check=True).stdout
+        except subprocess.TimeoutExpired:
+            return self.send_error(408)
+        except (OSError, subprocess.CalledProcessError, UnicodeError):
+            return self.send_error(422)
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Length', str(len(out)))
+        self.end_headers()
+        self.wfile.write(out)
+
     def do_POST(self):
         if self.path == '/read':
             return super().do_POST()
-        if (self.path != '/analyze' or self.headers.get('Host') != local.host or
+        if (self.path not in ('/analyze', '/pick') or self.headers.get('Host') != local.host or
                 self.headers.get('Origin') not in (None, 'http://'+local.host) or
                 self.headers.get('X-FindTeam-OCR') != 'devtools'):
             return self.send_error(403)
@@ -46,6 +85,10 @@ class Handler(local.Handler):
             if not 0<n<=14200000:
                 return self.send_error(413)
             packet = json.loads(self.rfile.read(n))
+            if self.path == '/pick':
+                if packet != {'pick': 'notice'}:
+                    return self.send_error(400)
+                return self.pick()
             raw = packet['source']
             provider = packet.get('provider','zhipu')
             if provider not in model.PROVIDERS or (provider=='openai' and packet.get('manual') is not True):
