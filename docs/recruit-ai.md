@@ -25,3 +25,7 @@
 ### 技术交接
 
 本机服务为单用户测试用途，不得暴露公网。交付 model.py、model.env.example、test_model.py、shared/recruitment.js、前端 notice-model 和表单改动，勿交付私有配置、数据库、原文。技术人员在测试服将模型适配器置于私有后端，接入已有登录、球队权限和 OCR。新增受鉴权 POST /api/v1/jobs/notice-analysis，接收 {source}，返回 {items:[{key,value,quote,uncertain}],model,tokens,cost}。按用户和全局实施共享限额、请求大小限制、去敏、超时、日志过滤和密钥托管。需确认供应商数据处理及 OCR 授权。前端另接该接口并做测试环境开关，禁用回环地址；不把供应商密钥发给客户端。用脱敏公告做字段准确率和费用验收。当前未部署此路由。
+
+## 智谱免费测试配置（取代上面的默认模型配置）
+
+本机服务只请求 https://open.bigmodel.cn/api/paas/v4/chat/completions 的 glm-4.7-flash。OpenAI 的 model.env 保留但不读取。双击「设置智谱密钥.command」，粘贴智谱模型标准 API 的密钥，保存至仓库外 ../.local/findteam-ai/zhipu.key（600），勿通过聊天或截图传递。环境变量 FT_ZHIPU_KEY 优先。双击「启动智能识别.command」后打开 http://127.0.0.1:39998/ 。每分钟 3 次，每 24 小时 12 次，45 秒超时，独立计数。估算按免费模型计，实际以智谱账单为准。失败只允许人工改用普通识别。

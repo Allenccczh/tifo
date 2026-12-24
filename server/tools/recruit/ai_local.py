@@ -49,7 +49,7 @@ class Handler(local.Handler):
             result = model.analyze(raw, spec, cfg)
         except HTTPError as exc:
             messages = {
-                401: '模型密钥验证失败（401），请检查 model.env 中的密钥与供应商是否匹配',
+                401: '模型密钥验证失败（401），请重新设置智谱密钥',
                 403: '模型服务拒绝访问（403），请检查项目权限及服务可用性',
                 404: '找不到接口或模型（404），请检查模型名称和服务地址',
                 429: '模型服务限流或额度不足（429），请检查供应商用量',

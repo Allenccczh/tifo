@@ -33,7 +33,8 @@ class Tests(unittest.TestCase):
         result=self.run_notice(fixture)
         self.assertEqual(len(result['items']),1)
         self.assertEqual(result['tokens'],30)
-        self.assertGreater(result['cost'],0)
+        self.assertEqual(result['cost'],0)
+        self.assertEqual(result['model'],'glm-4.7-flash')
 
     def test_caps(self):
         for _ in range(2):
@@ -44,7 +45,7 @@ class Tests(unittest.TestCase):
         self.cfg.update(minute=5,daily=2)
         with self.assertRaises(OverflowError):
             self.run_notice(None)
-        self.cfg.update(daily=4,budget=.001)
+        self.cfg.update(daily=4,budget=.001,inp=5,out=20)
         with self.assertRaises(OverflowError):
             self.run_notice(None)
 

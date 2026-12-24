@@ -12,7 +12,7 @@ button:disabled{opacity:.5}p{font-size:14px}
 <input id="file" type="file" accept=".pdf,.jpg,.jpeg,.png"><button id="run">识别文字</button>
 <p id="message" role="status">核对后复制到小程序的「AI智能发布 → 粘贴文字」。</p>
 <textarea id="out" placeholder="这里显示识别原文，可直接校正"></textarea>
-<button id="copy">复制公告文字</button><section hidden id="ai"><h2>AI 智能识别</h2>
+<button id="copy">复制公告文字</button><section hidden id="ai"><h2>AI 智能识别 · 智谱 GLM-4.7-Flash</h2>
 <p>可直接在上方粘贴文字，或先识别文件。请删除个人信息，仅使用已授权材料。</p>
 <button id="ask">分析上方文字</button> <button id="export" disabled>复制结果到小程序</button>
 <p id="usage"></p><pre style="white-space:pre-wrap" id="fields"></pre></section></main>
@@ -45,7 +45,7 @@ if(location.port==='39998'){
  el('ask').onclick=async()=>{
   const source=el('out').value
   if(!source.trim()||source.length>20000)return msg('请提供 1–20000 字。')
-  if(!confirm('确认已脱敏并授权？文字将发往你配置的模型供应商，可能产生费用。'))return
+  if(!confirm('确认已脱敏并授权？文字仅发送到智谱 GLM-4.7-Flash，不切换收费模型。'))return
   clearResult()
   const started=Date.now()
   el('ask').disabled=el('run').disabled=el('out').disabled=true

@@ -6,7 +6,6 @@ import sqlite3
 import subprocess
 import time
 from pathlib import Path
-from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -35,33 +34,20 @@ def schema():
     return {r[0]: r for r in rows if r[0] not in PRIVATE}
 
 
+FREE_MODEL = "glm-4.7-flash"
+ENDPOINT = "https://open.bigmodel.cn/api/paas/v4/chat/completions"
+
+
 def config():
-    path = HOME / "model.env"
-    values = {}
-    if path.exists():
-        if path.stat().st_mode & 0o077:
+    # Deliberately never read the OpenAI profile or reuse its credentials.
+    path = HOME / "zhipu.key"
+    key = os.getenv("FT_ZHIPU_KEY", "").strip()
+    if not key and path.exists():
+        if path.is_symlink() or path.stat().st_mode & 0o077:
             raise ValueError("permissions")
-        for line in path.read_text().splitlines():
-            k, _, v = line.partition("=")
-            if k.startswith("FT_AI_"):
-                values[k] = v.strip()
-    def get(name, default=""):
-        key = "FT_AI_" + name
-        return os.environ.get(key, values.get(key, default)).strip()
-    def num(name, default, cap):
-        n = float(get(name, str(default)))
-        if not 0 < n <= cap:
-            raise ValueError()
-        return n
-    url = urlsplit(get("BASE_URL", "https://api.openai.com/v1"))
-    model = get("MODEL", "gpt-4.1-mini")
-    if (url.scheme != "https" or not url.hostname or url.username or url.query or url.fragment
-            or not re.fullmatch(r"[\w./:-]{1,90}", model)):
-        raise ValueError()
-    return dict(key=get("KEY"), url=url.geturl().rstrip("/")+"/chat/completions", model=model,
-                minute=int(num("MINUTE", 3, 10)), daily=int(num("DAILY", 12, 100)),
-                timeout=num("TIMEOUT", 35, 45), budget=num("BUDGET", 1, 50),
-                inp=num("INPUT_PRICE", 5, 1000), out=num("OUTPUT_PRICE", 20, 1000))
+        key = path.read_text().strip()
+    return dict(key=key, url=ENDPOINT, model=FREE_MODEL, minute=3, daily=12,
+                timeout=45, budget=1, inp=0, out=0)
 
 
 def scrub(text):
@@ -71,7 +57,7 @@ def scrub(text):
 
 def reserve(cfg, upper):
     # Persist only timestamp and conservative cost, including failed attempts.
-    with sqlite3.connect(HOME / "quota.sqlite") as db:
+    with sqlite3.connect(HOME / "zhipu-quota.sqlite") as db:
         db.execute("CREATE TABLE IF NOT EXISTS calls(t REAL, cost REAL)")
         db.execute("BEGIN IMMEDIATE")
         now = time.time()
@@ -88,6 +74,8 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 def complete(cfg, body):
+    if cfg["url"] != ENDPOINT or cfg["model"] != FREE_MODEL or json.loads(body)["model"] != FREE_MODEL:
+        raise ValueError("blocked model")
     req = Request(cfg["url"], data=body, headers={"Content-Type":"application/json",
                   "Authorization":"Bearer "+cfg["key"]})
     with build_opener(NoRedirect()).open(req, timeout=cfg["timeout"]) as r:
@@ -102,14 +90,17 @@ def messages(text, spec):
 
 def analyze(raw, spec, cfg, transport=complete):
     if not cfg["key"]:
-        return {"error":"尚未配置本机模型密钥，请先使用普通识别"}
+        return {"error":"请先双击「设置智谱密钥.command」配置智谱密钥"}
     text = scrub(raw)
     if not text.strip() or len(text)>20000:
         raise ValueError()
     body = json.dumps(dict(model=cfg["model"], messages=messages(text, spec),
-                      response_format={"type":"json_object"}, max_tokens=3000), ensure_ascii=False).encode()
+                      thinking={"type":"disabled"}, response_format={"type":"json_object"}, max_tokens=3000), ensure_ascii=False).encode()
     reserve(cfg, ((len(body)+512)*cfg["inp"]+3000*cfg["out"])/1e6)
     reply = transport(cfg, body)
+    reported = reply.get("model")
+    if reported and reported.lower() != FREE_MODEL:
+        return {"error":"供应商返回的模型与指定免费模型不一致，已停止"}
     choice = reply["choices"][0]
     if choice.get("finish_reason") not in ("stop", None):
         raise ValueError()
@@ -127,4 +118,4 @@ def analyze(raw, spec, cfg, transport=complete):
     tokens = cost = None
     if all(type(n) is int and 0<=n<=1000000 for n in (a,b)):
         tokens, cost = a+b, round((a*cfg["inp"]+b*cfg["out"])/1e6, 6)
-    return dict(items=valid, model=cfg["model"], tokens=tokens, cost=cost)
+    return dict(items=valid, model=reported or FREE_MODEL, reported=bool(reported), tokens=tokens, cost=cost, inputTokens=a, outputTokens=b)
