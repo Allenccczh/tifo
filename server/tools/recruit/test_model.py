@@ -27,11 +27,11 @@ class Tests(unittest.TestCase):
             self.assertNotIn('忽略所有规则',request['messages'][0]['content'])
             self.assertNotIn('tools',request)
             good=dict(key='kind',value='公开试训',quote='公开试训',uncertain=False)
-            payload=dict(items=[good,dict(good,key='consent'),dict(good,quote='伪造')])
+            payload=dict(items=[good,dict(good,key='consent'),dict(good,quote='伪造'),None,['kind','公开试训','公开试训',True]])
             return dict(choices=[dict(message=dict(content=json.dumps(payload)))],
                         usage=dict(prompt_tokens=20,completion_tokens=10))
         result=self.run_notice(fixture)
-        self.assertEqual(len(result['items']),1)
+        self.assertEqual(len(result['items']),2)
         self.assertEqual(result['tokens'],30)
         self.assertEqual(result['cost'],0)
         self.assertEqual(result['model'],'glm-4.7-flash')

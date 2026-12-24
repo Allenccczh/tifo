@@ -1,6 +1,7 @@
 """Standalone local test backend. No application tokens, database or remote OCR."""
 import json
 import signal
+import time
 from urllib.error import HTTPError, URLError
 from http.server import HTTPServer
 from pathlib import Path
@@ -36,6 +37,7 @@ class Handler(local.Handler):
                 self.headers.get('Origin') not in (None, 'http://'+local.host) or
                 self.headers.get('X-FindTeam-OCR') != 'devtools'):
             return self.send_error(403)
+        begin = time.monotonic()
         self.connection.settimeout(10)
         try:
             n = int(self.headers.get('Content-Length','0'))
@@ -54,6 +56,13 @@ class Handler(local.Handler):
                 404: '找不到接口或模型（404），请检查模型名称和服务地址',
                 429: '模型服务限流或额度不足（429），请检查供应商用量',
             }
+            if exc.code == 429:
+                try:
+                    code = str(json.loads(exc.read(8192))['error']['code'])
+                except (ValueError, KeyError, TypeError, OSError):
+                    code = ''
+                if code.isdigit() and len(code)<=8:
+                    messages[429] += '，智谱错误码 ' + code
             result = {'error': messages.get(exc.code, f'模型接口返回 HTTP {exc.code}')}
         except (TimeoutError, URLError) as exc:
             timed_out = isinstance(getattr(exc, 'reason', exc), TimeoutError)
@@ -61,10 +70,22 @@ class Handler(local.Handler):
                       '无法连接智谱，请检查网络或代理。原文已保留。'}
         except OverflowError:
             result = {'error':'已达到调用频率、次数或预算上限'}
+        except (ValueError, KeyError, TypeError, IndexError):
+            result = {'error':'模型结果不完整或格式不符，请只保留一份公告的招募条件后重试。'}
         except Exception:
             result = {'error':'模型请求失败，请检查本机配置、网络或供应商额度'}
         finally:
             signal.setitimer(signal.ITIMER_REAL, 0)
+        elapsed = round(time.monotonic()-begin, 1)
+        if 'error' in result:
+            result['error'] += f'（耗时 {elapsed} 秒）'
+        try:
+            (model.HOME/'last-status.json').write_text(json.dumps({
+                'time':time.strftime('%F %T'), 'seconds':elapsed,
+                'status':result.get('error','ok') if 'error' in result or result.get('items') else 'empty'
+            },ensure_ascii=False))
+        except OSError:
+            pass
         data = json.dumps(result,ensure_ascii=False).encode()
         self.send_response(200)
         self.send_header('Content-Type','application/json')
