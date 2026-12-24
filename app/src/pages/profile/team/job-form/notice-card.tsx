@@ -178,10 +178,14 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
     onReading(true)
     fail('')
     retry(type)
+    let stage = '选择文件'
     try {
       const raw = await readNotice(
         type,
-        status,
+        (step) => {
+          stage = step
+          status(step)
+        },
         (fn) => {
           abort.current = fn
         },
@@ -204,7 +208,7 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
             ? '选择已取消'
             : e instanceof Error && !/fail|network|request/i.test(e.message)
               ? e.message
-              : '识别连接失败，请确认已启动本机识别工具，或粘贴文字。',
+              : stage + '失败，请用本机网页识别，再通过粘贴文字导入识别包。',
         )
     } finally {
       if (active()) {

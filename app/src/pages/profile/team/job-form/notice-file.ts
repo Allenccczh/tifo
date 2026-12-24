@@ -1,6 +1,62 @@
 import Taro from '@tarojs/taro'
 import { authStore } from '@/stores/auth'
 
+declare const wx: {
+  getFileSystemManager(): { readFileSync(path: string): ArrayBuffer }
+  request(opts: {
+    url: string
+    method: 'POST'
+    timeout: number
+    header: Record<string, string>
+    data: ArrayBuffer | Record<string, string>
+    success: (r: { statusCode: number; data: unknown }) => void
+    fail: (err: { errMsg?: string }) => void
+  }): { abort(): void }
+}
+
+function localPost<T>(
+  port: 39997 | 39998,
+  data: ArrayBuffer | Record<string, string>,
+  register: (fn: () => void) => void,
+) {
+  const file = typeof data.byteLength === 'number'
+  const stage = (file ? '文件识别' : '智能分析') + '（端口' + port + '）'
+  return new Promise<T>((resolve, reject) => {
+    const task = wx.request({
+      url: 'http://127.0.0.1:' + port + (file ? '/read' : '/analyze'),
+      method: 'POST',
+      data,
+      timeout: file ? 60000 : 130000,
+      header: {
+        'content-type': file ? 'application/octet-stream' : 'application/json',
+        'X-FindTeam-OCR': 'devtools',
+      },
+      success(r) {
+        if (r.statusCode === 200 && r.data) return resolve(r.data as T)
+        const hints: Record<number, string> = {
+          403: '本机服务拒绝请求',
+          413: '文件为空或超过10 MB',
+          422: '请检查文件格式、页数和清晰度',
+          429: '请求过多，请稍后再试',
+        }
+        reject(Error(stage + ' HTTP ' + r.statusCode + ' ' + (hints[r.statusCode] || '请检查本机服务')))
+      },
+      fail(e) {
+        const msg = e.errMsg || ''
+        const hint = /domain|合法域名/i.test(msg)
+          ? '被域名校验拦截'
+          : /timeout|timed.out/i.test(msg)
+            ? '等待响应超时'
+            : /refused/i.test(msg)
+              ? '连接被拒绝，请启动对应本机服务'
+              : '请求未完成，请查看调试器 Network 或从网页导入识别包'
+        reject(Error(stage + hint))
+      },
+    })
+    register(() => task.abort())
+  })
+}
+
 export type Medium = '图片' | 'PDF'
 export async function readNotice(
   type: Medium,
@@ -34,25 +90,16 @@ export async function readNotice(
   status('正在读取文件…')
   let source: unknown
   if (desktop) {
-    const data = await new Promise<ArrayBuffer>((resolve, reject) =>
-      Taro.getFileSystemManager().readFile({
-        filePath: path,
-        success: (r) => resolve(r.data as ArrayBuffer),
-        fail: reject,
-      }),
-    )
+    let data: ArrayBuffer
+    try {
+      data = wx.getFileSystemManager().readFileSync(path)
+      if (!data?.byteLength) throw Error()
+    } catch {
+      throw Error('微信未能读取临时文件，请重新选择或使用本机网页。')
+    }
     if (!active()) return ''
     status('正在读取招募公告……')
-    const task = Taro.request<{ source: string }>({
-      url: ai ? 'http://127.0.0.1:39998/read' : 'http://127.0.0.1:39997/read',
-      method: 'POST',
-      data,
-      timeout: 60000,
-      header: { 'content-type': 'application/octet-stream', 'X-FindTeam-OCR': 'devtools' },
-    })
-    register(() => task.abort())
-    const res = await task
-    if (res.statusCode === 200) source = res.data.source
+    source = (await localPost<{ source: string }>(ai ? 39998 : 39997, data, register)).source
   } else {
     const token = authStore.getState().token
     if (!token || process.env.TARO_APP_SERVER_URL !== 'https://dev.cuji-dev.cloud')
@@ -81,16 +128,11 @@ export function isSimulator() {
 export async function analyzeNotice(source: string, register: (abort: () => void) => void) {
   if (process.env.TARO_APP_RECRUIT_READER !== 'desktop' || !isSimulator())
     throw Error('请在 Mac 模拟器或本机网页使用大模型')
-  const task = Taro.request<import('@/utils/notice-model').Analysis>({
-    url: 'http://127.0.0.1:39998/analyze',
-    method: 'POST',
-    timeout: 130000,
-    header: { 'content-type': 'application/json', 'X-FindTeam-OCR': 'devtools' },
-    data: { source, provider: 'deepseek' },
-  })
-  register(() => task.abort())
-  const r = await task
-  if (r.statusCode !== 200 || !r.data) throw Error('本机服务不可用')
-  if (r.data.error) throw Error(r.data.error)
-  return r.data
+  const result = await localPost<import('@/utils/notice-model').Analysis>(
+    39998,
+    { source, provider: 'deepseek' },
+    register,
+  )
+  if (result.error) throw Error(result.error)
+  return result
 }

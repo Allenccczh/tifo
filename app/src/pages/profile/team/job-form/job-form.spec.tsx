@@ -176,6 +176,12 @@ it('本机模型失败后能降级，重试成功展示用量，保留手填值�
       Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(el, raw)
       el.dispatchEvent(new Event('input', { bubbles: true }))
     })
+    vi.stubGlobal('wx', {
+      request(options: { success: (response: unknown) => void }) {
+        void Taro.request({ url: 'fixture' }).then(options.success)
+        return { abort: vi.fn() }
+      },
+    })
     vi.mocked(Taro.request).mockResolvedValueOnce({ statusCode: 200, data: { error: '未配置' } } as any)
     await click('识别并填入')
     await click('改用普通识别')
@@ -192,6 +198,7 @@ it('本机模型失败后能降级，重试成功展示用量，保留手填值�
     expect(box.textContent).toContain('招募标题依据')
     expect(createJob).toHaveBeenCalledTimes(before)
   } finally {
+    vi.unstubAllGlobals()
     vi.unstubAllEnvs()
     await act(async () => root.unmount())
   }
