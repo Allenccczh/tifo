@@ -49,7 +49,9 @@ if(location.port==='39998'){
   clearResult()
   const started=Date.now()
   el('ask').disabled=el('run').disabled=el('out').disabled=true
-  msg('分析中…')
+  const tick=()=>msg('智谱分析中，已等待 '+Math.floor((Date.now()-started)/1000)+' 秒，最长等待 120 秒。请勿重复提交。')
+  tick()
+  const timer=setInterval(tick,1000)
   try{
    const r=await fetch('/analyze',{method:'POST',headers:{'Content-Type':'application/json','X-FindTeam-OCR':'devtools'},body:JSON.stringify({source})})
    const analysis=await r.json()
@@ -62,7 +64,7 @@ if(location.port==='39998'){
    el('export').disabled=false
    msg('复制内容含原文。回到小程序，选择 AI智能识别 → 粘贴文字 → 识别并填入。导入不再次扣费。')
   }catch{msg('本机服务异常，请复制文字使用普通识别。')}
-  finally{el('ask').disabled=el('run').disabled=el('out').disabled=false}
+  finally{clearInterval(timer);el('ask').disabled=el('run').disabled=el('out').disabled=false}
  }
  el('export').onclick=async()=>{if(packet){await navigator.clipboard.writeText(packet);msg('已复制，粘贴后请清空剪贴板。')}}
 }

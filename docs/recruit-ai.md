@@ -28,4 +28,4 @@
 
 ## 智谱免费测试配置（取代上面的默认模型配置）
 
-本机服务只请求 https://open.bigmodel.cn/api/paas/v4/chat/completions 的 glm-4.7-flash。OpenAI 的 model.env 保留但不读取。双击「设置智谱密钥.command」，粘贴智谱模型标准 API 的密钥，保存至仓库外 ../.local/findteam-ai/zhipu.key（600），勿通过聊天或截图传递。环境变量 FT_ZHIPU_KEY 优先。双击「启动智能识别.command」后打开 http://127.0.0.1:39998/ 。每分钟 3 次，每 24 小时 12 次，45 秒超时，独立计数。估算按免费模型计，实际以智谱账单为准。失败只允许人工改用普通识别。
+本机服务只请求 https://open.bigmodel.cn/api/paas/v4/chat/completions 的 glm-4.7-flash。OpenAI 的 model.env 保留但不读取。双击「设置智谱密钥.command」，粘贴智谱模型标准 API 的密钥，保存至仓库外 ../.local/findteam-ai/zhipu.key（600），勿通过聊天或截图传递。环境变量 FT_ZHIPU_KEY 优先。双击「启动智能识别.command」后打开 http://127.0.0.1:39998/ 。每分钟 3 次，每 24 小时 12 次，120 秒超时，独立计数。估算按免费模型计，实际以智谱账单为准。失败只允许人工改用普通识别。

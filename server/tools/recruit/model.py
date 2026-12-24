@@ -47,7 +47,7 @@ def config():
             raise ValueError("permissions")
         key = path.read_text().strip()
     return dict(key=key, url=ENDPOINT, model=FREE_MODEL, minute=3, daily=12,
-                timeout=45, budget=1, inp=0, out=0)
+                timeout=120, budget=1, inp=0, out=0)
 
 
 def scrub(text):

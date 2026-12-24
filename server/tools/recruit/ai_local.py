@@ -55,8 +55,10 @@ class Handler(local.Handler):
                 429: '模型服务限流或额度不足（429），请检查供应商用量',
             }
             result = {'error': messages.get(exc.code, f'模型接口返回 HTTP {exc.code}')}
-        except (TimeoutError, URLError):
-            result = {'error':'连接模型服务失败或超时，请检查网络'}
+        except (TimeoutError, URLError) as exc:
+            timed_out = isinstance(getattr(exc, 'reason', exc), TimeoutError)
+            result = {'error': '智谱响应超时，请稍后重试。原文已保留。' if timed_out else
+                      '无法连接智谱，请检查网络或代理。原文已保留。'}
         except OverflowError:
             result = {'error':'已达到调用频率、次数或预算上限'}
         except Exception:

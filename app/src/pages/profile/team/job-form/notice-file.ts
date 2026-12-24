@@ -84,7 +84,7 @@ export async function analyzeNotice(source: string, register: (abort: () => void
   const task = Taro.request<import('@/utils/notice-model').Analysis>({
     url: 'http://127.0.0.1:39998/analyze',
     method: 'POST',
-    timeout: 50000,
+    timeout: 130000,
     header: { 'content-type': 'application/json', 'X-FindTeam-OCR': 'devtools' },
     data: { source },
   })
