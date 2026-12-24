@@ -43,3 +43,12 @@ describe('recruitment guard', () => {
     ).toHaveLength(6)
   })
 })
+
+it('allows explicit empty cities for broad coverage and rejects missing provinces or contradictory national coverage', () => {
+  for (const locationProvince of ['全国','广东省','北京市','上海市','天津市','重庆市']) {
+    expect(() => checkRecruitment({...base, locationProvince, locationCity:'', recruitment:r})).not.toThrow()
+  }
+  for (const locationProvince of ['', '全国']) {
+    expect(() => checkRecruitment({...base, locationProvince, recruitment:r})).toThrow()
+  }
+})

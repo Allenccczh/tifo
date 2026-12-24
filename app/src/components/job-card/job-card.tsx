@@ -1,7 +1,7 @@
 import { View, Text } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import type { Job, Position } from '@/types'
-import { kindLabel, state, labels, salary, countText, positionText, trialText } from '@/utils/recruitment'
+import { jobRegion, kindLabel, state, labels, salary, countText, positionText, trialText } from '@/utils/recruitment'
 import './job-card.scss'
 
 export default function JobCard({
@@ -15,7 +15,7 @@ export default function JobCard({
 }) {
   const r = job.recruitment || {}
   const tags = [kindLabel(r.kind), ...labels(r, 'events'), ...labels(r, 'squads')].filter(Boolean)
-  const region = [job.locationProvince, job.locationCity].filter(Boolean).join('·')
+  const region = jobRegion(job)
   return (
     <View
       className="job-card"

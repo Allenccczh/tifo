@@ -4,7 +4,7 @@ import Taro from '@tarojs/taro'
 import { getPositions } from '@/services/dict.service'
 import { resolveFileUrl } from '@/utils/request'
 import {
-  kindLabel, state,
+  jobRegion, kindLabel, state,
   labels,
   salary,
   positionText,
@@ -25,7 +25,7 @@ export default function Details({ job: j, preview = false }: { job: Values; prev
   const r = j.recruitment || {},
     team = j.team,
     publisher = j.agent || team
-  const region = [j.locationProvince, j.locationCity, r.district].filter(Boolean).join(' · ')
+  const region = jobRegion(j)
   const date = [r.bornFrom, r.bornTo].filter(Boolean).join(' 至 ')
   const birth =
     r.bornFrom && r.bornTo

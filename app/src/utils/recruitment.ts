@@ -1,3 +1,4 @@
+import { formatRegion, regionCity, NATIONWIDE } from './region'
 import { fields, standard, state, validate, type Values } from '../../../shared/recruitment'
 export {
   sections,
@@ -19,6 +20,9 @@ export function kindLabel(kind?: string) {
 export function wireKind(kind?: string) {
   return kind === '球员招募' ? '定向招募' : kind
 }
+export function jobRegion(j: Values) {
+  return [formatRegion(j, true), j.recruitment?.district].filter(Boolean).join(' · ')
+}
 export function fromJob(j: Values): Values {
   const r = j.recruitment || {}
   return {
@@ -28,7 +32,9 @@ export function fromJob(j: Values): Values {
     title: j.title,
     positions: r.anyPosition ? ['位置不限'] : j.positions || [],
     headcount: r.several ? '若干人' : String(j.headcount || ''),
-    area: [j.locationProvince, j.locationCity, r.district].filter(Boolean),
+    area: r.district
+      ? [j.locationProvince, j.locationCity || '', r.district]
+      : [j.locationProvince, regionCity(j)].filter(Boolean),
     deadline: r.longTerm || (!j.deadline && r.kind === '长期招募') ? '长期有效' : j.deadline?.slice(0, 10),
     salaryMin: j.salaryMin == null ? '' : String(j.salaryMin),
     salaryMax: j.salaryMax == null ? '' : String(j.salaryMax),
@@ -58,7 +64,7 @@ export function toJob(v: Values) {
     positions: r.anyPosition ? [] : v.positions || [],
     headcount: r.several ? 0 : Number(v.headcount),
     locationProvince: v.area?.[0],
-    locationCity: v.area?.[1],
+    locationCity: v.area?.[2] ? v.area[1] : regionCity({ locationProvince: v.area?.[0], locationCity: v.area?.[1] }) || '',
     deadline: r.longTerm ? null : v.deadline || null,
     salaryMin: money && v.salaryMin ? Number(v.salaryMin) : null,
     salaryMax: money && v.salaryMax ? Number(v.salaryMax) : null,
@@ -116,9 +122,10 @@ export function matchJob(j: Values, p: Values) {
     return false
   if (
     p.regions?.length &&
+    j.locationProvince !== NATIONWIDE &&
     !p.regions.some(
       (x: Values) =>
-        (!x.province || x.province === j.locationProvince) && (!x.city || x.city === j.locationCity),
+        (!x.province || x.province === j.locationProvince) && (!x.city || !regionCity(j) || x.city === j.locationCity),
     )
   )
     return false

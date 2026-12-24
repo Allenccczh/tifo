@@ -1,4 +1,4 @@
-import {state} from '@/utils/recruitment'
+import { jobRegion, state } from '@/utils/recruitment'
 import { useState, useCallback } from 'react'
 import { View, Text } from '@tarojs/components'
 import Taro, { useDidShow } from '@tarojs/taro'
@@ -88,7 +88,7 @@ export default function TeamJobsPage() {
             <View className='team-jobs__main'>
               <Text className='team-jobs__title'>{job.title}</Text>
               <Text className='team-jobs__subtitle'>
-                {job.status==='published'?state(job):STATUS_LABEL[job.status]} · {job.createdAt.slice(0, 10)}
+                {job.status==='published'?state(job):STATUS_LABEL[job.status]} · {job.createdAt.slice(0, 10)}{jobRegion(job) && ' · ' + jobRegion(job)}
               </Text>
             </View>
             <View className='team-jobs__meta'>

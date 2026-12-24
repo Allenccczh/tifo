@@ -35,3 +35,10 @@ it('保留年龄原文，拒绝推算出生日期和履历误填目标赛事', (
   expect(parse('events', ['中乙'], '中乙联赛经历优先').values.events).toBeUndefined()
   expect(parse('height', '175', '最低身高：1 7 5 厘米').values.height).toBe('175')
 })
+
+it('uses explicit recruitment coverage and keeps trial locations separate', () => {
+  for (const area of [['全国'], ['广东省'], ['上海市'], ['广东省','广州市']]) {
+    expect(parse('area', area, '球队所在地：' + area.join('')).values.area).toEqual(area)
+  }
+  expect(parse('area',['广东省'],'试训地点：广东省').values.area).toBeUndefined()
+})

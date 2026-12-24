@@ -74,12 +74,16 @@ export function modelDraft(raw: string, dict: { id: number; name: string }[], re
       else if (ids.every(Number.isInteger)) x = ids
       if (/[681]0?号位/.test(q)) confirm.add(k)
     } else if (
-      f.type === 'region' &&
+      k === 'area' && strings && !/试训|报到|集合/.test(q) && v.length >= 1 && v.length <= 2
+    ) {
+      const area = extractNotice(/^(球队所在地|所在地区|所在城市)[：:]/.test(q) ? q : '所在地区：' + q, dict).values.area
+      if (area && area[0] === v[0] && (area[1] === v[1] || (!area[1] && (!v[1] || v[1] === v[0])))) x = area
+    } else if (
+      f.type === 'region' && k !== 'area' &&
       strings &&
       v.length === 2 &&
       citiesByProvince[v[0]]?.includes(v[1]) &&
-      q.includes(v[1].replace(/市$/, '')) &&
-      !(k === 'area' && /试训|报到|集合/.test(q))
+      q.includes(v[1].replace(/市$/, ''))
     )
       x = v
     else if (

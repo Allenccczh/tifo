@@ -107,3 +107,20 @@ it('重建本地环境后保留编辑结果并保护其他球队数据', () => {
     vi.mocked(Taro.setStorageSync).mockReset()
   }
 })
+
+it('round trips coverage and clears an old city without inventing a district', () => {
+  for (const province of ['全国', '广东省', '北京市', '上海市', '天津市', '重庆市']) {
+    const value = { ...form, area: [province] }
+    expect(checkForm(value)).toBe('')
+    const job = toJob(value)
+    expect(job.locationCity).toBe('')
+    expect(job.recruitment.district).toBeUndefined()
+    expect(fromJob(job).area).toEqual([province])
+    expect(matchJob(job, { regions: [{province:'广东省', city:'广州市'}] })).toBe(['全国','广东省'].includes(province))
+  }
+  const city = toJob({...form, area:['广东省','广州市']})
+  expect(matchJob(city, {regions:[{province:'广东省',city:'深圳市'}]})).toBe(false)
+  expect(fromJob(city).area).toEqual(['广东省','广州市'])
+  expect(checkForm({...form,area:[]})).not.toBe('')
+  expect(toJob(fromJob(toJob(form))).recruitment.district).toBe('宿城区')
+})

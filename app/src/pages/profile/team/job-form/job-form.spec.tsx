@@ -24,7 +24,7 @@ vi.mock('@tarojs/taro', () => ({
     }, []),
 }))
 vi.mock('@tarojs/components', () => ({
-  View: 'div',
+  View: 'div', ScrollView: 'div',
   Text: 'span',
   Image: 'img',
   Input: ({ value, onInput, placeholder }: any) => (
@@ -46,6 +46,12 @@ vi.mock('@tarojs/components', () => ({
       {children}
     </button>
   ),
+}))
+vi.mock('@nutui/nutui-react-taro', () => ({
+  Cell: ({extra,onClick}: any) => <div onClick={onClick}>{extra}</div>,
+  Popup: ({visible,children}: any) => visible ? children : null,
+  Radio: ({children,onChange}: any) => <span onClick={onChange}>{children}</span>,
+  Button: ({children,onClick}: any) => <span onClick={onClick}>{children}</span>,
 }))
 vi.mock('@/utils/guestGuard', () => ({ useGuestGuard: () => ({ checkGuest: async () => false }) }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => false }))
@@ -104,14 +110,21 @@ it('five basic fields, automatic expansion, preview, return and local creation',
     const title = box.querySelector('input')!
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(title, '周末招募')
     title.dispatchEvent(new Event('input', { bubbles: true }))
-    box.querySelector<HTMLButtonElement>('button[data-mode=region]')!.click()
   })
+  await click('请选择')
+  await click('浙江省')
+  await click('杭州市')
+  await click('取消')
+  await click('请选择')
+  await click('广东省')
+  await click('全省')
+  await click('确定')
   expect(Taro.enableAlertBeforeUnload).toHaveBeenCalled()
   await click('预览招募')
   expect(box.textContent).toContain('周末招募')
   expect(box.textContent).toContain('免费试训')
   expect(box.textContent).not.toContain('食宿安排')
-  expect(box.textContent).toContain('西湖区')
+  expect(box.textContent).toContain('广东省（全省）')
   expect(createJob).not.toHaveBeenCalled()
   await click('返回编辑')
   await click('预览招募')
@@ -119,6 +132,7 @@ it('five basic fields, automatic expansion, preview, return and local creation',
   expect(createJob).toHaveBeenCalledWith(
     expect.objectContaining({
       positions: [],
+      locationProvince: '广东省', locationCity: '',
       headcount: 0,
       title: '周末招募',
       recruitment: expect.objectContaining({ anyPosition: true, fee: '免费试训' }),

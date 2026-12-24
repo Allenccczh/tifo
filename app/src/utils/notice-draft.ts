@@ -1,4 +1,6 @@
-import { citiesByProvince, provinces } from '@/data/regions'
+import { provinces } from '@/data/regions'
+import { filterCitiesByProvince } from '@/data/filter-regions'
+import { isMunicipality, NATIONWIDE } from './region'
 import { today, fields, type Values } from './recruitment'
 
 export const essential = ['title', 'kind', 'positions', 'headcount', 'area']
@@ -71,11 +73,12 @@ export function extractNotice(raw: string, dict: { id: number; name: string }[],
   else if (/球员招募|定向招募|招募球员|招募方式:球员招募/.test(s) && !/试训/.test(s)) v.kind = '球员招募'
   const area = get('所在地区|球队所在地|所在城市')
   if (area) {
-    const matches: string[][] = []
+    const matches: string[][] = area === NATIONWIDE ? [[NATIONWIDE]] : []
     for (const p of provinces) {
-      if (['上海市', '北京市', '天津市', '重庆市'].includes(p) && area === p) matches.push([p, p])
-      for (const c of citiesByProvince[p] || []) {
-        if ([p + c, c, p.replace(/省$/, '') + c].includes(area)) matches.push([p, c])
+      if (area === p || area === p + (isMunicipality(p) ? '全市' : '全省')) matches.push([p])
+      if (isMunicipality(p)) continue
+      for (const c of filterCitiesByProvince[p] || []) {
+        if ([p + c, c, p + c + '全市', c + '全市', p.replace(/省$/, '') + c].includes(area)) matches.push([p, c])
       }
     }
     if (matches.length === 1) v.area = matches[0]

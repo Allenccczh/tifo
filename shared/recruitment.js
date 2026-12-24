@@ -163,7 +163,9 @@ function validate(j) {
     j.title.length > 60 ||
     !r.kind ||
     !j.locationProvince?.trim() ||
-    !j.locationCity?.trim() ||
+    typeof j.locationCity !== 'string' ||
+    (j.locationCity !== '' && !j.locationCity.trim()) ||
+    (j.locationProvince === '全国' && j.locationCity !== '') ||
     j.locationProvince.length > 50 ||
     j.locationCity.length > 50
   )

@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import CoveragePicker from '@/components/location-picker/coverage-picker'
 import { View, Text, Picker, Input, Textarea } from '@tarojs/components'
 import Taro, { useLoad } from '@tarojs/taro'
 import { createJob, updateJob, getMyJobById } from '@/services/job.service'
@@ -191,6 +192,13 @@ export default function TeamJobFormPage() {
         pos ? ['位置不限', ...dict.map((p) => p.name)] : undefined,
       )
     }
+    if (k === 'area')
+      return (
+        <CoveragePicker cell label="所在地"
+          value={{ locationProvince: x?.[0], locationCity: x?.[1] }}
+          onConfirm={(province, city) => put(city ? [province, city] : [province])}
+        />
+      )
     if (t === 'region')
       return (
         <Picker
@@ -294,7 +302,15 @@ export default function TeamJobFormPage() {
       else if (id) Taro.navigateBack()
       else Taro.redirectTo({ url: jobReviewSubmissionRoute(saved.id) })
     } catch (e) {
-      Taro.showToast({ title: (e as Error).message || '保存失败', icon: 'none' })
+      if ((e as { statusCode?: number }).statusCode === 400) {
+        void Taro.showModal({
+          title: '招募提交未通过',
+          content: (e as Error).message === 'property recruitment should not exist'
+            ? '当前服务端不支持新版招募字段 recruitment，请联系技术人员同步招募接口。表单已保留。'
+            : (e as Error).message || '请核对招募信息',
+          showCancel: false,
+        })
+      } else Taro.showToast({ title: (e as Error).message || '保存失败', icon: 'none' })
     } finally {
       busy.current = false
     }
