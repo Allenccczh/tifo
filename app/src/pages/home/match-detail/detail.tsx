@@ -4,9 +4,8 @@ import { Text, View } from '@tarojs/components'
 import { Button, Cell, CellGroup } from '@nutui/nutui-react-taro'
 import TifoEmpty from '@/components/tifo-empty/tifo-empty'
 import { getMatchById } from '@/services/match.service'
-import { authStore } from '@/stores/auth'
 import type { Match } from '@/types'
-import { positiveMatchId, rememberMatchDetail } from '@/utils/match-detail-route'
+import { positiveMatchId } from '@/utils/match-detail-route'
 import './detail.scss'
 
 const statusLabels: Record<string, string> = {
@@ -24,12 +23,6 @@ export default function MatchDetailPage() {
     setFromTeam(query.fromTeam === '1')
     const id = positiveMatchId(query.id)
     if (!id) { setError('赛事链接无效'); return }
-    const { token, isGuest } = authStore.getState()
-    if (!token || isGuest) {
-      rememberMatchDetail('pages/home/match-detail/detail', query)
-      void Taro.reLaunch({ url: '/pages/profile/profile' })
-      return
-    }
     try {
       setMatch(await getMatchById(id))
     } catch (failure) {

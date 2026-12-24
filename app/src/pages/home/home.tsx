@@ -15,7 +15,6 @@ import TifoEmpty from '@/components/tifo-empty/tifo-empty'
 import AppTabbar from '@/components/app-tabbar/app-tabbar'
 import HomeBanner from '@/components/home-banner/home-banner'
 import { getPositions } from '@/services/dict.service'
-import { useGuestGuard } from '@/utils/guestGuard'
 import type { Position } from '@/types'
 import { useJobList, usePlayerList, useTeamAgentList } from './hooks'
 import {
@@ -39,7 +38,6 @@ export default function HomePage() {
   const [filterVisible, setFilterVisible] = useState(false)
   const [positions, setPositions] = useState<Position[]>([])
   const [scrolledList, setScrolledList] = useState('')
-  const { checkGuest } = useGuestGuard()
 
   const jobHook = useJobList()
   const playerHook = usePlayerList()
@@ -102,10 +100,9 @@ export default function HomePage() {
     void load(next[tab])
   }, [applyTabState, load, tab])
 
-  const navigateToDetail = useCallback(async (url: string) => {
-    if (await checkGuest()) return
+  const navigateToDetail = useCallback((url: string) => {
     Taro.navigateTo({ url })
-  }, [checkGuest])
+  }, [])
 
   const cards = tab === 'job' ? (
     jobHook.items.map((job) => (

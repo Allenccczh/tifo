@@ -3,7 +3,7 @@ import { View, Text, ScrollView } from '@tarojs/components'
 import Taro, { useLoad } from '@tarojs/taro'
 import { Button, Tag, Divider } from '@nutui/nutui-react-taro'
 import { getJobById } from '@/services/job.service'
-import { getFavoriteStatus } from '@/services/favorite.service'
+import { getFavoriteStatusIfAuthenticated } from '@/services/favorite.service'
 import { useFavorite } from '@/hooks/useFavorite'
 import { useGuestGuard } from '@/utils/guestGuard'
 import { formatRegion } from '@/utils/region'
@@ -28,7 +28,6 @@ export default function JobDetailPage() {
 
   useLoad(async (options) => {
     const id = Number(options.id)
-    if (await checkGuest()) return
     if (!Number.isInteger(id) || id <= 0 || id > 0xffffffff) {
       setLoadError('职位链接无效')
       return
@@ -36,7 +35,7 @@ export default function JobDetailPage() {
     try {
       const data = await getJobById(id)
       setJob(data)
-      const status = await getFavoriteStatus('job', id).catch(() => null)
+      const status = await getFavoriteStatusIfAuthenticated('job', id).catch(() => null)
       if (status) setFavorited(status.favorited)
     } catch (error) {
       const unavailable = (error as { statusCode?: number })?.statusCode === 404

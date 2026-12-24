@@ -4,16 +4,37 @@ import Taro, { useLaunch, useDidShow } from '@tarojs/taro'
 import { authStore } from './stores/auth'
 import { recordActivity } from './services/auth.service'
 import { captureReferralEntryCleanup, REFERRAL_PAGE, rememberReferralEntry } from './utils/referral'
-import { rememberMatchDetail } from './utils/match-detail-route'
 import { rememberProfileReview } from './utils/profile-review-route'
 import ErrorBoundary from './components/error-boundary/error-boundary'
 import './utils/globalShare'
 import "@nutui/nutui-react-taro/dist/styles/theme-default.scss"
 import './app.scss'
 
+const PUBLIC_LAUNCH_PREFIXES = [
+  'pages/home/',
+  'pages/common/introduction/',
+]
+
+const PUBLIC_LAUNCH_PAGES = new Set([
+  'pages/profile/profile',
+  'pages/common/referral/referral',
+  'pages/common/about/about',
+  'pages/common/terms/terms',
+  'pages/common/privacy/privacy',
+  'pages/common/contact/contact',
+])
+
+function normalizeLaunchPath(path?: string) {
+  return (path ?? '').split(/[?#]/)[0].replace(/^\//, '')
+}
+
+function isPublicLaunchPath(path: string) {
+  return !path || PUBLIC_LAUNCH_PAGES.has(path) || PUBLIC_LAUNCH_PREFIXES.some((prefix) => path.startsWith(prefix))
+}
+
 function rememberReferralLaunch(options: Taro.getLaunchOptionsSync.LaunchOptions | undefined, signedIn: boolean) {
-  if (options?.path?.replace(/^\//, '') === REFERRAL_PAGE.slice(1)) {
-    rememberReferralEntry(options.query?.ref, signedIn, true)
+  if (normalizeLaunchPath(options?.path) === REFERRAL_PAGE.slice(1)) {
+    rememberReferralEntry(options?.query?.ref, signedIn, true)
   }
 }
 
@@ -41,11 +62,10 @@ function App(props) {
     })
     const { token, isGuest } = authStore.getState()
     const signedIn = Boolean(token && !isGuest)
-    const path = options.path.replace(/^\//, '')
+    const path = normalizeLaunchPath(options?.path)
     rememberReferralLaunch(options, signedIn)
-    if (!signedIn && path !== 'pages/profile/profile') {
-      rememberMatchDetail(path, options.query)
-      rememberProfileReview(path, options.query)
+    if (!signedIn && !isPublicLaunchPath(path)) {
+      rememberProfileReview(path, options?.query)
       // H5 installs its route listener after onLaunch.
       Taro.nextTick(() => { Taro.reLaunch({ url: '/pages/profile/profile' }) })
     }

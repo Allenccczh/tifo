@@ -6,7 +6,7 @@ import TifoEmpty from '@/components/tifo-empty/tifo-empty'
 import { getPlayerById } from '@/services/player.service'
 import { getTeamsForPlayer } from '@/services/team-member.service'
 import { recordViewIfAuthenticated } from '@/services/profile-view.service'
-import { getFavoriteStatus } from '@/services/favorite.service'
+import { getFavoriteStatusIfAuthenticated } from '@/services/favorite.service'
 import { useFavorite } from '@/hooks/useFavorite'
 import { useInviteToTeam } from '@/hooks/useInviteToTeam'
 import { useGuestGuard } from '@/utils/guestGuard'
@@ -27,11 +27,13 @@ export default function PlayerDetailPage() {
   const { checkGuest } = useGuestGuard()
 
   useLoad(async (options) => {
-    if (await checkGuest()) return
     if (options.id) {
       try {
         const id = Number(options.id)
-        const [data, status] = await Promise.all([getPlayerById(id), getFavoriteStatus('player', id)])
+        const [data, status] = await Promise.all([
+          getPlayerById(id),
+          getFavoriteStatusIfAuthenticated('player', id).catch(() => ({ favorited: false })),
+        ])
         setPlayer(data)
         setFavorited(status.favorited)
         if (data?.id) {

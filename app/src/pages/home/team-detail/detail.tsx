@@ -8,7 +8,7 @@ import TeamMatchStatus from '@/components/team-match-status/team-match-status'
 import { getTeamById } from '@/services/team.service'
 import { getMembersForTeam, requestJoin } from '@/services/team-member.service'
 import { recordViewIfAuthenticated } from '@/services/profile-view.service'
-import { getFavoriteStatus } from '@/services/favorite.service'
+import { getFavoriteStatusIfAuthenticated } from '@/services/favorite.service'
 import { useFavorite } from '@/hooks/useFavorite'
 import { useGuestGuard } from '@/utils/guestGuard'
 import { useAuthStore } from '@/stores/auth'
@@ -34,11 +34,13 @@ export default function TeamDetailPage() {
   )
 
   useLoad(async (options) => {
-    if (await checkGuest()) return
     if (options.id) {
       try {
         const id = Number(options.id)
-        const [data, status] = await Promise.all([getTeamById(id), getFavoriteStatus('team', id)])
+        const [data, status] = await Promise.all([
+          getTeamById(id),
+          getFavoriteStatusIfAuthenticated('team', id).catch(() => ({ favorited: false })),
+        ])
         setTeam(data)
         setFavorited(status.favorited)
         if (data?.id) {
