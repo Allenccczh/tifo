@@ -66,16 +66,19 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
       const ok = await Taro.showModal({
         title: '使用大模型识别？',
         content:
-          '仅提交已授权、已脱敏公告。本机将遮盖常见联系方式，再将文字发送至配置的模型供应商，可能产生费用。请确认已检查原文。',
+          '仅提交已授权、已脱敏公告。本机将遮盖常见联系方式，再将文字发送至 DeepSeek Flash，可能产生费用。请确认已检查原文。',
         confirmText: '确认调用',
       })
       if (id !== epoch.current || !ok.confirm) return
-      status('正在分析公告…')
+      status('正在智能分析招募信息……')
       started = Date.now()
       const result = await analyzeNotice(raw, (fn) => {
         abort.current = fn
       })
-      if (id === epoch.current) extract(raw, started, result)
+      if (id === epoch.current) {
+        status('正在自动填写招募表单……')
+        if (id === epoch.current) extract(raw, started, result)
+      }
     } catch (e) {
       if (id === epoch.current) {
         fail(
@@ -115,7 +118,9 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
               ' · Token ' +
               (result.tokens ?? '未知') +
               ' · ' +
-              (typeof result.cost === 'number' ? '预估 $' + result.cost : '费用未知')
+              (typeof result.cost === 'number'
+                ? (result.currency === 'CNY' ? '预估上限 ¥' : '预估 $') + result.cost
+                : '费用未知')
           : '普通识别 · ' + timing,
       )
       const patch: Values = {},

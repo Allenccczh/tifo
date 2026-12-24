@@ -13,7 +13,7 @@ class Tests(unittest.TestCase):
         home = patch.object(model,'HOME',Path(tmp.name))
         home.start()
         self.addCleanup(home.stop)
-        self.cfg = dict(model.config(), key='fixture', minute=2, daily=3, budget=2)
+        self.cfg = dict(model.config("zhipu"), key='fixture', minute=2, daily=3, budget=2)
         self.spec = model.schema()
 
     def run_notice(self, transport):

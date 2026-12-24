@@ -1,5 +1,6 @@
 """Standalone local test backend. No application tokens, database or remote OCR."""
 import json
+import base64
 import signal
 import time
 from urllib.error import HTTPError, URLError
@@ -20,12 +21,13 @@ class Handler(local.Handler):
     timeout = 3
 
     def do_GET(self):
-        if self.path != '/' or self.headers.get('Host') != local.host:
+        if self.path not in ('/', '/form.js') or self.headers.get('Host') != local.host:
             return self.send_error(404)
-        body = Path(__file__).with_name('offline.html').read_bytes()
+        js = self.path=='/form.js'
+        body = (model.ROOT/'.git/Recruit/form.js' if js else Path(__file__).with_name('studio.html')).read_bytes()
         self.send_response(200)
-        self.send_header('Content-Type','text/html; charset=utf-8')
-        self.send_header('Content-Security-Policy',"default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'")
+        self.send_header('Content-Type','application/javascript' if js else 'text/html; charset=utf-8')
+        self.send_header('Content-Security-Policy',"default-src 'none'; connect-src 'self'; style-src 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'")
         self.send_header('Cache-Control','no-store')
         self.end_headers()
         self.wfile.write(body)
@@ -41,17 +43,28 @@ class Handler(local.Handler):
         self.connection.settimeout(10)
         try:
             n = int(self.headers.get('Content-Length','0'))
-            if not 0<n<=100000:
+            if not 0<n<=14200000:
                 return self.send_error(413)
-            raw = json.loads(self.rfile.read(n))['source']
+            packet = json.loads(self.rfile.read(n))
+            raw = packet['source']
+            provider = packet.get('provider','zhipu')
+            if provider not in model.PROVIDERS or (provider=='openai' and packet.get('manual') is not True):
+                return self.send_error(400)
+            image = None
+            if packet.get('image'):
+                if provider!='deepseek' or packet.get('consent') is not True:
+                    return self.send_error(400)
+                image=base64.b64decode(packet['image'],validate=True)
             if not isinstance(raw,str) or not 0<len(raw.strip())<=20000:
                 return self.send_error(400)
-            cfg = model.config()
+            cfg = model.config(provider)
             signal.setitimer(signal.ITIMER_REAL, cfg['timeout'])
-            result = model.analyze(raw, spec, cfg)
+            result = model.analyze(raw, spec, cfg, image=image)
+        except FileNotFoundError:
+            result = {"error":"本机未配置该供应商密钥"}
         except HTTPError as exc:
             messages = {
-                401: '模型密钥验证失败（401），请重新设置智谱密钥',
+                401: '模型密钥验证失败（401），请重新设置供应商密钥',
                 403: '模型服务拒绝访问（403），请检查项目权限及服务可用性',
                 404: '找不到接口或模型（404），请检查模型名称和服务地址',
                 429: '模型服务限流或额度不足（429），请检查供应商用量',
@@ -62,12 +75,12 @@ class Handler(local.Handler):
                 except (ValueError, KeyError, TypeError, OSError):
                     code = ''
                 if code.isdigit() and len(code)<=8:
-                    messages[429] += '，智谱错误码 ' + code
+                    messages[429] += '，供应商错误码 ' + code
             result = {'error': messages.get(exc.code, f'模型接口返回 HTTP {exc.code}')}
         except (TimeoutError, URLError) as exc:
             timed_out = isinstance(getattr(exc, 'reason', exc), TimeoutError)
-            result = {'error': '智谱响应超时，请稍后重试。原文已保留。' if timed_out else
-                      '无法连接智谱，请检查网络或代理。原文已保留。'}
+            result = {'error': '供应商响应超时，请稍后重试。原文已保留。' if timed_out else
+                      '无法连接供应商，请检查网络或代理。原文已保留。'}
         except OverflowError:
             result = {'error':'已达到调用频率、次数或预算上限'}
         except (ValueError, KeyError, TypeError, IndexError):

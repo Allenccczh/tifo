@@ -1,0 +1,137 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>找踢 · 招募公告识别</title>
+<style>
+*{box-sizing:border-box}body{background:#faf7ef;color:#123e33;font:15px/1.65 system-ui;margin:0}
+main{max-width:1160px;margin:auto;padding:28px}header{padding:24px 30px;background:linear-gradient(125deg,#11382d,#097552);color:white;border-radius:24px}
+b{color:#dbfa98;letter-spacing:1px}h1{margin:6px 0;font-size:27px}h2{font-size:19px;margin:0 0 14px}p{margin:6px 0}
+section{background:#fffefb;border-radius:20px;padding:22px;border:1px solid #ede8dd;min-width:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}#msg{padding:12px 18px;position:sticky;top:4px;background:#e3f3df;border-radius:14px;margin:14px 0;z-index:1}
+button,input,select,textarea{font:inherit;color:inherit;border:1px solid #cedbd2;border-radius:10px;background:white;padding:10px;max-width:100%}
+button{cursor:pointer;background:#08714d;color:white;border:none;font-weight:600;padding:10px 15px;margin:6px 0}button.alt{background:#e6f3e8;color:#134c37}
+button:disabled{opacity:.48;cursor:default}textarea,select,input{display:block;width:100%;margin:5px 0 10px}#source{height:270px}
+small,summary,#usage{color:#536e63;font-size:13px}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+label{font-weight:600}label input{font-weight:400}label.review{color:#975213}img{max-width:100%;max-height:200px}
+@media(max-width:780px){.grid{grid-template-columns:1fr}main{padding:12px}section{padding:16px}}
+</style>
+<main><header><b>找踢 Find Team　/　本机测试</b><h1>AI 智能发布</h1>先核对公告，再生成可编辑的招募草稿。此页不会发布招募。</header>
+<div role="status" id="msg">上传已脱敏的公告，或在下方直接粘贴文字。</div>
+<div class="grid"><section><h2>01　招募公告</h2>
+<input type="file" id="file" accept=".jpg,.jpeg,.png,.pdf">
+<small>JPG、PNG 或 PDF · 最多 10 MB、8 页。选中后在本机读取。</small>
+<img id="preview" hidden alt="公告预览">
+<details><summary>查看原始提取文字</summary><pre id="original"></pre></details>
+<label for="source">公告文字 · 可校正和脱敏</label><textarea id="source" maxlength="20000" placeholder="在这里粘贴一支球队的公告…"></textarea>
+<button id="copy" class="alt">复制公告文字</button>
+<h2>02　选择识别方式</h2>
+<select id="provider"><option value="deepseek">DeepSeek · 付费</option><option value="zhipu">智谱 · 免费</option><option value="openai">OpenAI · 付费，仅手动</option></select>
+<select id="model"></select>
+<select id="mode"><option value="text">分析核对后的文字</option><option value="image">图片直读 · 将发送整张图片</option></select>
+<small>仅使用已授权、已脱敏的材料。图片直读会忽略文字区的删改，文字区只用于核对原文。</small><br>
+<button id="ask">智能分析</button> <button class="alt" id="rules">仅用本机规则</button></section>
+<section><h2>03　招募草稿</h2><p id="usage"></p><p id="summary">识别后可在这里修改字段。</p>
+<details><summary>原文依据及待确认项</summary><pre id="notes"></pre></details>
+<div id="fields"></div>
+<button id="export" disabled>复制识别包到小程序</button>
+<button class="alt" id="draft" disabled>复制编辑后草稿</button>
+<p><small>识别包含公告原文和模型候选，供小程序「AI智能识别 → 粘贴文字」重新校验，不重复计费。网页手动修改仅保存在编辑后草稿中，请在小程序内确认最终值。</small></p>
+</section></div></main>
+<script src="/form.js"></script>
+<script>
+const el=id=>document.getElementById(id),msg=t=>el('msg').textContent=t
+const providers={deepseek:'deepseek-flash',zhipu:'glm-4.7-flash',openai:'gpt-4.1-mini'}
+let file,packet='',ocr=0,preview
+const now=()=>performance.now(), secs=t=>((now()-t)/1000).toFixed(2)
+function select(){
+ el('model').replaceChildren(new Option(providers[el('provider').value]))
+ el('mode').value='text'
+ el('mode').disabled=el('provider').value!=='deepseek'||!file||!el('preview').src
+}
+el('provider').onchange=select
+select()
+function busy(on){
+ for(const id of ['file','source','provider','ask','rules','mode','model'])el(id).disabled=on
+ if(!on)el('mode').disabled=el('provider').value!=='deepseek'||!file||!el('preview').src
+}
+function invalidate(){packet='';el('export').disabled=true}
+el('source').oninput=()=>{invalidate();if(!file)el('original').textContent=el('source').value}
+const headers={'X-FindTeam-OCR':'devtools'}
+el('file').onchange=async()=>{
+ const f=el('file').files[0]
+ file=null;el('preview').hidden=true;el('preview').removeAttribute('src');select()
+ if(preview)URL.revokeObjectURL(preview)
+ if(!f||f.size>10485760)return msg('请选择 10 MB 以内的文件。')
+ if(el('source').value&&!confirm('读取成功后替换当前公告文字？'))return
+ busy(true);msg('正在读取招募公告……')
+ const t=now()
+ try{
+ const r=await fetch('/read',{method:'POST',headers,body:f})
+ if(!r.ok)throw Error()
+ const data=await r.json()
+ ocr=secs(t);file=f;invalidate()
+ if(/\.(png|jpe?g)$/i.test(f.name)){el('preview').src=preview=URL.createObjectURL(f);el('preview').hidden=false}
+ el('source').value=el('original').textContent=data.source
+ msg('本机读取完成，用时 '+ocr+' 秒。请校正并删除隐私信息。')
+ }catch{msg('读取失败，请检查文件格式、页数或清晰度，原有文字已保留。')}
+ finally{busy(false)}
+}
+function fill(source,analysis){
+ const {data,confirm,missing,warnings}=FindTeam.draft(source,analysis)
+ const root=el('fields')
+ for(const old of [...root.querySelectorAll('input')])if(!old.dataset.manual)old.parentElement.remove()
+ let count=0
+ for(const [k,v] of Object.entries(data)){
+  const value=Array.isArray(v)?v.map(x=>typeof x==='object'?JSON.stringify(x):x).join('、'):v
+  const old=el('field-'+k)
+  if(old&&old.dataset.manual){warnings.push(FindTeam.labels[k]+'已保留手填值，识别建议：'+value);continue}
+  const label=document.createElement('label'),input=document.createElement('input')
+  label.textContent=FindTeam.labels[k]+(confirm.includes(k)?' · 待确认':'')
+  if(confirm.includes(k))label.className='review'
+  input.id='field-'+k;input.name=FindTeam.labels[k];input.value=value
+  input.oninput=()=>{input.dataset.manual='1'}
+  label.append(input)
+  if(old)old.parentElement.replaceWith(label);else root.append(label)
+  count++
+ }
+ el('notes').textContent=warnings.join('\n')
+ el('summary').textContent=(analysis?'AI':'本机规则')+'已为您填写'+count+'项信息，还有'+missing.length+'项需要补充。'+missing.join('、')+'（按五项基础必填统计）'
+ el('draft').disabled=false
+ packet=analysis?JSON.stringify({format:'findteam-v1',source,analysis}):source
+ el('export').disabled=packet.length>20000||!packet
+ msg(packet.length>20000?'识别包超过小程序字数限制，可复制编辑后草稿。':'已生成草稿。请检查橙色待确认项及原文依据。')
+}
+async function run(ai){
+ const source=el('source').value,provider=el('provider').value,vision=el('mode').value==='image'
+ if(!source.trim())return msg('请先上传文件或粘贴文字。')
+ if(ai&&!confirm('确认已授权并脱敏？将向 '+providers[provider]+' 发送'+(vision?'整张原始图片内容，文字区删改无效':'核对后的文字')+(provider==='zhipu'?'。':'，产生 API 费用。')))return
+ busy(true);invalidate()
+ const t=now()
+ let timer,analysis
+ try{
+ if(ai){
+ const tick=()=>msg('正在智能分析招募信息…… '+secs(t)+' 秒')
+ tick();timer=setInterval(tick,500)
+ const body={source,provider,manual:true}
+ if(vision){
+  body.consent=true
+  body.image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(file)})
+ }
+ const r=await fetch('/analyze',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body)})
+ if(!r.ok)throw Error()
+ analysis=await r.json()
+ if(analysis.error)return msg(analysis.error+' 可改用本机规则，或继续编辑。')
+ const {model,inputTokens,outputTokens,cost}=analysis
+ el('usage').textContent=model+' · 读取 '+ocr+' 秒 · 分析 '+secs(t)+' 秒 · Token 输入 '+(inputTokens??'未知')+' / 输出 '+(outputTokens??'未知')+' · '+(cost==null?'费用未知':'估算上限 ¥'+cost)
+ }else el('usage').textContent='本机规则 · 无 API 费用'
+ clearInterval(timer);msg('正在自动填写招募表单……')
+ await new Promise(r=>setTimeout(r,120))
+ fill(source,analysis)
+ }catch{msg('未能完成填写。原文已保留，可校正后使用本机规则或复制到小程序手填。')}
+ finally{clearInterval(timer);busy(false)}
+}
+el('ask').onclick=()=>run(true);el('rules').onclick=()=>run(false)
+async function copy(s){try{await navigator.clipboard.writeText(s);msg('已复制，内容可能含个人信息，请妥善保管。')}catch{msg('浏览器未允许复制，请检查剪贴板权限。')}}
+el('copy').onclick=()=>copy(el('source').value)
+el('export').onclick=()=>copy(packet)
+el('draft').onclick=()=>copy([...document.querySelectorAll('#fields input')].map(x=>x.name+'：'+x.value).join('\n'))
+</script></html>

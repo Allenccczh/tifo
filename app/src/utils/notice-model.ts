@@ -1,11 +1,12 @@
 import { fields, levels, stages, today, type Values } from './recruitment'
-import { label } from './notice-draft'
+import { label, extractNotice } from './notice-draft'
 import { citiesByProvince } from '@/data/regions'
 
 type Item = { key: string; value: any; quote: string; uncertain: boolean }
 export type Analysis = {
   items: Item[]
   model: string
+  currency?: string
   tokens: number | null
   cost: number | null
   error?: string
@@ -51,6 +52,7 @@ export function modelDraft(raw: string, dict: { id: number; name: string }[], re
       !raw.includes(q)
     )
       continue
+    if ((/^born|^birth/.test(k) && !/出生|年生/.test(q)) || (k === 'events' && /经历|履历/.test(q))) continue
     if (uncertain !== false || result.items.filter((x) => x.key === k).length !== 1) {
       hold(k, q)
       continue
@@ -62,7 +64,8 @@ export function modelDraft(raw: string, dict: { id: number; name: string }[], re
       v.length <= 30 &&
       v.every((t) => typeof t === 'string' && t.length > 0 && t.length <= 60) &&
       new Set(v).size === v.length
-    if (f.type === 'positions' && strings) {
+    if (f.type === 'many' && typeof v === 'string' && f.options.includes(v)) x = [v]
+    else if (f.type === 'positions' && strings) {
       const ids = v.map(
         (n: string) =>
           dict.find((p) => p.name === n && [n, ...(aliases[n] || [])].some((t) => q.includes(t)))?.id,
@@ -111,7 +114,7 @@ export function modelDraft(raw: string, dict: { id: number; name: string }[], re
       if (
         ['number', 'digit', 'count'].includes(f.type) &&
         /^[1-9]\d{0,6}$/.test(v) &&
-        q.match(/\d+/g)?.includes(v) &&
+        (k === 'height' ? q.replace(/(\d)\s+(?=\d)/g, '$1') : q).match(/\d+/g)?.includes(v) &&
         +v <= (k === 'headcount' ? 255 : /height|weight/.test(k) ? 300 : 9999999)
       )
         x = v
@@ -144,6 +147,52 @@ export function modelDraft(raw: string, dict: { id: number; name: string }[], re
     )
       confirm.add(k)
     warnings.push(label(k) + '依据：' + q)
+  }
+  // Supplement only fields with explicit local evidence. Preserve ambiguity.
+  const add = (k: string, v: any, q: string) => {
+    if (!v || values[k] != null || !q) return
+    values[k] = v
+    warnings.push(label(k) + '原文补充：' + q)
+  }
+  const single = (re: RegExp) => {
+    const lines = raw
+      .split(/\r?\n/)
+      .map((x) => x.trim())
+      .filter((x) => re.test(x))
+    return lines.length === 1 ? lines[0] : ''
+  }
+  const age = single(/^年龄(?:要求|限制)?[：:].{1,120}$/)
+  add('requirements', age, age)
+  const experience = single(/^(?:中超|中甲|中乙|中冠)(?:联赛)?经历优先(?:[，,]并非必须)?[。]?$/)
+  if (experience && !result.items.some(it=>it.key==='careerLevel' && it.value==='必须满足')) {
+    add('career', [experience.slice(0, 2) + '经历'], experience)
+    add('careerLevel', '优先考虑', experience)
+  }
+  const pos = single(/^(招募位置|场上位置)[：:].*[人名]/)
+  const area = single(/^(球队所在地|所在地区)[：:]/)
+  const limit = single(/^报名截止(?:日期|时间)?[：:]/)
+  for (const [line, keys] of [
+    [pos, ['positions', 'notes']],
+    [area, ['area']],
+    [limit, ['deadline']],
+  ] as const) {
+    if (!line) continue
+    try {
+      const patch = extractNotice(line, dict).values
+      for (const k of keys) add(k, patch[k], line)
+    } catch {
+      /* leave unresolved fields for review */
+    }
+  }
+  if (values.start && values.end && values.start > values.end) {
+    delete values.start
+    delete values.end
+    delete values.trial
+    warnings.push('试训日期顺序需核对')
+  }
+  if (values.start && values.deadline && values.deadline !== '长期有效' && values.deadline > values.start) {
+    delete values.deadline
+    warnings.push('截止日期晚于试训开始，请确认')
   }
   for (const f of fields) {
     if (values[f.key] !== undefined && !f.when(values)) {

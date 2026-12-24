@@ -42,7 +42,7 @@ export async function readNotice(
       }),
     )
     if (!active()) return ''
-    status('正在本机识别…')
+    status('正在读取招募公告……')
     const task = Taro.request<{ source: string }>({
       url: ai ? 'http://127.0.0.1:39998/read' : 'http://127.0.0.1:39997/read',
       method: 'POST',
@@ -86,7 +86,7 @@ export async function analyzeNotice(source: string, register: (abort: () => void
     method: 'POST',
     timeout: 130000,
     header: { 'content-type': 'application/json', 'X-FindTeam-OCR': 'devtools' },
-    data: { source },
+    data: { source, provider: 'deepseek' },
   })
   register(() => task.abort())
   const r = await task

@@ -26,3 +26,12 @@ it('requires local confirmation of contacts and never grants consent', () => {
   expect(d.values.consent).toBeUndefined()
   expect(d.confirm.has('phone')).toBe(true)
 })
+
+it('保留年龄原文，拒绝推算出生日期和履历误填目标赛事', () => {
+  const q = '年龄要求：18至26周岁'
+  const r = parse('birth', '指定出生日期范围', q)
+  expect(r.values.birth).toBeUndefined()
+  expect(r.values.requirements).toBe(q)
+  expect(parse('events', ['中乙'], '中乙联赛经历优先').values.events).toBeUndefined()
+  expect(parse('height', '175', '最低身高：1 7 5 厘米').values.height).toBe('175')
+})
