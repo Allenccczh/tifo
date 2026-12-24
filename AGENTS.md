@@ -2,6 +2,38 @@
 
 This file provides guidance to GitHub Copilot and other AI coding agents when working with code in this repository.
 
+## 找踢 Find Team 长期开发规范
+
+本规范适用于整个仓库，包括新建的 Codex 任务。开始时先核实工作目录和适用指令，按任务范围阅读下方 Git、测试及模块文档。子目录规则可细化操作，遇到冲突时说明影响，不得从文档示例推定用户授权。
+
+### 保护现有功能
+
+- 以当前有效源码及用户未提交的成果为起点。修改前列出相关页面的入口、角色、业务能力、交互、数据和异常处理，修改后逐项对照。新增功能和整页重构都必须保留这些能力。
+- 未经用户明确要求，不得删除、简化、替换或改变已有功能及交互，不得用早期交付代码或旧构建恢复页面。发现意外回退时查明相关提交和影响范围，不批量还原无关差异。
+- 重要产品逻辑存在明显不同的实现方案时，先向用户说明对体验、历史数据、接口和维护的影响，明确需决定的事项。
+
+### 先查复用，再设计实现
+
+- 开发前按需求检查公共 UI、地区、日期时间、足球位置选择器、数据字典与枚举、表单校验、图片和文件上传、登录与权限、网络请求与后端接口、弹窗提示、页面样式及设计规范。查看实际调用页面与测试，确认组件能力和数据约定。能满足需求就直接复用，需要扩展时保护其他调用方。禁止未经检查重复开发或用系统默认控件替换定制交互。
+- 招募覆盖地区优先复用 `CoveragePicker` 和 `PlayerRegionFilter`，保留全国、全省、全市及直辖市全市、确认、取消与回显。不得改成强制选区县的原生滚轮或补默认区县。试训地点、球员资料、发现页筛选等按各自业务要求处理。
+- 沿用找踢品牌色、字体、圆角、按钮、间距及布局，优先使用已有设计规范和样式变量。同类功能保持一致交互，禁止借新增功能更改无关页面视觉。
+
+### 前后端兼容
+
+- 改表单前核对请求封装、接口定义、后端 DTO、校验、存储结构及历史样例，区分本地代码、远程主线和目标环境已部署版本。字段、枚举、编码、空值和清除语义均须有依据，不猜测。
+- 对照新增、编辑、保存、预览、发布、列表、详情和筛选的数据流，确保历史数据可读、可回显，AI 填写与手填兼容。不得删除校验、伪造数据、静默丢弃字段或隐藏错误。需要后端配合时列出具体接口、字段、迁移和联调条件；区分真实响应和本地复现。
+
+### 环境和安全
+
+- 日常默认在本地使用测试配置。构建前核对命令、环境变量、实际 HTTP 和 WebSocket 目标及输出目录。微信优先执行 `pnpm --dir app run build:weapp:test`，核对编译产物与开发者工具所开路径，区分构建成功、目录同步与模拟器实际加载。
+- 未经用户对相应操作明确授权，不操作正式服务器、正式数据库或真实用户数据，不部署服务器、不上传微信版本、不提交审核、不发布。构建、部署、上传、审核、发布和 Git 推送分别按授权范围执行。
+- API Key、私钥、密码和令牌等只保存在受保护的本地后端配置或密钥服务中。严禁提交到 Git、写入前端、客户端产物、日志或截图。检查暂存差异，示例只使用占位符，排查及测试使用脱敏或合成数据。
+
+### 执行效率与交付
+
+- 简单任务直接执行，优先查相关文件，结构未变不反复全量扫描。独立检查尽可能并行，网络和本机服务检查设置合理超时，长时间阻塞时主动说明原因、进度及下一步。
+- 完成功能开发后简明汇报完成内容、主要页面与组件、复用项、原有功能和交互有无变化、回归结果、遗留问题、技术人员配合项、实际体验和验收步骤。明确区分已通过、失败和未测试，说明未测原因，不能将未验证的流程称为正常。
+
 ## Project Overview
 
 **TiFo (踢否)** — A football/soccer player and team networking platform. Monorepo with three packages:
@@ -20,12 +52,12 @@ Read these first — they are the authoritative, up-to-date sources:
 - **Module-level docs** live next to the code as `*/docs/AGENTS.md` — open the one nearest the code you are about to edit before changing it.
 - **NutUI reference:** `docs/reference/nutui/AGENTS.md`.
 
-When docs and code disagree, **the code wins** — please also fix the doc.
+When docs and code disagree, **the code wins** — fix related docs within the authorized scope.
 
 ## Code Style
 
 **极简原则 — 追求最少代码量：**
-- **零重复**：任何出现两次以上的逻辑、样式、类型定义必须抽取复用。发现重复代码应立即重构。
+- **零重复**：任何出现两次以上的逻辑、样式、类型定义必须抽取复用。在本次授权范围内重构，保留原有行为，不扩大改动范围。
 - **TypeScript 复用**：共用类型提到 `types/` 或就近共享文件；善用 `Pick`、`Omit`、`Partial`、泛型减少类型重复。
 - **SCSS 复用**：共用样式提取为 mixin/placeholder（`%`）或拆到共享 `.scss` 文件 `@import`；避免在多个文件中写相同的选择器和属性。
 - **组件复用**：可复用的 UI 片段提取为组件放 `components/`，页面间共享的布局/逻辑抽成 hooks。
@@ -36,6 +68,9 @@ When docs and code disagree, **the code wins** — please also fix the doc.
 See [SKILLS.md](SKILLS.md) for the slash commands used in this project.
 
 ## Git Workflow
+
+- 每次新任务先用 `pwd`、`git rev-parse --show-toplevel`、`git status -sb` 和 `git log -1` 核实源码根目录、当前分支、工作区和基线。遇到多份源码、嵌套 Git 或多个构建目录时核对远程、跟踪文件及构建配置。本机以 `FindTeam/latest` 单体仓库为准，从仓库根执行 Git，避免误用父目录旧 app 或 app 内嵌仓库。
+- 关注 `origin/main` 相关变更，发现更新先比较提交、文件和业务影响。未取得最新远程信息时注明基线及限制。未经确认不得用远程覆盖本地，不擅自强制重置、强制推送、删代码或自动合并冲突。重要功能和大范围重构前建立可核验的本地 Git 恢复点，另行保护未提交成果，不夹带密钥或无关改动。
 
 - **个人开发分支为 `feature/yudong`**。在本仓库根目录执行 Git 操作，先核对工作区和分支，保留 `r-develop` 作为历史分支。按逻辑拆分本地提交。同步前先获取并比较 `origin/main`，有冲突时先说明。
 - **默认仅在本地工作**。完成修改和验证后汇报结果，等待用户明确要求上传。未经用户本次明确指示，不推送任何分支、不创建 PR、不更新远端 `main`。纯文档改动也适用。
@@ -50,6 +85,7 @@ See [SKILLS.md](SKILLS.md) for the slash commands used in this project.
 pnpm install                    # install dependencies
 pnpm test                       # run vitest unit tests
 pnpm run dev:weapp              # dev build for WeChat Mini Program (watch mode)
+pnpm run build:weapp:test       # default WeChat test build, no upload
 pnpm run build:weapp            # production build for WeChat Mini Program
 pnpm run dev:h5                 # dev build for H5/web (watch mode)
 ```
@@ -59,7 +95,8 @@ pnpm run dev:h5                 # dev build for H5/web (watch mode)
 **Prerequisite:** MySQL must be reachable at `localhost:3306` before `start:dev` / `test:e2e` / migrations. Locally, start Docker Desktop and the standalone `cuji-mysql` container:
 
 ```bash
-docker run -d --name cuji-mysql -e MYSQL_ROOT_PASSWORD=cuji_root_2024 -e MYSQL_DATABASE=cuji -e MYSQL_USER=cuji_app -e MYSQL_PASSWORD=cuji_app_2024 -p 3306:3306 -v cuji_mysql_data:/var/lib/mysql mysql:8
+# Set MYSQL_ROOT_PASSWORD and MYSQL_PASSWORD securely in the local shell environment first.
+docker run -d --name cuji-mysql -e MYSQL_ROOT_PASSWORD -e MYSQL_DATABASE=cuji -e MYSQL_USER=cuji_app -e MYSQL_PASSWORD -p 3306:3306 -v cuji_mysql_data:/var/lib/mysql mysql:8
 # already created once? just: docker start cuji-mysql
 ```
 
@@ -92,9 +129,9 @@ pnpm test:smoke                 # Playwright E2E tests
 
 **2026-11-02：旧 `server/deploy.sh` 尚未适配同机双环境，暂勿运行以下脚本命令；请使用 [部署文档](docs/deploy.md#environments-and-release-policy) 中的分环境命令。**
 
-**发布顺序（2026-11-02 更新）：** 后续开发完成后，先部署到测试服 `49.233.75.47`（独立目录 `/home/ubuntu/cuji-test/server`，`dev.cuji-dev.cloud`）验证；测试通过并获得用户对本次正式发布的明确许可后，才允许更新正式服 `49.233.75.47`（`cuji-dev.cloud`）。开发、修复、合并 PR 或测试通过本身不代表获得正式服发布许可。客户端上传开发包按目标使用 `pnpm --dir app run mp:upload:test` 或 `mp:upload:production`，默认 `mp:upload` 连接测试服；部署前核对实际目标 IP、域名、证书和环境配置，详见 [docs/deploy.md](docs/deploy.md#environments-and-release-policy)。
+**发布顺序（2026-11-02 更新）：** 仅在用户明确授权部署时，先部署到测试服 `49.233.75.47`（独立目录 `/home/ubuntu/cuji-test/server`，`dev.cuji-dev.cloud`）验证；测试通过并获得用户对本次正式发布的明确许可后，才允许更新正式服 `49.233.75.47`（`cuji-dev.cloud`）。开发、修复、合并 PR 或测试通过本身不代表获得正式服发布许可。客户端上传开发包按目标使用 `pnpm --dir app run mp:upload:test` 或 `mp:upload:production`，默认 `mp:upload` 连接测试服；部署前核对实际目标 IP、域名、证书和环境配置，详见 [docs/deploy.md](docs/deploy.md#environments-and-release-policy)。
 
-微信小程序自动化发布以成功上传开发包为完成标准；体验版设置与核对交后续人工处理，无需公众平台浏览器连接。完整上传规范见 [docs/weixin/platform-guidelines.md](docs/weixin/platform-guidelines.md)。
+仅在明确授权上传时，微信小程序自动化上传以成功上传开发包为完成标准；体验版设置与核对交后续人工处理，无需公众平台浏览器连接。完整上传规范见 [docs/weixin/platform-guidelines.md](docs/weixin/platform-guidelines.md)。
 
 ```bash
 bash server/deploy.sh              # upload, build, restart on cloud
@@ -213,7 +250,7 @@ Local NutUI reference docs live in `docs/reference/nutui/`. Check these first be
 
 ## Environment Variables
 
-**App:** Set in `app/.env.development` / `app/.env.production`: `TARO_APP_SERVER_URL` (server origin, e.g. `http://localhost:3000`) and `TARO_APP_SERVER_API_PATH` (e.g. `/api/v1`). `app/config/index.ts` derives the build-time constants `TARO_APP_SERVER_API_PATH` (rewritten to an absolute URL for weapp), `TARO_APP_SERVER_WS_URL` (server origin with `http`→`ws`, for the chat socket), and `TARO_APP_ADMIN_URL`. (`TARO_APP_IM_SDK_APPID` still appears in the env files but is an unused leftover from the former Tencent IM integration.)
+**App:** Set in `app/.env.test` / `app/.env.development` / `app/.env.production`: `TARO_APP_SERVER_URL` (server origin, e.g. `http://localhost:3000`) and `TARO_APP_SERVER_API_PATH` (e.g. `/api/v1`). `app/config/index.ts` derives the build-time constants `TARO_APP_SERVER_API_PATH` (rewritten to an absolute URL for weapp), `TARO_APP_SERVER_WS_URL` (server origin with `http`→`ws`, for the chat socket), and `TARO_APP_ADMIN_URL`. (`TARO_APP_IM_SDK_APPID` still appears in the env files but is an unused leftover from the former Tencent IM integration.)
 
 **Server:** Requires `DATABASE_URL`, `JWT_SECRET`, `WECHAT_APPID`, `WECHAT_SECRET`, `UPLOAD_DIR`, `ENCRYPTION_KEY`, `ADMIN_PHONE`. See `server/.env.example`.
 
@@ -229,20 +266,22 @@ Local NutUI reference docs live in `docs/reference/nutui/`. Check these first be
 - **Server tests:** Jest, `pnpm test` from `server/`. Standard NestJS test patterns with `.spec.ts` files co-located with source.
 - **Admin tests:** Vitest, `pnpm test` from `admin/`. Uses jsdom environment with @testing-library/react. Playwright E2E via `pnpm test:smoke`.
 
-### Per-feature functional test standard (mandatory after each feature/phase)
+### Per-feature functional test standard（每次开发完成后按影响范围回归）
 
-After completing any feature or plan phase, run a **manual functional test through the running H5 app in the VS Code integrated browser** — not just unit tests. Procedure:
+- 对照修改前清单，逐项检查原功能与交互、公共组件复用、保存与回显、历史记录、登录及游客权限、AI 与手填、跳转与返回、接口及控制台错误，以及其他角色和关联页面。不能只测新增功能。
+- 按影响范围选择用例。纯文档改动检查内容、冲突及差异即可。局部改动优先跑相关测试，公共组件、跨端改动或大范围重构扩大覆盖，按需全量测试与编译。
+- 功能开发或阶段交付需验证实际操作链路，适用时按下列流程做 H5 手动验证。微信特有能力须在对应模拟器或真机核对。环境受限时完成可做的验证并明确未测项，不以单元测试代替实际体验。
 
 1. **Ensure the stack is up:** server on `:3000` (needs MySQL), then `cd app; pnpm run dev:h5` (H5 on `localhost:10086`, proxies `/api/v1` → `:3000`). Reuse the already-running dev servers if present; don't spawn duplicates.
 2. **Open the relevant page(s) in the VS Code browser** (`open_browser_page` at `http://localhost:10086/#/pages/...`). The profile page exposes a phone-login form in H5 mode for logging in as the user type under test (player / team / admin).
 3. **Exercise the new flow end-to-end** (navigate, tap, submit, verify lists/empty states/error toasts). Use `read_page` / `click_element` / `type_in_page` to drive it; capture a screenshot to `.playwright/screenshots/` for evidence.
-4. **Validate the build:** `cd app; pnpm run build:weapp` must pass (the WeChat Mini Program is the primary target; H5 passing is not sufficient).
-5. **Run touched-package unit tests** (`pnpm test` in app/server/admin as applicable).
+4. **Validate affected WeChat builds:** `pnpm --dir app run build:weapp:test` must pass (the WeChat Mini Program is the primary target; H5 passing is not sufficient).
+5. **Run relevant touched-package unit tests** (`pnpm test` in app/server/admin as applicable).
 6. Record the functional test result and screenshot path in the local handoff before moving to the next phase. Include them in the PR description if the user requests a PR.
 
 ## Platform Considerations
 
-- Primary target is WeChat Mini Program (`weapp`). Always validate builds with `pnpm run build:weapp`.
+- Primary target is WeChat Mini Program (`weapp`). Use the test build above for WeChat validation.
 - Mini Programs have stricter runtime constraints than H5 — different API availability, no DOM access.
 - CSS order warning noise during builds is a bundler concern, not a logic regression.
 - NutUI components may need locale configuration via `ConfigProvider`.
