@@ -1,4 +1,5 @@
 import type { Prisma } from '@prisma/client';
+import { PUBLIC_TEAM_WHERE } from '../../common/utils/profile-visibility';
 import type { JobFilterDto } from './dto/job-filter.dto';
 
 export const publicJob = { status: 'published', auditStatus: 1, deletedAt: null } as const;
@@ -14,8 +15,9 @@ export function acceptingAgentJob(now = new Date()) {
   return { ...publicJob, agent: { auditStatus: 1 }, ...deadlineWhere(now) };
 }
 
-export function publicAgentOrTeamJob(now = new Date()) {
-  return { OR: [{ agentId: null }, acceptingAgentJob(now)] };
+export function publicAgentOrTeamJob(includeAgent = true) {
+  const teamJob = { agentId: null, team: PUBLIC_TEAM_WHERE };
+  return includeAgent ? { OR: [teamJob, acceptingAgentJob()] } : teamJob;
 }
 
 export function jobFilterWhere({ keyword, salaryUnit, salaryMin, positionIds }: JobFilterDto): Prisma.JobWhereInput {

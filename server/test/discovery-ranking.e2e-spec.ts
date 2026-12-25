@@ -50,7 +50,7 @@ describe('discovery ordering and database pagination', () => {
         (await db.agentProfile.aggregate({ _max: { id: true } }))._max.id ?? 0,
       ) + 1 : undefined;
       ids.team.push((await db.teamProfile.create({ data: {
-        ...common, id: tiedId, teamName: prefix + index, locationProvince: '排序省',
+        ...common, auditStatus: row.hidden ? 3 : 1, id: tiedId, teamName: prefix + index, locationProvince: '排序省',
         registrationTypes: [], competitions: [], hasBusinessEntity: index === 11,
         teamShortName: index === 11 ? prefix + 'short' : undefined,
       } })).id);

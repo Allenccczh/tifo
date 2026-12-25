@@ -44,10 +44,11 @@ Residence region matching uses structured province/city fields first. When both 
 - Concurrent submissions for the same player return `409`; the server releases a stale in-progress marker after two minutes.
 - Verified owner responses expose only a masked ID number. Public player responses never expose identity-verification timestamps, request IDs, counters, or ID numbers.
 - Team create/update payloads expose optional `competitionLocationProvince`, `competitionLocationCity`, and `competitionName` fields; legacy competition fields remain compatible but are no longer used by the app.
-- `PUT /teams/me/partial` saves or creates the current owner's team using existing form fields (team name required), preserving existing moderation fields. Legacy team create/update calls still submit automatically.
+- `PUT /teams/me/partial` saves or creates the current owner's team using existing form fields (team name required), returning approved teams to pending on save. Other existing moderation states are preserved. Legacy team create/update calls still submit automatically.
 - `POST /teams/me/submit` validates the team name and submits review; `POST /teams/me/cancel-review` mirrors player cancellation and rejects approved profiles. Both return no profile data and use conditional state updates. Hidden teams remain hidden through save, submit and cancellation, with the owner-facing rejected/pending projection unchanged.
 - `GET /matches` -- match browse with competition, status, city, date-range, and keyword filters
-- `GET /jobs` -- approved job (招聘) browse; `GET /jobs/:id` -- job detail
+- `GET /teams`、`GET /teams/by-user/:userId`、球员所属球队和公开球队成员列表仅展示已审核通过的球队。`GET /teams/:id` 允许本人查看未通过的资料，成员管理权限不变。
+- `GET /jobs`、`POST /jobs/search` 和 `GET /jobs/:id` 仅公开审核通过球队的关联职位。原职位审核及经纪职位规则不变。
 - `GET /jobs` 和 `GET /discovery/teams-agents` 支持 `regions`。参数为省份及可选城市组成的 JSON 数组，例如 `[{"province":"广东省"},{"province":"浙江省","city":"杭州市"}]`。命中任一地区即可，直辖市按全市匹配。空数组表示全国，省略时仍接受原有的 `province`、`city` 参数。使用 `regions` 时，球队和经纪的资料与职位均按覆盖范围匹配。城市筛选也命中同省全省和全国的记录。旧参数仍按地点精确匹配。
 - 新版客户端使用 `POST /jobs/search` 和 `POST /discovery/teams-agents/search` 以 JSON 请求体提交筛选与分页参数，支持大量地区和职位的 `positionIds` 数组。两个搜索接口复用对应 GET 接口的筛选与返回格式。
 - `GET /ad-banners` -- enabled home banners within their time window
@@ -57,7 +58,7 @@ Residence region matching uses structured province/city fields first. When both 
 ### 经纪资料
 
 - `GET /agents` 和 `GET /agents/:id` 仅返回审核通过的经纪。列表支持名称关键词、省市、注册主体和分页。
-- `GET /discovery/teams-agents` 供发现页公开浏览。支持 `keyword`、`province`、`city`、`registrationTypes`（球队）和 `agentSubjectTypes`（经纪）。选中的注册主体按任一匹配。球队排除已下架资料，经纪仅显示已审核通过的资料。
+- `GET /discovery/teams-agents` 供发现页公开浏览。支持 `keyword`、`province`、`city`、`registrationTypes`（球队）和 `agentSubjectTypes`（经纪）。选中的注册主体按任一匹配。球队和经纪均仅显示审核通过的资料。`POST /discovery/teams-agents/search` 使用同一规则。
 - 列表先展示球队，再展示经纪公司、个人经纪。每类按 V 认证、北京时间当天活跃、资料评分高于 70 的命中数分为 3、2、1 项三档，0 项再按过去 72 小时是否活跃分档。每档按资料创建时间和 ID 倒序，球队排序与 `GET /teams` 一致。默认每页 20 条，返回 `{ items: [{ type, profile }], nextCursor }`。下一页原样传回 `nextCursor`，值为 `null` 时已到末页。旧时间游标和 `v2` 游标可继续原顺序，重新加载时使用新顺序。
 - 分页共用首屏的活跃时间基准。浏览中资料升降档时，刷新会按当前状态重排。
 - `GET /agents/me` 读取本人资料，`POST /agents/me/submit` 保存并提交审核，首次提交会创建经纪角色（`agent`，`userType=3`）。`POST /agents/me/cancel-review` 取消审核。

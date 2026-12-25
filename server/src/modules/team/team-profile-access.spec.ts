@@ -70,10 +70,11 @@ describe.each(['teams', 'players'])('%s profile optional authentication', (domai
     await read().expect(200);
   });
 
-  it.each([0, 2])('exposes non-approved status %i without requiring authentication', async (status) => {
+  it.each([0, 2])('requires approval only for public team reads at status %i', async (status) => {
     profile.auditStatus = status;
-    await read().expect(200);
-    await read(jwt.sign({ sub: 12, userType: 1 })).expect(200);
+    const expected = domain === 'teams' ? 403 : 200;
+    await read().expect(expected);
+    await read(jwt.sign({ sub: 12, userType: 1 })).expect(expected);
   });
 
   it('does not expose a taken-down profile to anonymous viewers', async () => {

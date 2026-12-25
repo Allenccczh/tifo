@@ -36,4 +36,4 @@ management, and membership lookups. Backs the app's team identity / invite flows
 - `by-player` and `by-team` lookups are public so profile pages can render rosters
   for guests.
 
-- Public rosters and membership lists reject taken-down target profiles and exclude taken-down related profiles. A taken-down owner player is omitted rather than reconstructed from nickname/phone. The by-team endpoint accepts optional JWT authentication: verified team owners/admins retain access to the management roster, including taken-down members and teams. Membership records are retained.
+- Public rosters and membership lists require approved teams and exclude taken-down players. A taken-down owner player is omitted rather than reconstructed from nickname/phone. The by-team endpoint accepts optional JWT authentication: verified team owners/admins retain access to the management roster, including taken-down members and teams. Membership records are retained.
