@@ -27,4 +27,5 @@ applications are handled by the sibling `application` module.
 - Browse/detail are anonymous-accessible; create/update/close/delete are scoped to
   the authenticated team owner (`CurrentUser`).
 - Applications to a job flow through the `application` module, not here.
+- Public team jobs require an approved team in lists, search and detail for all client versions. Management routes retain their own authorization.
 - Public job lists/details select only team ID, owner ID and team names; internal profile moderation state and resubmission flags are not exposed through linked team objects.

@@ -50,7 +50,13 @@ function fixture(auditStatus: number, concurrentTakedown = false) {
 }
 
 describe('taken-down profiles stay hidden', () => {
-  it.each([0, 1, 2, 3])('save-only team writes preserve moderation state %i', async (status) => {
+  it('hides edits to an approved team even if the separate submit request never arrives', async () => {
+    const { team } = fixture(1);
+    await expect(team.saveMyProfile(7, { teamName: 'updated' })).resolves.toMatchObject({ auditStatus: 0 });
+    await expect(team.findOne(11)).rejects.toThrow('Profile not accessible');
+  });
+
+  it.each([0, 2, 3])('save-only team writes preserve moderation state %i', async (status) => {
     const { row, team } = fixture(status);
     const result = await team.saveMyProfile(7, { teamName: 'updated' });
     expect(row.auditStatus).toBe(status);

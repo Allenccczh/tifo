@@ -105,6 +105,33 @@ describe('Discovery multi-region filters (MySQL)', () => {
     });
   }
 
+  it.each([0, 2, 3, 1])('applies team status %i to discovery, direct links and approved jobs', async (auditStatus) => {
+    const userId = userIds[0];
+    const { id } = await prisma.teamProfile.update({ where: { userId }, data: { auditStatus } });
+    const filters = { keyword: `${prefix}-0` };
+    const visible = auditStatus === 1;
+    const count = visible ? 1 : 0;
+    try {
+      for (const path of ['teams', ...paths]) {
+        const result = await query(path, filters).expect(200);
+        expect(result.body.data.items).toHaveLength(count);
+        if (path !== 'discovery/teams-agents') expect(result.body.data.total).toBe(count);
+      }
+      for (const path of paths) {
+        const result = await search(path, { ...filters, regions: [] }).expect(200);
+        expect(result.body.data.items).toHaveLength(count);
+      }
+      await query(`teams/${id}`, {}).expect(visible ? 200 : 403);
+      expect((await query(`teams/by-user/${userId}`, {}).expect(200)).body.data.id).toBe(visible ? id : null);
+      await query(`jobs/${jobIds[0]}`, {}).expect(visible ? 200 : 404);
+      const legacy = request(app.getHttpServer());
+      expect((await legacy.get('/api/v1/jobs').query(filters).expect(200)).body.data.total).toBe(count);
+      await legacy.get(`/api/v1/jobs/${jobIds[0]}`).expect(visible ? 200 : 404);
+    } finally {
+      await prisma.teamProfile.update({ where: { userId }, data: { auditStatus: 1 } });
+    }
+  });
+
   it('matches both requested positions within the selected job regions', async () => {
     const result = await search('jobs', { keyword: prefix, regions: manyRegions, positionIds: [3, 5] }).expect(200);
     expect(result.body.data.items.map((job: { title: string }) => job.title)).toEqual([`${prefix}-0`]);

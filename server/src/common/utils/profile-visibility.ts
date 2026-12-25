@@ -1,4 +1,5 @@
-/** Public discovery includes every profile except an explicitly taken-down one. */
+/** Teams require approval. Player visibility continues to exclude only takedowns. */
+export const PUBLIC_TEAM_WHERE = { auditStatus: 1 } as const;
 export const PUBLIC_PROFILE_WHERE = { auditStatus: { not: 3 } } as const;
 
 export const PENDING_PROFILE_WHERE = {

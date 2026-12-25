@@ -1,4 +1,4 @@
-import { PUBLIC_PROFILE_WHERE } from '../../common/utils/profile-visibility';
+import { PUBLIC_PROFILE_WHERE, PUBLIC_TEAM_WHERE } from '../../common/utils/profile-visibility';
 import {
   Injectable,
   BadRequestException,
@@ -175,7 +175,7 @@ export class TeamMemberService {
     if (!player) throw new NotFoundException('Player not found');
     if (player.auditStatus === 3 && player.userId !== userId) throw new ForbiddenException('Profile not accessible');
     const items = await this.prisma.teamMember.findMany({
-      where: { playerId, status: 'active', team: PUBLIC_PROFILE_WHERE },
+      where: { playerId, status: 'active', team: PUBLIC_TEAM_WHERE },
       include: {
         team: { select: { id: true, teamName: true, teamShortName: true } },
       },
@@ -200,7 +200,7 @@ export class TeamMemberService {
     });
     if (!team) throw new NotFoundException('Team not found');
     const canManage = userId !== undefined && await this.userCanManageTeam(userId, teamId);
-    if (team.auditStatus === 3 && !canManage) throw new ForbiddenException('Profile not accessible');
+    if (team.auditStatus !== PUBLIC_TEAM_WHERE.auditStatus && !canManage) throw new ForbiddenException('Profile not accessible');
 
     const items = await this.prisma.teamMember.findMany({
       where: { teamId, status: 'active', ...(!canManage && { player: PUBLIC_PROFILE_WHERE }) },

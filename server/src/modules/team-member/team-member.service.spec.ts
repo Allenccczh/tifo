@@ -29,9 +29,9 @@ describe('TeamMemberService', () => {
     service = mod.get(TeamMemberService);
   });
 
-  it('keeps the taken-down team roster available to its manager, while denying other viewers', async () => {
+  it.each([0, 2, 3])('restricts the roster at team status %i to managers', async (auditStatus) => {
     prisma.teamProfile.findUnique.mockResolvedValue({
-      id: 3, userId: 42, auditStatus: 3, createdAt: new Date(),
+      id: 3, userId: 42, auditStatus, createdAt: new Date(),
       user: { id: 42, nickname: 'Owner', playerProfile: { id: 7, userId: 42, auditStatus: 3 } },
     });
     prisma.teamMember.findMany.mockResolvedValue([{ id: 8, playerId: 9, player: { id: 9 } }]);
@@ -168,7 +168,7 @@ describe('TeamMemberService', () => {
 
       expect(prisma.teamMember.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { playerId: 7, status: 'active', team: { auditStatus: { not: 3 } } },
+          where: { playerId: 7, status: 'active', team: { auditStatus: 1 } },
         }),
       );
       expect(result.items).toEqual([{ id: 1, teamId: 3 }]);

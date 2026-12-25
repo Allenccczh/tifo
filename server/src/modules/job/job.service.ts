@@ -60,7 +60,7 @@ export class JobService {
 
     const where = {
       ...publicJob,
-      AND: [includeAgent ? publicAgentOrTeamJob() : { agentId: null }, jobFilterWhere(filters), browseLocationWhere({ regions, province, city }, ['', null])],
+      AND: [publicAgentOrTeamJob(includeAgent), jobFilterWhere(filters), browseLocationWhere({ regions, province, city }, ['', null])],
       ...(teamId && { teamId }),
     };
 
@@ -80,7 +80,7 @@ export class JobService {
   }
 
   async findOne(id: number, includeAgent = true) {
-    const where = { id, AND: publicAgentOrTeamJob(), ...(!includeAgent && { agentId: null }) };
+    const where = { id, AND: publicAgentOrTeamJob(includeAgent) };
     const job = await this.prisma.job.findUnique({
       where,
       omit: PUBLIC_JOB_OMIT,
