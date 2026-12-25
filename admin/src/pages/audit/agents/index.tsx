@@ -1,40 +1,24 @@
 import { useEffect, useState } from 'react'
 import { Alert, Button, Image, Spin, Tag, message } from 'antd'
-import { ProDescriptions, ProTable, type ProColumns } from '@ant-design/pro-components'
-import { useNavigate, useParams } from 'react-router-dom'
+import { ProDescriptions, type ProColumns } from '@ant-design/pro-components'
+import { useParams } from 'react-router-dom'
+import { useAuditBack } from '../AuditDetailLayout'
 import ProfileActions from '@/components/profile-actions/profile-actions'
 import ImagePreviewList from '@/components/image-preview-list/image-preview-list'
 import RoleVerificationSwitch from '@/components/role-verification-switch'
 import { AGENT_SUBJECT_LABELS, auditAgent, getAgentDetail, getAgentProof, getAgents, type AgentReview } from '@/services/agent'
 import { AUDIT_STATUS_COLOR, profileAuditLabel } from '@/utils/constants'
+import AuditTable from '../AuditTable'
 import type { AuditAction } from '@/types/admin'
 
-const statusTabs = ['全部', '待审核', '已通过', '已驳回', '已下架'].map((label, index) => ({ key: String(index - 1), label }))
 const columns: ProColumns<AgentReview>[] = [
-  { title: 'ID', dataIndex: 'id', width: 60 },
   { title: '名称', dataIndex: 'name' },
   { title: '注册主体', render: (_, agent) => AGENT_SUBJECT_LABELS[agent.subjectType] },
   { title: '所在地', render: (_, agent) => [agent.locationProvince, agent.locationCity].join(' ') },
-  { title: '审核状态', render: (_, agent) => <Tag color={AUDIT_STATUS_COLOR[agent.auditStatus]}>{profileAuditLabel(agent)}</Tag> },
 ]
 
-function AgentList() {
-  const navigate = useNavigate()
-  const [status, setStatus] = useState('-1')
-  return (
-    <ProTable<AgentReview> headerTitle="经纪审核" rowKey="id" columns={columns} search={false}
-      params={{ status }}
-      toolbar={{ menu: { type: 'tab', items: statusTabs, activeKey: status, onChange: (key) => setStatus(String(key ?? '-1')) } }}
-      request={async ({ current = 1, pageSize = 20, status: selected }) => {
-        const { items, total } = await getAgents({ page: current, pageSize, auditStatus: selected === '-1' ? undefined : Number(selected) })
-        return { data: items, total, success: true }
-      }}
-      onRow={(agent) => ({ onClick: () => navigate(`/audit/agents/${agent.id}`), style: { cursor: 'pointer' } })} />
-  )
-}
-
 function AgentDetail({ id }: { id: number }) {
-  const navigate = useNavigate()
+  const back = useAuditBack()
   const [agent, setAgent] = useState<AgentReview>()
   const [error, setError] = useState('')
   const [proof, setProof] = useState('')
@@ -62,7 +46,7 @@ function AgentDetail({ id }: { id: number }) {
     try {
       await auditAgent(id, { action, reason, updatedAt: agent.updatedAt })
       message.success('审核状态已更新')
-      navigate('/audit/agents')
+      back()
     } catch (e) {
       message.error((e as Error).message)
       await getAgentDetail(id).then(setAgent).catch(() => {})
@@ -92,12 +76,12 @@ function AgentDetail({ id }: { id: number }) {
         {agent.rejectReason && <ProDescriptions.Item label="审核原因">{agent.rejectReason}</ProDescriptions.Item>}
       </ProDescriptions>
       <ProfileActions auditStatus={agent.auditStatus} takedownReviewPending={agent.takedownReviewPending}
-        onAction={act} onBack={() => navigate('/audit/agents')} />
+        onAction={act} />
     </>
   )
 }
 
 export default function AgentAuditPage() {
   const { id } = useParams()
-  return id ? <AgentDetail key={id} id={Number(id)} /> : <AgentList />
+  return id ? <AgentDetail key={id} id={Number(id)} /> : <AuditTable compact title="经纪审核" columns={columns} load={getAgents} />
 }

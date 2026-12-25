@@ -1,6 +1,6 @@
 import request from './request'
 import { useAuthStore } from '@/stores/auth'
-import type { AuditAction } from '@/types/admin'
+import type { AdminFilterParams, AuditAction } from '@/types/admin'
 
 export const AGENT_SUBJECT_LABELS = { individual: '个人经纪', company: '经纪公司' }
 
@@ -26,7 +26,7 @@ export interface AgentReview {
   updatedAt: string
 }
 
-export const getAgents = (params: { page: number; pageSize: number; auditStatus?: number }): Promise<{ items: AgentReview[]; total: number }> =>
+export const getAgents = (params: AdminFilterParams): Promise<{ items: AgentReview[]; total: number }> =>
   request.get('/admin/agents', { params })
 export const getAgentDetail = (id: number): Promise<AgentReview> => request.get(`/admin/agents/${id}`)
 export const auditAgent = (id: number, data: { action: AuditAction; reason?: string; updatedAt: string }) =>

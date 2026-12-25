@@ -9,6 +9,8 @@
 - **页面里不做 auth 检查** — 所有业务路由在 `AuthGuard` 下面，进到组件就一定是 admin
 - **表格筛选 + 分页参数**交给 ProTable，`request` 函数返回 `{ data, success, total }` 即可；服务层从 NestJS 响应解包 `data` 后原样返回列表
 
+球员、球队、经纪审核共用 `audit/AuditTable.tsx`，由 URL 保存页码、每页条数和审核状态。详情由 `AuditDetailLayout` 提供顶部返回按钮，手动返回和操作成功后都回到来源列表。直接打开详情时返回对应列表首页。
+
 ## 领域清单
 
 | 目录 | 路由 | 职责 | 关键服务 |
@@ -16,6 +18,7 @@
 | [dashboard](../dashboard/) | `/dashboard` | 登录后的默认着陆页，平台统计卡片 | `services/dashboard.ts` |
 | [audit/players](../audit/players/) | `/audit/players`, `/audit/players/:id` | 球员资料审核列表与详情（同意/驳回/备注） | `services/admin.ts` |
 | [audit/teams](../audit/teams/) | `/audit/teams`, `/audit/teams/:id` | 球队资料审核列表与详情，详情可授予或撤销球队 V 认证 | `services/admin.ts`, `services/user.ts` |
+| [audit/agents](../audit/agents/) | `/audit/agents`, `/audit/agents/:id` | 经纪审核列表与详情 | `services/agent.ts` |
 | [users](../users/) | `/users`, `/users/:id` | 用户列表与编辑（含封禁、角色、基本资料） | `services/user.ts` |
 | [content/matches](../content/matches/) | `/content/matches`, `/content/matches/:id` | 赛事 CRUD（列表、创建、编辑） | `services/match.ts` |
 | [content/jobs](../content/jobs/) | `/content/jobs`, `/content/jobs/:id` | 招聘职位 CRUD（列表、创建、编辑） | `services/job.ts` |

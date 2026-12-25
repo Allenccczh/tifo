@@ -4,6 +4,7 @@ import AdminLayout from '@/layouts/AdminLayout'
 import AuthGuard from './AuthGuard'
 import LoginPage from '@/pages/login'
 import DashboardPage from '@/pages/dashboard'
+import AuditDetailLayout from '@/pages/audit/AuditDetailLayout'
 import PlayerAuditListPage from '@/pages/audit/players'
 import PlayerAuditDetailPage from '@/pages/audit/players/[id]'
 import AgentAuditPage from '@/pages/audit/agents'
@@ -40,11 +41,16 @@ export const routes: RouteObject[] = [
           { index: true, element: <Navigate to="dashboard" replace /> },
           { path: 'dashboard', element: <DashboardPage /> },
           { path: 'audit/players', element: <PlayerAuditListPage /> },
-          { path: 'audit/players/:id', element: <PlayerAuditDetailPage /> },
           { path: 'audit/agents', element: <AgentAuditPage /> },
-          { path: 'audit/agents/:id', element: <AgentAuditPage /> },
           { path: 'audit/teams', element: <TeamAuditListPage /> },
-          { path: 'audit/teams/:id', element: <TeamAuditDetailPage /> },
+          {
+            element: <AuditDetailLayout />,
+            children: [
+              { path: 'audit/players/:id', element: <PlayerAuditDetailPage /> },
+              { path: 'audit/agents/:id', element: <AgentAuditPage /> },
+              { path: 'audit/teams/:id', element: <TeamAuditDetailPage /> },
+            ],
+          },
           { path: 'users', element: <UserListPage /> },
           { path: 'users/:id', element: <UserEditPage /> },
           { path: 'content/matches', element: <MatchListPage /> },
