@@ -3,12 +3,10 @@ import { View, Text, Image } from '@tarojs/components'
 import { Button, Tag, Space } from '@nutui/nutui-react-taro'
 import { authStore } from '@/stores/auth'
 import { get, resolveFileUrl } from '@/utils/request'
+import { getApiBaseUrl, getServerUrl } from '@/utils/server-config'
 import { getErrorMessage } from '@/utils/error'
 import { APP_VERSION, BUILD_TIME } from '@/generated/version'
 import './devinfo.scss'
-
-const SERVER_URL = process.env.TARO_APP_SERVER_URL || '(not set)'
-const API_PATH = process.env.TARO_APP_SERVER_API_PATH || '(not set)'
 
 interface HealthData {
   status: string
@@ -152,8 +150,8 @@ export default function DevInfoPage() {
           <Text className="devinfo__section-title">SERVER CONNECTION</Text>
         </View>
         <View className="devinfo__card">
-          <Row label="Server URL" value={SERVER_URL} mono />
-          <Row label="API Path" value={API_PATH} mono />
+          <Row label="Server URL" value={getServerUrl() || '(not set)'} mono />
+          <Row label="API Path" value={getApiBaseUrl() || '(not set)'} mono />
           <Row label="Environment" value={process.env.NODE_ENV || 'unknown'} />
         </View>
       </View>

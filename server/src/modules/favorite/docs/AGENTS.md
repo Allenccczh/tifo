@@ -24,4 +24,4 @@ User bookmarks/favorites across browse targets (players, teams, jobs).
   `400 BadRequest`.
 - All endpoints are auth-scoped to `CurrentUser`.
 
-- Player/team favorites remain stored during takedown, but their summaries are hidden and new favorites are rejected until admin restores the profile.
+- Team and team job favorites require team approval. Player favorites exclude taken-down players. Hidden favorites remain stored, but their summaries are hidden and new favorites are rejected.

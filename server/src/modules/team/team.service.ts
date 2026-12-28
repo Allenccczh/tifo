@@ -1,4 +1,4 @@
-import { PUBLIC_PROFILE_WHERE, profileForUser, profileReviewWhere, profileReviewData } from '../../common/utils/profile-visibility';
+import { PUBLIC_TEAM_WHERE, profileForUser, profileReviewWhere, profileReviewData } from '../../common/utils/profile-visibility';
 import { finishProfileReview, openProfileReview } from '../profile-review/profile-review-round';
 import {
   Injectable,
@@ -25,7 +25,7 @@ import { Prisma } from '@prisma/client';
 const BUSINESS_ENTITY_TYPE = '工商主体';
 
 function teamBrowseConditions({ province, city, registrationTypes, keyword }: DiscoveryQueryDto) {
-  const conditions: Prisma.TeamProfileWhereInput[] = [PUBLIC_PROFILE_WHERE];
+  const conditions: Prisma.TeamProfileWhereInput[] = [PUBLIC_TEAM_WHERE];
   if (province) conditions.push({ locationProvince: province });
   if (city) conditions.push({ locationCity: city });
   if (registrationTypes?.length) {
@@ -214,9 +214,9 @@ export class TeamService {
           socialQrUrl: dto.socialQrUrl,
           galleryUrls: dto.galleryUrls ?? undefined,
           trophyWallUrls: dto.trophyWallUrls ?? undefined,
-          ...(submitForReview ? existing.auditStatus === 3
-            ? { takedownReviewPending: true }
-            : { auditStatus: 0, takedownReviewPending: false } : {}),
+          // The app saves before submitting. Never publish edits under the previous approval.
+          ...(submitForReview || existing.auditStatus === PUBLIC_TEAM_WHERE.auditStatus
+            ? profileReviewData(existing, true) : {}),
         },
       });
       if (!result.count) throw new ConflictException('资料状态已更新，请刷新后重试');
@@ -409,7 +409,7 @@ export class TeamService {
   }
 
   async getTeamIdByUser(userId: number) {
-    const team = await this.prisma.teamProfile.findUnique({ where: { userId, ...PUBLIC_PROFILE_WHERE } });
+    const team = await this.prisma.teamProfile.findUnique({ where: { userId, ...PUBLIC_TEAM_WHERE } });
     return { id: team?.id ?? null };
   }
 
@@ -421,7 +421,7 @@ export class TeamService {
     });
     if (!profile) throw new NotFoundException('Team not found');
 
-    if (profile.auditStatus === 3 && profile.userId !== userId) {
+    if (profile.auditStatus !== PUBLIC_TEAM_WHERE.auditStatus && profile.userId !== userId) {
       throw new ForbiddenException('Profile not accessible');
     }
 

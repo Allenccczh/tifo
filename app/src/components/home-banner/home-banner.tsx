@@ -14,14 +14,13 @@ const contact: AdBanner = {
 
 export function withContact(items: AdBanner[]) {
   if (process.env.TARO_APP_CONTACT_DEMO !== '1' || items.some(item =>
-    item.linkType === 'page' && item.linkValue.split('?')[0] === contact.linkValue
+    item.linkType === 'page' && item.linkValue.split('?')[0] === contact.linkValue || item.linkType === 'page' && item.linkValue.split('?')[0] === '/pages/common/contact/contact'
   )) return items
   return [...items, contact]
 }
 
 export default function HomeBanner() {
   const [banners, setBanners] = useState<AdBanner[]>([])
-
   const [current, setCurrent] = useState(0)
 
   useDidShow(async () => {
@@ -58,13 +57,22 @@ export default function HomeBanner() {
 
   if (!banners.length) return null
   const multiple = banners.length > 1
+  const activeIndex = current < banners.length ? current : 0
   // Give the native swiper a definite height after the page's 24rpx padding on each side.
   const carouselHeight = process.env.TARO_ENV === 'weapp' ? `${Math.round((750 - 2 * 24) * 371 / 1046)}rpx` : '100%'
 
   return (
     <View className='home-banner'>
-      <Swiper height={carouselHeight} autoPlay={multiple} interval={5000} loop={multiple}
-        current={current} onChange={event => setCurrent(event.detail.current)}>
+      <Swiper
+        height={carouselHeight}
+        current={activeIndex} autoPlay={multiple}
+        interval={5000}
+        loop={multiple}
+        onChange={(e) => {
+          const next = e?.detail?.current
+          if (typeof next === 'number') setCurrent(next)
+        }}
+      >
         {banners.map((b) => (
           <Swiper.Item key={b.id} className='home-banner__slide'>
             {process.env.TARO_APP_LOCAL_MOCK === '1' && b.linkValue === '/pages/common/introduction/introduction' ? (
@@ -82,9 +90,9 @@ export default function HomeBanner() {
         ))}
       </Swiper>
       {multiple && (
-        <View className='home-banner__dots' aria-label={`第${current + 1}页，共${banners.length}页`}>
+        <View className='home-banner__dots home-banner__indicator' aria-label={`第${activeIndex + 1}页，共${banners.length}页`}>
           {banners.map((banner, index) => (
-            <View key={banner.id} className={`home-banner__dot${index === current ? ' home-banner__dot--active' : ''}`} />
+            <View key={banner.id} className={`home-banner__dot${index === activeIndex ? ' home-banner__dot--active' : ''}`} />
           ))}
         </View>
       )}

@@ -1,7 +1,7 @@
 import { HighlightItems, HighlightList } from '@/components/highlight-list'
 import { provinces, citiesByProvince } from '../../../../../shared/regions'
 import { useEffect, useState } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import {
   ProDescriptions,
   ModalForm,
@@ -11,6 +11,7 @@ import {
 } from '@ant-design/pro-components'
 import { Form, Avatar, Image, Space, Tag, Spin, message } from 'antd'
 import { getPlayerDetail, auditPlayer, editPlayer } from '@/services/admin'
+import { useAuditBack } from '../AuditDetailLayout'
 import ProfileActions from '@/components/profile-actions/profile-actions'
 import { profileAuditLabel, AUDIT_STATUS_COLOR, USER_TYPE_MAP, formatCareer } from '@/utils/constants'
 import type { PlayerProfile } from '@/types/player'
@@ -41,7 +42,7 @@ const COLUMNS = { xs: 1, sm: 2, md: 3, lg: 3, xl: 3, xxl: 4 } as const
 
 export default function PlayerAuditDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const navigate = useNavigate()
+  const back = useAuditBack()
   const [player, setPlayer] = useState<PlayerProfile | null>(null)
   const [residenceChanged, setResidenceChanged] = useState(false)
   const [loading, setLoading] = useState(true)
@@ -63,7 +64,7 @@ export default function PlayerAuditDetailPage() {
     try {
       await auditPlayer(Number(id), { action, reason })
       message.success(ACTION_LABELS[action])
-      navigate('/audit/players')
+      back()
     } catch (e: any) {
       message.error(e.message)
     }
@@ -196,7 +197,6 @@ export default function PlayerAuditDetailPage() {
         takedownReviewPending={player.takedownReviewPending}
         onAction={handleAction}
         onEdit={() => setEditOpen(true)}
-        onBack={() => navigate('/audit/players')}
       />
 
       <ModalForm

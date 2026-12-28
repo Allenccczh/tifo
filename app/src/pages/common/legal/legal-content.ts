@@ -12,7 +12,7 @@ export const CONTACT = {
   company: '找踢（Find Team）运营团队',
   email: 'jiujitifo@163.com',
   phone: '400-000-0000',
-  wechat: 'tifo-service',
+  wechat: 'ZHAOTFINDTEAM',
   serviceHours: '工作日 10:00 - 18:00',
 } as const
 

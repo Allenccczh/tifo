@@ -225,6 +225,26 @@ Choose the server at build time; both targets use `NODE_ENV=production` for opti
 
 `TIFO_SERVER_ENV=test|production` selects the connection independently of `NODE_ENV`; the selected `.env` file overrides the shared `app/.env`. API, file origin and WebSocket derive from the selected server origin; each target file also sets the matching admin URL. Build logs print `[build] server=... url=...`; confirm the target before uploading. Both URLs use HTTPS.
 
+#### 按版本动态切换审核服与正式服（`client-config`）
+
+正式构建（`app/.env.production`）配置了 `TARO_APP_CLIENT_CONFIG_URL=https://cuji-dev.cloud/client-config` 与白名单 `TARO_APP_ALLOWED_SERVER_URLS=https://cuji-dev.cloud,https://dev.cuji-dev.cloud`。小程序冷启动时会按构建内嵌的产品版本号 `PRODUCT_VERSION` 请求：
+
+```text
+https://cuji-dev.cloud/client-config/config-<PRODUCT_VERSION>.json
+```
+
+该路径由正式入口 `server-nginx-1` 直接托管宿主机 `/home/ubuntu/cuji/server/client-config/`（`Cache-Control: no-store`，不依赖正式 API 容器重启）。文件不存在（404）、请求超时（2.5s）或域名不在白名单内时，客户端静默回退到默认正式服 `https://cuji-dev.cloud`；切换目标域名后客户端会自动清理来自另一环境的本地登录态。
+
+**大版本不兼容升级标准发布顺序（严格遵守）：**
+1. 微信公众平台「开发设置 → 服务器域名」中同时配置 `cuji-dev.cloud` 与 `dev.cuji-dev.cloud` 的 `request` / `socket` / `uploadFile` / `downloadFile` 合法域名，并确保测试服无占位测试数据。
+2. 在 `/home/ubuntu/cuji/server/client-config/config-<新版本>.json` 写入 `{"serverUrl":"https://dev.cuji-dev.cloud"}`（注意 `<新版本>` 须与 `mp:upload:production` 递增后的 `PRODUCT_VERSION` 一致）。
+3. 执行 `pnpm --dir app run mp:upload:production` 上传并提交微信审核（提审期间新包连测试服，线上老客户端继续连老正式服互不干扰）。
+4. 审核通过后**先不要点发布**：先备份并升级正式服 API（含迁移与必要评分回填），确认正式服健康。
+5. 将 `/home/ubuntu/cuji/server/client-config/config-<新版本>.json` 改为 `{"serverUrl":"https://cuji-dev.cloud"}`（或删除该文件），通过 `curl -I` 确认生效。
+6. 最后在微信公众平台点击「全量发布」。
+
+测试服构建（`app/.env.test`）与 H5 不启用远程版本路由，始终直连构建期指定的地址。
+
 ### 2. Deploy the API
 
 From the repository root:

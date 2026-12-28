@@ -1,5 +1,5 @@
 import { publicAgentOrTeamJob } from '../job/job-publication';
-import { PUBLIC_PROFILE_WHERE } from '../../common/utils/profile-visibility';
+import { PUBLIC_PROFILE_WHERE, PUBLIC_TEAM_WHERE } from '../../common/utils/profile-visibility';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { FavoriteTargetType, SaveFavoriteDto } from './dto/save-favorite.dto';
@@ -27,14 +27,14 @@ export class FavoriteService {
       return;
     }
 
-    const item = await this.prisma.teamProfile.findUnique({ where: { id: targetId, ...PUBLIC_PROFILE_WHERE } });
+    const item = await this.prisma.teamProfile.findUnique({ where: { id: targetId, ...PUBLIC_TEAM_WHERE } });
     if (!item) throw new NotFoundException('Team not found');
   }
 
   private async getTargetSummary(targetType: FavoriteTargetType, targetId: number, includeAgent: boolean): Promise<FavoriteTargetSummary | null> {
     if (targetType === 'job') {
       const job = await this.prisma.job.findUnique({
-        where: { id: targetId, ...(includeAgent ? publicAgentOrTeamJob() : { agentId: null }) },
+        where: { id: targetId, ...publicAgentOrTeamJob(includeAgent) },
         include: { team: { select: { teamName: true } }, agent: { select: { name: true } } },
       });
       return job && !job.deletedAt ? { id: job.id, title: job.title, subtitle: job.agent?.name || job.team?.teamName } : null;
@@ -49,7 +49,7 @@ export class FavoriteService {
     }
 
     const team = await this.prisma.teamProfile.findUnique({
-      where: { id: targetId, ...PUBLIC_PROFILE_WHERE },
+      where: { id: targetId, ...PUBLIC_TEAM_WHERE },
       select: { id: true, teamName: true, locationCity: true, locationProvince: true },
     });
     return team ? { id: team.id, title: team.teamName, subtitle: team.locationCity || team.locationProvince } : null;

@@ -1,3 +1,4 @@
 export default definePageConfig({
-  navigationBarTitleText: '客服与联系',
+  navigationBarTitleText: '关注与联系',
+  navigationBarBackgroundColor: '#faf7ef',
 })

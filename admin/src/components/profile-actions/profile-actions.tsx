@@ -14,18 +14,16 @@ interface ProfileActionsProps {
   onAction: (action: AuditAction, reason?: string) => void | Promise<void>
   /** Open the edit form. */
   onEdit?: () => void
-  onBack: () => void
 }
 
 /**
- * Status-aware moderation action bar shared by the player/team audit detail pages.
+ * Status-aware moderation action bar shared by the profile audit detail pages.
  * - 0 待审核: 通过 / 驳回 / 下架
  * - 1 已通过: 下架 / 驳回
  * - 2 已驳回: 通过 / 下架
  * - 3 已下架: 重新上架；用户重提后可通过或驳回
- * 编辑 and 返回 are always available.
  */
-export default function ProfileActions({ auditStatus, takedownReviewPending, onAction, onEdit, onBack }: ProfileActionsProps) {
+export default function ProfileActions({ auditStatus, takedownReviewPending, onAction, onEdit }: ProfileActionsProps) {
   const [pending, setPending] = useState<AuditAction | null>(null)
   const [reason, setReason] = useState('')
 
@@ -60,7 +58,6 @@ export default function ProfileActions({ auditStatus, takedownReviewPending, onA
           <Button type="primary" onClick={() => onAction('approve')}>{takedownReviewPending ? '通过并上架' : '重新上架'}</Button>
         )}
         {auditStatus !== 3 && <Button danger onClick={() => openReason('takedown')}>下架</Button>}
-        <Button onClick={onBack}>返回</Button>
       </Space>
 
       <Modal

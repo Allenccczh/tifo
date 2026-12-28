@@ -15,7 +15,6 @@ import { getProfileViewsUnreadCount } from '@/services/profile-view.service'
 import * as authService from '@/services/auth.service'
 import { executeWithLoading } from '@/utils/toast'
 import { getErrorMessage } from '@/utils/error'
-import { resumeMatchDetail } from '@/utils/match-detail-route'
 import { resumeProfileReview } from '@/utils/profile-review-route'
 import { UserType } from '@/types'
 import type { PlayerProfile, TeamProfile, LoginResponse, MembershipNotificationCounts } from '@/types'
@@ -215,7 +214,7 @@ export default function ProfilePage() {
   }
 
   const continueAfterLogin = () => {
-    if (!resumeMatchDetail() && !resumeProfileReview()) promptRoleCreation()
+    if (!resumeProfileReview()) promptRoleCreation()
   }
 
   const handleLoginSuccess = (res: LoginResponse, offerAvatar = false) => {
