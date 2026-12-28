@@ -118,8 +118,8 @@ export function modelDraft(raw: string, dict: { id: number; name: string }[], re
       if (
         ['number', 'digit', 'count'].includes(f.type) &&
         /^[1-9]\d{0,6}$/.test(v) &&
-        (k === 'height' ? q.replace(/(\d)\s+(?=\d)/g, '$1') : q).match(/\d+/g)?.includes(v) &&
-        +v <= (k === 'headcount' ? 255 : /height|weight/.test(k) ? 300 : 9999999)
+        q.match(/\d+/g)?.includes(v) &&
+        +v <= (k === 'headcount' ? 255 : k === 'weightMax' ? 300 : 9999999)
       )
         x = v
       if (k === 'headcount' && v === '若干人' && q.includes('若干')) x = v
@@ -132,7 +132,7 @@ export function modelDraft(raw: string, dict: { id: number; name: string }[], re
         (!/招募|招收|引进|录取|签约/.test(q) || /参加试训|试训人数|到场|名额|参训/.test(q))) ||
       (/^(pay|salaryMin|salaryMax|unit)$/.test(k) &&
         (!/薪|工资|待遇|报酬/.test(q) || /试训费|食宿|交通/.test(q))) ||
-      (k === 'height' && /放宽|优先/.test(q)) ||
+
       (k === 'events' && /经历|履历/.test(q)) ||
       (k === 'deadline' && !/截止|有效|长期/.test(q)) ||
       (/Level$/.test(k) &&

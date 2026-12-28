@@ -59,7 +59,7 @@ export default function Details({ job: j, preview = false }: { job: Values; prev
         ['属地要求', [...(r.local || []), ...(r.localArea || []), r.localNote], r.localLevel],
         ['足球履历', labels(r, 'career'), r.careerLevel],
         ['合同状态', [r.contract === '其他' ? '' : r.contract, r.contractNote]],
-        ...items(1, ['height', 'weightMin', 'weightMax', 'foot']),
+        ...items(1, ['weightMax', 'foot']),
         ['球员能力要求', j.requirements],
       ],
     ],

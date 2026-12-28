@@ -2,6 +2,13 @@ import { BadRequestException } from '@nestjs/common'
 import { validate } from '../../../../shared/recruitment'
 
 export function checkRecruitment(data: Record<string, any>, previous: Record<string, any> = {}) {
+  if (data.recruitment && typeof data.recruitment === 'object') {
+    for (const key of ['height','weightMin']) {
+      const original = previous.recruitment?.[key]
+      if (original !== undefined) data.recruitment[key] = original
+      else delete data.recruitment[key]
+    }
+  }
   const merged = { ...previous, ...data }
   if (data.recruitment === null) throw new BadRequestException('招募信息不能为空')
   if (!merged.recruitment) {

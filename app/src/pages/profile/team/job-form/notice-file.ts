@@ -66,6 +66,7 @@ export async function readNotice(
   active: () => boolean,
   ai = false,
   mac = false,
+  selected?: { tempFilePath: string; size: number },
 ) {
   const reader = process.env.TARO_APP_RECRUIT_READER
   const desktop =
@@ -86,20 +87,23 @@ export async function readNotice(
   }
   status('正在选择' + type)
   const file =
-    type === '图片'
+    selected ||
+    (type === '图片'
       ? (await Taro.chooseMedia({ count: 1, mediaType: ['image'], sizeType: ['original'] })).tempFiles[0]
-      : (await Taro.chooseMessageFile({ count: 1, type: 'file', extension: ['pdf'] })).tempFiles[0]
+      : (await Taro.chooseMessageFile({ count: 1, type: 'file', extension: ['pdf'] })).tempFiles[0])
   if (!active()) return ''
   if (!file || file.size > 10485760) throw Error('请选择不超过 10 MB 的文件')
   const path = 'tempFilePath' in file ? file.tempFilePath : file.path
   status('正在确认读取文件')
-  const answer = await Taro.showModal({
-    title: '识别招募公告',
-    content:
-      (desktop ? '文件仅在这台 Mac 上识别。' : '文件将发送到找踢测试服识别。') +
-      '请仅使用已授权、脱敏的 JPG、PNG 或 1–8 页 PDF。',
-    confirmText: '开始识别',
-  })
+  const answer = selected
+    ? { confirm: true }
+    : await Taro.showModal({
+        title: '识别招募公告',
+        content:
+          (desktop ? '文件仅在这台 Mac 上识别。' : '文件将发送到找踢测试服识别。') +
+          '请仅使用已授权、脱敏的 JPG、PNG 或 1–8 页 PDF。',
+        confirmText: '开始识别',
+      })
   if (!answer.confirm || !active()) return ''
   status('正在读取文件…')
   let source: unknown

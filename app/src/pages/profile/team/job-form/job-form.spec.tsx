@@ -8,7 +8,7 @@ const flags = vi.hoisted(() => ({ edit: false }))
 vi.mock('@tarojs/taro', () => ({
   default: {
     pageScrollTo: vi.fn(),
-    getDeviceInfo: () => ({ platform: "devtools" }),
+    getDeviceInfo: () => ({ platform: 'devtools' }),
     showModal: async () => ({ confirm: true }),
     request: vi.fn(),
     setNavigationBarTitle: vi.fn(),
@@ -24,7 +24,8 @@ vi.mock('@tarojs/taro', () => ({
     }, []),
 }))
 vi.mock('@tarojs/components', () => ({
-  View: 'div', ScrollView: 'div',
+  View: 'div',
+  ScrollView: 'div',
   Text: 'span',
   Image: 'img',
   Input: ({ value, onInput, placeholder }: any) => (
@@ -48,10 +49,10 @@ vi.mock('@tarojs/components', () => ({
   ),
 }))
 vi.mock('@nutui/nutui-react-taro', () => ({
-  Cell: ({extra,onClick}: any) => <div onClick={onClick}>{extra}</div>,
-  Popup: ({visible,children}: any) => visible ? children : null,
-  Radio: ({children,onChange}: any) => <span onClick={onChange}>{children}</span>,
-  Button: ({children,onClick}: any) => <span onClick={onClick}>{children}</span>,
+  Cell: ({ extra, onClick }: any) => <div onClick={onClick}>{extra}</div>,
+  Popup: ({ visible, children }: any) => (visible ? children : null),
+  Radio: ({ children, onChange }: any) => <span onClick={onChange}>{children}</span>,
+  Button: ({ children, onClick }: any) => <span onClick={onClick}>{children}</span>,
 }))
 vi.mock('@/utils/guestGuard', () => ({ useGuestGuard: () => ({ checkGuest: async () => false }) }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => false }))
@@ -132,7 +133,8 @@ it('five basic fields, automatic expansion, preview, return and local creation',
   expect(createJob).toHaveBeenCalledWith(
     expect.objectContaining({
       positions: [],
-      locationProvince: '广东省', locationCity: '',
+      locationProvince: '广东省',
+      locationCity: '',
       headcount: 0,
       title: '周末招募',
       recruitment: expect.objectContaining({ anyPosition: true, fee: '免费试训' }),
@@ -164,7 +166,7 @@ it('只填空项、逐项核对冲突，解析失败保留手填内容', async (
     })
   await type('公开试训公告\n薪资待遇：面议')
   await click('识别并填入')
-  expect(box.textContent).toContain('AI已为您填写1项信息')
+  expect(box.textContent).toContain('已为您填写 1 项招募信息')
   expect(box.querySelector('input')!.value).toBe('编辑测试')
   await click('保留原值')
   await click('采用识别值')
@@ -182,7 +184,7 @@ it('本机模型失败后能降级，重试成功展示用量，保留手填值�
   const before = vi.mocked(createJob).mock.calls.length
   const { box, click, root } = await mount()
   try {
-    await click('OCR ＋ 大模型')
+    await click('开发调试')
     await click('粘贴文字')
     const raw = '公开试训公告'
     await act(async () => {
@@ -203,9 +205,12 @@ it('本机模型失败后能降级，重试成功展示用量，保留手填值�
     await click('OCR ＋ 大模型')
     vi.mocked(Taro.request).mockResolvedValueOnce({
       statusCode: 200,
-      data: { model: 'fixture', tokens: 39, cost: 0.02, items: [
-        { key:'title', value:raw, quote:raw, uncertain:false },
-      ] },
+      data: {
+        model: 'fixture',
+        tokens: 39,
+        cost: 0.02,
+        items: [{ key: 'title', value: raw, quote: raw, uncertain: false }],
+      },
     } as any)
     await click('识别并填入')
     expect(box.textContent).toContain('fixture · Token 39')
@@ -216,4 +221,39 @@ it('本机模型失败后能降级，重试成功展示用量，保留手填值�
     vi.unstubAllEnvs()
     await act(async () => root.unmount())
   }
+})
+it('完整公告自动预览且不提交', async () => {
+  const before = vi.mocked(createJob).mock.calls.length
+  const { box, click, root } = await mount()
+  await click('粘贴文字')
+  await act(async () => {
+    const el = box.querySelector('textarea')!
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+      el,
+      '春季公开试训公告\n招募人数：2人\n场上位置：中锋\n所在地区：全国',
+    )
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await click('识别并填入')
+  expect(box.textContent).toContain('返回编辑')
+  expect(createJob).toHaveBeenCalledTimes(before)
+  await act(async () => root.unmount())
+})
+it('手动预览列出五项并定位', async () => {
+  const { box, click, root } = await mount()
+  await click('预览招募')
+  expect(box.querySelectorAll('.smart-invalid')).toHaveLength(5)
+  await click('立即补充')
+  expect(Taro.pageScrollTo).toHaveBeenCalledWith(expect.objectContaining({ selector: '#field-title' }))
+  await act(async () => root.unmount())
+})
+it('定位时展开试训栏目', async () => {
+  const { box, click, root } = await mount()
+  await click('公开试训')
+  await click('指定日期范围')
+  await click('试训安排')
+  await click('预览招募')
+  await click('试训开始 ›')
+  expect(box.querySelector('#field-start.smart-invalid')).toBeTruthy()
+  await act(async () => root.unmount())
 })

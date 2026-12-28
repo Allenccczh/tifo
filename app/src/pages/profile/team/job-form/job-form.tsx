@@ -17,7 +17,8 @@ import {
   stages,
   toJob,
   fromJob,
-  checkForm,
+  formIssues,
+  fields,
   today,
   type Values,
   type Field,
@@ -153,7 +154,26 @@ export default function TeamJobFormPage() {
       fail((e as Error).message || '加载失败')
     }
   })
+  const [checking, check] = useState(false)
+  const [needsReview, reviewNotice] = useState(false)
+  const [noticeCount, countNotice] = useState<number>()
+  const [remote, remoteError] = useState<Record<string, string>>({})
+  const errors = checking ? { ...formIssues(v), ...remote } : {}
+  const problems = fields.filter((f) => f.when(v) && errors[f.key])
+  function locate(key: string) {
+    show(false)
+    const section = sections.findIndex((s) => s.fields.some((f) => f.key === key))
+    expand((prev) => (prev.includes(section) ? prev : [...prev, section]))
+    const scroll = () => Taro.pageScrollTo({ selector: '#field-' + key, duration: 200 })
+    if (Taro.nextTick) Taro.nextTick(scroll)
+    else scroll()
+  }
   function edit(k: string, x: any) {
+    remoteError((prev) => {
+      const next = { ...prev }
+      delete next[k]
+      return next
+    })
     warn()
     if (k === 'kind')
       expand((a) => (x === '公开试训' ? (a.includes(2) ? a : [...a, 2]) : a.filter((n) => n !== 2)))
@@ -194,7 +214,9 @@ export default function TeamJobFormPage() {
     }
     if (k === 'area')
       return (
-        <CoveragePicker cell label="所在地"
+        <CoveragePicker
+          cell
+          label="所在地"
           value={{ locationProvince: x?.[0], locationCity: x?.[1] }}
           onConfirm={(province, city) => put(city ? [province, city] : [province])}
         />
@@ -276,9 +298,15 @@ export default function TeamJobFormPage() {
       Taro.showToast({ title: '请等待识别完成或取消识别', icon: 'none' })
       return
     }
-    const message = checkForm(v)
-    if (message) {
-      Taro.showToast({ title: message, icon: 'none', duration: 2500 })
+    check(true)
+    const issues = { ...formIssues(v), ...remote }
+    const first = fields.find((f) => f.when(v) && issues[f.key])
+    if (first) {
+      locate(first.key)
+      return
+    }
+    if (Object.keys(issues).length) {
+      Taro.showToast({ title: Object.values(issues)[0], icon: 'none' })
       return
     }
     if (isPreview || !preview) {
@@ -303,11 +331,23 @@ export default function TeamJobFormPage() {
       else Taro.redirectTo({ url: jobReviewSubmissionRoute(saved.id) })
     } catch (e) {
       if ((e as { statusCode?: number }).statusCode === 400) {
+        const msg = (e as Error).message || ''
+        const field = /locationProvince|locationCity|地区/.test(msg)
+          ? 'area'
+          : fields.find(
+              (f) => f.when(v) && (msg.includes(f.label) || new RegExp('\\b' + f.key + '\\b').test(msg)),
+            )?.key
+        if (field) {
+          remoteError({ [field]: msg })
+          locate(field)
+          return
+        }
         void Taro.showModal({
           title: '招募提交未通过',
-          content: (e as Error).message === 'property recruitment should not exist'
-            ? '当前服务端不支持新版招募字段 recruitment，请联系技术人员同步招募接口。表单已保留。'
-            : (e as Error).message || '请核对招募信息',
+          content:
+            (e as Error).message === 'property recruitment should not exist'
+              ? '当前服务端不支持新版招募字段 recruitment，请联系技术人员同步招募接口。表单已保留。'
+              : (e as Error).message || '请核对招募信息',
           showCancel: false,
         })
       } else Taro.showToast({ title: (e as Error).message || '保存失败', icon: 'none' })
@@ -320,6 +360,21 @@ export default function TeamJobFormPage() {
     <View className="rf">
       <View style={{ display: preview ? 'none' : 'block' }}>
         <NoticeCard
+          reviewed={(count, pending) => {
+            countNotice(count)
+            reviewNotice(pending)
+          }}
+          complete={(patch, review) => {
+            check(true)
+            reviewNotice(review)
+            remoteError({})
+            countNotice(Object.keys(patch).length)
+            const next = { ...v, ...patch }
+            if (['contact', 'phone', 'email', 'wechat', 'methods', 'otherMethod'].some((k) => k in patch))
+              delete next.consent
+            if (!review && Object.keys(patch).length && !Object.keys(formIssues(next)).length) show(true)
+            Taro.pageScrollTo({ scrollTop: 0, duration: 0 })
+          }}
           onReading={setReading}
           form={v}
           dict={dict}
@@ -328,7 +383,7 @@ export default function TeamJobFormPage() {
             warn()
             set((prev) => {
               const next = { ...prev, ...patch }
-              if (['contact', 'phone', 'email', 'wechat', 'methods', 'otherMethod'].some(k => k in patch))
+              if (['contact', 'phone', 'email', 'wechat', 'methods', 'otherMethod'].some((k) => k in patch))
                 delete next.consent
               if (patch.trial && patch.trial !== '指定日期范围') delete next.end
               if (patch.trial === '另行通知') delete next.start
@@ -340,6 +395,30 @@ export default function TeamJobFormPage() {
           }}
         />
       </View>
+      {preview && noticeCount !== undefined && (
+        <View className="smart-summary">
+          AI 智能识别完成，已为您填写 {noticeCount} 项招募信息，请核对后发布。
+        </View>
+      )}
+      {!preview && checking && (
+        <View className="smart-summary">
+          {problems.length ? (
+            <View>
+              还有 {problems.length} 项信息需要补充或修正
+              {problems.map((f) => (
+                <View key={f.key} className="smart-error" onClick={() => locate(f.key)}>
+                  {f.label} ›
+                </View>
+              ))}
+              <View onClick={() => locate(problems[0].key)}>立即补充</View>
+            </View>
+          ) : needsReview ? (
+            '请核对橙色提示后预览'
+          ) : (
+            '信息已完善，可预览发布'
+          )}
+        </View>
+      )}
       {preview ? (
         <Details preview job={{ ...toJob(v), team, agent: agent ? { name: agent } : null }} />
       ) : (
@@ -374,7 +453,11 @@ export default function TeamJobFormPage() {
                 {open.includes(i) && (
                   <View>
                     {visible.map((f) => (
-                      <View key={f.key} className="rf-field">
+                      <View
+                        id={'field-' + f.key}
+                        key={f.key}
+                        className={errors[f.key] ? 'rf-field smart-invalid' : 'rf-field'}
+                      >
                         <View className="rf-line">
                           <Text>
                             {f.label}
@@ -387,6 +470,7 @@ export default function TeamJobFormPage() {
                           )}
                         </View>
                         {input(f)}
+                        {errors[f.key] && <View className="smart-error">{errors[f.key]}</View>}
                         {f.key === 'kind' && (
                           <View className="rf-hint">
                             球员招募：筛选球员档案后联系。公开试训：报名参加集中试训或选拔。

@@ -19,7 +19,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.headers.get('Origin') not in (None, 'http://' + host)):
             return self.send_error(403)
         recent[:] = [t for t in recent if time.monotonic() - t < 60]
-        if len(recent) >= 6:
+        if len(recent) >= 9:
             return self.send_error(429)
         recent.append(time.monotonic())
         self.connection.settimeout(15)

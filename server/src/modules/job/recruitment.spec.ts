@@ -52,3 +52,10 @@ it('allows explicit empty cities for broad coverage and rejects missing province
     expect(() => checkRecruitment({...base, locationProvince, recruitment:r})).toThrow()
   }
 })
+
+it('preserves legacy minima only from stored records',()=>{
+ const data={...base,recruitment:{...r,height:'188',weightMin:'75'}}
+ checkRecruitment(data,{recruitment:{height:'175'}})
+ expect(data.recruitment.height).toBe('175')
+ expect(data.recruitment.weightMin).toBeUndefined()
+})

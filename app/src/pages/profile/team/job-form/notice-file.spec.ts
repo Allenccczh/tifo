@@ -36,3 +36,16 @@ it('sends original bytes to the AI reader and distinguishes a rejected connectio
     vi.unstubAllGlobals()
   }
 })
+it('maps model timeout without retrying the paid request', async () => {
+  vi.stubEnv('TARO_APP_RECRUIT_READER', 'desktop')
+  vi.mocked(Taro.getDeviceInfo).mockReturnValue({ platform: 'devtools' } as any)
+  const request = vi.fn((o) => o.fail({ errMsg: 'request:fail timeout' }))
+  vi.stubGlobal('wx', { request })
+  try {
+    const { analyzeNotice } = await import('./notice-file')
+    await expect(analyzeNotice('模拟公告', vi.fn())).rejects.toThrow('超时')
+    expect(request).toHaveBeenCalledTimes(1)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})

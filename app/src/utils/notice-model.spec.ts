@@ -13,7 +13,7 @@ it('does not merge trial participants, expenses or trial city into recruitment f
   expect(parse('salaryMin', '500', '试训费500元').values).toEqual({})
   expect(parse('area', ['江苏省', '南京市'], '试训地点南京市').values).toEqual({})
   expect(parse('careerLevel', '必须满足', '中甲经历优先').values).toEqual({})
-  expect(parse('height', '180', '身高180可放宽').values).toEqual({})
+  expect(()=>parse('height', '180', '身高180可放宽')).toThrow('没有可核对')
 })
 it('maps positions and asks for review', () => {
   expect(parse('positions', ['后腰'], '6号位1人').values.positions).toEqual([2])
@@ -33,7 +33,7 @@ it('保留年龄原文，拒绝推算出生日期和履历误填目标赛事', (
   expect(r.values.birth).toBeUndefined()
   expect(r.values.requirements).toBe(q)
   expect(parse('events', ['中乙'], '中乙联赛经历优先').values.events).toBeUndefined()
-  expect(parse('height', '175', '最低身高：1 7 5 厘米').values.height).toBe('175')
+  expect(()=>parse('height', '175', '最低身高：1 7 5 厘米')).toThrow('没有可核对')
 })
 
 it('uses explicit recruitment coverage and keeps trial locations separate', () => {

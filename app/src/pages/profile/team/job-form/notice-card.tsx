@@ -1,7 +1,8 @@
+import { mergePages } from './pages'
 import Taro from '@tarojs/taro'
 import { useEffect, useState, useRef } from 'react'
-import { View, Text, Textarea } from '@tarojs/components'
-import { extractNotice, label, missing } from '@/utils/notice-draft'
+import { View, Text, Image, Textarea } from '@tarojs/components'
+import { extractNotice, label } from '@/utils/notice-draft'
 import type { Values } from '@/utils/recruitment'
 import { modelDraft, type Analysis } from '@/utils/notice-model'
 import { analyzeNotice, isSimulator, readNotice, type Medium } from './notice-file'
@@ -12,11 +13,86 @@ type Props = {
   form: Values
   dict: { id: number; name: string }[]
   apply: (patch: Values) => void
+  complete: (patch: Values, review: boolean) => void
+  reviewed: (count: number, pending: boolean) => void
   warn: () => void
 }
-export default function NoticeCard({ onReading, form, dict, apply, warn }: Props) {
-  const testing = process.env.TARO_APP_RECRUIT_READER === 'desktop'
-  const [ai, mode] = useState(false)
+export default function NoticeCard({ onReading, form, dict, apply, warn, complete, reviewed }: Props) {
+  const testing = process.env.TARO_APP_RECRUIT_READER === 'desktop' && isSimulator()
+  const [ai, mode] = useState(testing)
+  const [debug, debugging] = useState(false)
+  const [pics, photos] = useState<{ tempFilePath: string; size: number }[]>([])
+  const [step, phase] = useState(0)
+  async function choose() {
+    try {
+      const r = await Taro.chooseMedia({
+        count: 9 - pics.length,
+        mediaType: ['image'],
+        sizeType: ['original'],
+      })
+      if (r.tempFiles.some((f) => f.size > 10485760)) throw Error()
+      photos([...pics, ...r.tempFiles].slice(0, 9))
+      fail('')
+    } catch (e) {
+      if (!/cancel/i.test((e as any)?.errMsg || '')) fail('请选择每张不超过 10 MB 的图片')
+    }
+  }
+  async function batch() {
+    if (progress || !pics.length) return
+    if (
+      source.trim() &&
+      !(
+        await Taro.showModal({ title: '重新导入公告？', content: '成功读取后替换核对区原文，保留已填表单。' })
+      ).confirm
+    )
+      return
+    const ok = await Taro.showModal({
+      title: '合并识别公告',
+      content: testing
+        ? '仅在本机提取文字，请使用已授权的脱敏材料。'
+        : '仅上传已授权的脱敏图片进行文字识别。',
+    })
+    if (!ok.confirm) return
+    const id = ++epoch.current,
+      active = () => epoch.current === id
+    phase(0)
+    onReading(true)
+    fail('')
+    retry(undefined)
+    try {
+      const parts: string[] = []
+      for (const pic of pics) {
+        status('读取第 ' + (parts.length + 1) + ' / ' + pics.length + ' 张')
+        parts.push(
+          await readNotice(
+            '图片',
+            () => {},
+            (fn) => {
+              abort.current = fn
+            },
+            active,
+            ai,
+            false,
+            pic,
+          ),
+        )
+        if (!active()) return
+      }
+      const raw = mergePages(parts)
+      text(raw)
+      edit(true)
+      total(undefined)
+      offer(false)
+      if (!ai) await run(raw)
+    } catch (e) {
+      if (active()) fail(e instanceof Error ? e.message : '读取失败，请重试')
+    } finally {
+      if (active()) {
+        status('')
+        onReading(false)
+      }
+    }
+  }
   const [stats, report] = useState('')
   const [fallback, offer] = useState(false)
   const [fold, toggle] = useState(false)
@@ -41,7 +117,8 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
   async function run(raw: string, started = Date.now(), smart = ai) {
     offer(false)
     report('')
-    if (!smart) return extract(raw, started)
+    phase(1)
+    if (!smart && !raw.trim().startsWith('{')) return extract(raw, started)
     const id = ++epoch.current
     fail('')
     total(undefined)
@@ -62,7 +139,14 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
           return extract(packet.source, started, packet.analysis, true)
         }
       }
+      if (!smart) return extract(raw, started)
       if (!isSimulator()) throw Error('当前仅支持 Mac 模拟器直连。可粘贴本机网页导出的结果。')
+      mergePages([raw])
+      try {
+        extractNotice(raw, dict)
+      } catch (e) {
+        if (/多支球队|多组时间/.test((e as Error).message)) throw e
+      }
       const ok = await Taro.showModal({
         title: '使用大模型识别？',
         content:
@@ -70,12 +154,14 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
         confirmText: '确认调用',
       })
       if (id !== epoch.current || !ok.confirm) return
+      phase(2)
       status('正在智能分析招募信息……')
       started = Date.now()
       const result = await analyzeNotice(raw, (fn) => {
         abort.current = fn
       })
       if (id === epoch.current) {
+        phase(3)
         status('正在自动填写招募表单……')
         if (id === epoch.current) extract(raw, started, result)
       }
@@ -153,6 +239,7 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
         else Object.assign(patch, update)
       }
       apply(patch)
+      complete(patch, !!(warnings.length || conflicts.length))
       total(Object.keys(patch).length)
       review(warnings)
       queue(conflicts)
@@ -178,6 +265,7 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
     onReading(true)
     fail('')
     retry(mac ? undefined : type)
+    phase(0)
     let stage = '选择文件'
     try {
       const raw = await readNotice(
@@ -209,7 +297,7 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
             ? '选择已取消'
             : e instanceof Error && !/fail|network|request/i.test(e.message)
               ? e.message
-              : stage + '失败，请用本机网页识别，再通过粘贴文字导入识别包。',
+              : stage + '失败，请重试或粘贴文字。',
         )
     } finally {
       if (active()) {
@@ -231,19 +319,24 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
           )
           .join('、')
       : value
-  const needed = missing(form)
+
   return (
     <View className="notice-ai">
-      <View className="notice-ai__top" onClick={() => toggle(!fold)}>
+      <View className="notice-ai__top" onClick={() => !progress && toggle(!fold)}>
         <View>
-          <Text className="notice-ai__star">✦</Text> AI智能发布
+          <Text className="notice-ai__star">✦</Text> AI 智能发布
         </View>
         <Text className="notice-ai__fold">{fold ? '展开 ＋' : '收起 －'}</Text>
       </View>
       {!fold && (
         <>
-          <View className="notice-ai__sub">已有招募公告？上传后自动填写招募信息。</View>
+          <View className="notice-ai__sub">上传已有招募公告，AI 自动为您填写招募信息。</View>
           {testing && (
+            <Text className="notice-ai__small" onClick={() => debugging(!debug)}>
+              开发调试
+            </Text>
+          )}
+          {testing && debug && (
             <View className="notice-ai__tools">
               {[false, true].map((smart) => (
                 <View
@@ -251,7 +344,7 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
                   className="notice-ai__mode"
                   style={{
                     background: smart === ai ? '#d9f791' : 'transparent',
-                    color: smart === ai ? '#103b30' : 'white',
+                    color: smart === ai ? '#103b30' : '#235740',
                   }}
                   onClick={() => {
                     if (progress || ai === smart) return
@@ -269,31 +362,69 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
             </View>
           )}
           <View className="notice-ai__tools">
-            <View className="notice-ai__action" onClick={() => file('图片')}>
+            <View className="notice-ai__action" onClick={() => !progress && pics.length < 9 && choose()}>
               上传图片
             </View>
             <View className="notice-ai__action" onClick={() => file('PDF')}>
-              上传PDF
+              上传文件
             </View>
             <View className="notice-ai__action" onClick={() => !progress && edit(true)}>
               粘贴文字
             </View>
           </View>
-          {process.env.TARO_APP_RECRUIT_READER === 'desktop' && isSimulator() && (
-            <View className="notice-ai__tools">
-              <View className="notice-ai__action" onClick={() => file('PDF', true)}>
-                Mac 本机选文件（PDF / 图片）
+          {!!pics.length && !progress && (
+            <View>
+              {pics.map((p, i) => (
+                <View className="notice-ai__tools" key={i}>
+                  <Image
+                    style={{ width: '56px', height: '52px' }}
+                    mode="aspectFill"
+                    src={p.tempFilePath}
+                    onClick={() =>
+                      Taro.previewImage({ current: p.tempFilePath, urls: pics.map((x) => x.tempFilePath) })
+                    }
+                  />
+                  <Text>第 {i + 1} 张</Text>
+                  {i > 0 && (
+                    <Text
+                      onClick={() => {
+                        const a = pics.slice()
+                        a.splice(i, 1)
+                        a.splice(i - 1, 0, p)
+                        photos(a)
+                      }}
+                    >
+                      上移
+                    </Text>
+                  )}
+                  <Text onClick={() => photos(pics.filter((_, j) => i !== j))}>删除</Text>
+                </View>
+              ))}
+              <View className="notice-ai__tools">
+                {pics.length < 9 && <Text onClick={choose}>＋ 继续添加</Text>}
+                <View className="notice-ai__action" onClick={batch}>
+                  识别图片（{pics.length}/9）
+                </View>
               </View>
             </View>
           )}
-          <View className="notice-ai__small">
-            {ai
-              ? 'Mac 本机服务 · 请先核对并脱敏，再确认调用'
-              : '文字按规则提取 · 文件识别需 OCR · 仅生成草稿'}
-          </View>
+          {testing && debug && (
+            <View className="notice-ai__action" onClick={() => file('PDF', true)}>
+              Mac 本机选文件（PDF / 图片）
+            </View>
+          )}
           {!!progress && (
-            <View>
-              {progress}　
+            <View className="smart-progress">
+              AI 正在为您整理招募信息
+              {['正在读取招募公告', '正在提取招募条件', '正在识别赛事及球员要求', '正在生成招募信息'].map(
+                (t, i) => (
+                  <View key={t} className={i === step ? 'running' : i > step ? 'waiting' : ''}>
+                    {i < step ? '✓ ' : i === step ? '◉ ' : '○ '}
+                    {t}
+                  </View>
+                ),
+              )}
+              {progress.startsWith('读取第') ? progress : ''}
               <Text
                 onClick={() => {
                   cancel()
@@ -308,7 +439,12 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
           )}
           {!!error && (
             <View className="notice-ai__alert">
-              {error}　{last && <Text onClick={() => file(last)}>重试</Text>}
+              {testing
+                ? error
+                : /不同球队|分开上传|取消|手动|未提取/.test(error)
+                  ? error
+                  : '识别失败，请重试或粘贴公告文字。'}
+              　{last && <Text onClick={() => file(last)}>重试</Text>}
             </View>
           )}
           {fallback && !progress && (
@@ -327,7 +463,7 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
               <Textarea
                 className="notice-ai__text"
                 maxlength={20000}
-                placeholder="粘贴单支球队的公告或导出的 JSON"
+                placeholder="粘贴一份招募公告，核对后开始识别"
                 value={source}
                 onInput={(e) => {
                   warn()
@@ -354,13 +490,24 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
               核对原文 / 重新识别　›
             </View>
           )}
-          {count !== undefined && (
+          {count !== undefined && !progress && (
             <View className="notice-ai__result">
-              {testing && <View>{stats}</View>}
-              AI已为您填写{count}项信息，还有{needed.length}项需要补充。
-              {!!needed.length && <View>缺少必填项：{needed.map(label).join('、')}</View>}
+              {testing && debug && <View>{stats}</View>}
+              AI 智能识别完成，已为您填写 {count} 项招募信息。
+              {!!notes.length && (
+                <View
+                  onClick={() => {
+                    review([])
+                    reviewed(count, !!pending.length)
+                  }}
+                >
+                  已核对提示 ✓
+                </View>
+              )}
               {notes.map((note) => (
-                <View key={note}>{note}</View>
+                <View className="notice-ai__alert" key={note}>
+                  {note}
+                </View>
               ))}
               {pending.map((patch) => (
                 <View className="notice-ai__compare" key={Object.keys(patch).join()}>
@@ -372,7 +519,10 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
                   <View className="notice-ai__tools">
                     <View
                       className="notice-ai__action"
-                      onClick={() => queue(pending.filter((x) => x !== patch))}
+                      onClick={() => {
+                        queue(pending.filter((x) => x !== patch))
+                        reviewed(count, pending.length > 1 || !!notes.length)
+                      }}
                     >
                       保留原值
                     </View>
@@ -381,6 +531,7 @@ export default function NoticeCard({ onReading, form, dict, apply, warn }: Props
                       onClick={() => {
                         apply(patch)
                         total(count + Object.keys(patch).length)
+                        reviewed(count + Object.keys(patch).length, pending.length > 1 || !!notes.length)
                         queue(pending.filter((x) => x !== patch))
                       }}
                     >

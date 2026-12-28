@@ -47,6 +47,7 @@ export function fromJob(j: Values): Values {
 }
 export function toJob(v: Values) {
   const r: Values = {}
+  for (const key of ['height','weightMin']) if (v[key] != null) r[key] = v[key]
   for (const f of fields) {
     const x = v[f.key]
     if (!standard.includes(f.key) && f.when(v) && x?.length) r[f.key] = typeof x === 'string' ? x.trim() : x
@@ -73,6 +74,13 @@ export function toJob(v: Values) {
     requirements: v.requirements?.trim() || null,
     recruitment: r,
   }
+}
+export function formIssues(v:Values) {
+  const errors:Record<string,string>={}
+  const job=toJob(v)
+  validate(job,errors)
+  if(v.start && job.deadline && job.deadline>v.start) errors.deadline='报名截止日期不能晚于试训开始日期'
+  return errors
 }
 export function checkForm(v: Values) {
   const job = toJob(v)

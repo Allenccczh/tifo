@@ -10,4 +10,4 @@ export const sections: { name: string; fields: Field[] }[]
 export const fields: Field[], standard: string[], materials: string[], levels: string[], stages: string[]
 export function state(job: Values, time?: number): string
 export function today(time?: number): string
-export function validate(job: Values): string
+export function validate(job: Values, issues?: Record<string,string>): string
