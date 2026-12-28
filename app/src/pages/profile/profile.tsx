@@ -240,8 +240,14 @@ export default function ProfilePage() {
 
   const handleGetPhoneNumber = async (e: GetPhoneNumberEvent) => {
     if (!checkAgreement()) return
-    if (e.detail.errMsg && e.detail.errMsg.indexOf('ok') === -1) {
-      Taro.showToast({ title: '授权已取消，可使用手机号密码登录', icon: 'none' })
+    const { errMsg = '', errno } = e.detail as typeof e.detail & { errno?: number | string }
+    if (String(errno) === '112' || /privacy agreement/i.test(errMsg)) {
+      Taro.showModal({ title: '手机号一键登录暂不可用', content: '当前小程序未声明手机号权限，请使用账号密码登录。', showCancel: false })
+      return
+    }
+    if (errMsg && errMsg.indexOf('ok') === -1) {
+      const title = /deny|denied|cancel/i.test(errMsg) ? '授权已取消，可使用手机号密码登录' : '获取手机号失败，请使用账号密码登录'
+      Taro.showToast({ title, icon: 'none' })
       return
     }
     if (!e.detail.code) {

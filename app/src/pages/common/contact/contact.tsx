@@ -83,6 +83,7 @@ export const formatCopyToast = (channel: Pick<ContactChannel, 'copyValue' | 'cop
   `已复制 ${channel.copyValue}，请到${channel.copyHint}`
 
 export default function ContactPage() {
+  const [manualCopy, setManualCopy] = useState('')
   const [activeQr, setActiveQr] = useState<ContactChannel | null>(null)
   const [qrOpen, setQrOpen] = useState(false)
 
@@ -94,9 +95,11 @@ export default function ContactPage() {
   const copyChannel = async (channel: ContactChannel) => {
     try {
       await Taro.setClipboardData({ data: channel.copyValue })
+      setManualCopy('')
       Taro.showToast({ title: formatCopyToast(channel), icon: 'none', duration: 2500 })
     } catch {
-      Taro.showToast({ title: '复制失败，请手动搜索账号', icon: 'none' })
+      setManualCopy(channel.copyValue)
+      Taro.showToast({ title: '复制失败，请长按账号复制', icon: 'none' })
     }
   }
 
@@ -168,6 +171,10 @@ export default function ContactPage() {
           ))}
         </View>
 
+        {manualCopy && <View className='contact-card'>
+          <Text>请长按下方文字复制</Text>
+          <View><Text userSelect>{manualCopy}</Text></View>
+        </View>}
         <Text className='contact-tip'>复制后，前往对应平台搜索</Text>
       </View>
 

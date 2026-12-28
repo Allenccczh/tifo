@@ -148,6 +148,7 @@ describe('ContactPage', async () => {
     await render()
     await act(async () => { findButton('复制微信号').click() })
     await flush()
-    expect(showToastMock).toHaveBeenCalledWith({ title: '复制失败，请手动搜索账号', icon: 'none' })
+    expect(container.textContent).toContain('请长按下方文字复制' + ASSISTANT_CHANNEL.copyValue)
+    expect(showToastMock).toHaveBeenCalledWith({ title: '复制失败，请长按账号复制', icon: 'none' })
   })
 })
