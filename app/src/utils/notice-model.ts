@@ -1,5 +1,5 @@
 import { fields, levels, stages, today, type Values } from './recruitment'
-import { label, extractNotice } from './notice-draft'
+import { label, extractNotice, parseNoticeArea } from './notice-draft'
 import { citiesByProvince } from '@/data/regions'
 
 type Item = { key: string; value: any; quote: string; uncertain: boolean }
@@ -76,7 +76,8 @@ export function modelDraft(raw: string, dict: { id: number; name: string }[], re
     } else if (
       k === 'area' && strings && !/试训|报到|集合/.test(q) && v.length >= 1 && v.length <= 2
     ) {
-      const area = extractNotice(/^(球队所在地|所在地区|所在城市)[：:]/.test(q) ? q : '所在地区：' + q, dict).values.area
+      const location = q.replace(/\s/g, '').replace(/^(球队所在地|所在地区|所在城市)[：:]/, '')
+      const area = parseNoticeArea(location)
       if (area && area[0] === v[0] && (area[1] === v[1] || (!area[1] && (!v[1] || v[1] === v[0])))) x = area
     } else if (
       f.type === 'region' && k !== 'area' &&

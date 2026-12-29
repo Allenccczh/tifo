@@ -18,6 +18,19 @@ function calendar(s: string, year = '') {
     : ''
 }
 
+// A single unrecognized location must not invalidate the rest of a notice.
+export function parseNoticeArea(area: string) {
+  const matches: string[][] = area === NATIONWIDE ? [[NATIONWIDE]] : []
+  for (const p of provinces) {
+    if (area === p || area === p + (isMunicipality(p) ? '全市' : '全省')) matches.push([p])
+    if (isMunicipality(p)) continue
+    for (const c of filterCitiesByProvince[p] || []) {
+      if ([p + c, c, p + c + '全市', c + '全市', p.replace(/省$/, '') + c].includes(area)) matches.push([p, c])
+    }
+  }
+  return matches.length === 1 ? matches[0] : undefined
+}
+
 export function extractNotice(raw: string, dict: { id: number; name: string }[], now = today()) {
   if (!raw.trim() || raw.length > 20000) throw Error('请提供 1–20000 字的招募公告')
   let text = raw.trim()
@@ -61,15 +74,8 @@ export function extractNotice(raw: string, dict: { id: number; name: string }[],
   else if (/球员招募|定向招募|招募球员|招募方式:球员招募/.test(s) && !/试训/.test(s)) v.kind = '球员招募'
   const area = get('所在地区|球队所在地|所在城市')
   if (area) {
-    const matches: string[][] = area === NATIONWIDE ? [[NATIONWIDE]] : []
-    for (const p of provinces) {
-      if (area === p || area === p + (isMunicipality(p) ? '全市' : '全省')) matches.push([p])
-      if (isMunicipality(p)) continue
-      for (const c of filterCitiesByProvince[p] || []) {
-        if ([p + c, c, p + c + '全市', c + '全市', p.replace(/省$/, '') + c].includes(area)) matches.push([p, c])
-      }
-    }
-    if (matches.length === 1) v.area = matches[0]
+    const coverage = parseNoticeArea(area)
+    if (coverage) v.area = coverage
     else warnings.push('所在地区需手动选择')
   }
   const season = s.match(/(20\d{2})赛季/)?.[1]

@@ -42,3 +42,17 @@ it('uses explicit recruitment coverage and keeps trial locations separate', () =
   }
   expect(parse('area',['广东省'],'试训地点：广东省').values.area).toBeUndefined()
 })
+
+it('复杂办公地址只需核对地区，不影响其他字段，也不受字段顺序影响', () => {
+  const quote = '地址：江西省赣州市定南县某镇训练基地办公室'
+  const items = [
+    { key: 'area', value: ['江西省', '赣州市'], quote, uncertain: false },
+    { key: 'headcount', value: '3', quote: '招募3人', uncertain: false },
+  ]
+  for (const ordered of [items, [...items].reverse()]) {
+    const draft = modelDraft(quote + '\n招募3人', [], { items: ordered, model: 'fixture', tokens: null, cost: null })
+    expect(draft.values.headcount).toBe('3')
+    expect(draft.values.area).toBeUndefined()
+    expect(draft.warnings.join('')).toContain('待确认')
+  }
+})
