@@ -141,7 +141,6 @@ export default function NoticeCard({ onReading, form, dict, apply, warn, complet
       }
       if (!smart) return extract(raw, started)
       if (!isSimulator()) throw Error('当前仅支持 Mac 模拟器直连。可粘贴本机网页导出的结果。')
-      mergePages([raw])
       try {
         extractNotice(raw, dict)
       } catch (e) {

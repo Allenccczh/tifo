@@ -1,3 +1,4 @@
+import { mixedNotice } from './notice-identity'
 import { provinces } from '@/data/regions'
 import { filterCitiesByProvince } from '@/data/filter-regions'
 import { isMunicipality, NATIONWIDE } from './region'
@@ -41,21 +42,8 @@ export function extractNotice(raw: string, dict: { id: number; name: string }[],
     if (unique(all).length > 1) multiple()
     return all[0] || ''
   }
-  if (
-    (s.match(/(?:试训时间|试训日期|选拔时间|球队名称|俱乐部名称)[:为]/g) || []).filter(
-      (x) => x.includes('时间') || x.includes('日期'),
-    ).length > 1 ||
-    /(?:第一|第1|A)(?:组|队|场|批)[\s\S]*?(?:第二|第2|B)(?:组|队|场|批)/.test(s) ||
-    (s.match(/[^\n，、。]{2,24}(?:足球俱乐部|足球队)(?:招募|公开|公告|\n|$)/g) || []).length > 1
-  )
-    multiple()
-  const team = get('球队名称|俱乐部名称|招募球队|球队:|队名:')
-  if (
-    /[、和与,，]/.test(team) ||
-    (s.match(/(?:队|俱乐部)[:：]/g) || []).length > 1 ||
-    (s.match(/(?:公告|简章|招募令)\s*$/gm) || []).length > 1
-  )
-    multiple()
+  if (mixedNotice(s)) throw Error('检测到多支球队或不同赛季，请核对原文并分开上传')
+  if (/(?:第一|第1|A)(?:组|队|场|批)[\s\S]*?(?:第二|第2|B)(?:组|队|场|批)/.test(s)) multiple()
   const title =
     get('招募标题|标题') ||
     text
