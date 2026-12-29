@@ -3,12 +3,13 @@ import Taro from '@tarojs/taro'
 import { useEffect, useState, useRef } from 'react'
 import { View, Text, Image, Textarea } from '@tarojs/components'
 import { extractNotice, label } from '@/utils/notice-draft'
-import type { Values } from '@/utils/recruitment'
+import { fields, type Values } from '@/utils/recruitment'
 import { modelDraft, type Analysis } from '@/utils/notice-model'
 import { analyzeNotice, isSimulator, readNotice, type Medium } from './notice-file'
 import './notice-card.scss'
 
 type Props = {
+  locate: (key: string) => void
   onReading: (reading: boolean) => void
   form: Values
   dict: { id: number; name: string }[]
@@ -17,7 +18,7 @@ type Props = {
   reviewed: (count: number, pending: boolean) => void
   warn: () => void
 }
-export default function NoticeCard({ onReading, form, dict, apply, warn, complete, reviewed }: Props) {
+export default function NoticeCard({ locate, onReading, form, dict, apply, warn, complete, reviewed }: Props) {
   const testing = process.env.TARO_APP_RECRUIT_READER === 'desktop' && isSimulator()
   const [ai, mode] = useState(testing)
   const [debug, debugging] = useState(false)
@@ -100,6 +101,8 @@ export default function NoticeCard({ onReading, form, dict, apply, warn, complet
   const [editing, edit] = useState(false)
   const [progress, status] = useState('')
   const [error, fail] = useState('')
+  const [sources, setSources] = useState<string[]>([])
+  const [opened, setOpened] = useState(false)
   const [notes, review] = useState<string[]>([])
   const [pending, queue] = useState<Values[]>([])
   const [count, total] = useState<number>()
@@ -192,7 +195,11 @@ export default function NoticeCard({ onReading, form, dict, apply, warn, complet
       const draft = result
         ? modelDraft(raw, dict, result)
         : { ...extractNotice(raw, dict), confirm: new Set<string>() }
-      const { values, warnings } = draft
+      const values: Values = { ...('suggestions' in draft ? draft.suggestions : {}), ...draft.values }
+      const evidence = draft.warnings.filter((w) => /依据：|原文补充：/.test(w))
+      const warnings = Array.from(new Set(draft.warnings.filter((w) => !evidence.includes(w))))
+      setSources(evidence)
+      setOpened(false)
       const timing = ((Date.now() - started) / 1000).toFixed(1) + ' 秒'
       report(
         result
@@ -212,6 +219,7 @@ export default function NoticeCard({ onReading, form, dict, apply, warn, complet
         conflicts: Values[] = []
       const current = latest.current
       const groups = [
+        ['local', 'localArea', 'localLevel', 'localNote'],
         ['trial', 'start', 'end'],
         ['methods', 'phone', 'email', 'wechat', 'contact'],
         ['visibility', 'venue', 'address'],
@@ -493,21 +501,6 @@ export default function NoticeCard({ onReading, form, dict, apply, warn, complet
             <View className="notice-ai__result">
               {testing && debug && <View>{stats}</View>}
               AI 智能识别完成，已为您填写 {count} 项招募信息。
-              {!!notes.length && (
-                <View
-                  onClick={() => {
-                    review([])
-                    reviewed(count, !!pending.length)
-                  }}
-                >
-                  已核对提示 ✓
-                </View>
-              )}
-              {notes.map((note) => (
-                <View className="notice-ai__alert" key={note}>
-                  {note}
-                </View>
-              ))}
               {pending.map((patch) => (
                 <View className="notice-ai__compare" key={Object.keys(patch).join()}>
                   {Object.keys(patch).map((k) => (
@@ -515,6 +508,8 @@ export default function NoticeCard({ onReading, form, dict, apply, warn, complet
                       {label(k)}：{display(k, form[k]) || '空'} → {display(k, patch[k])}
                     </View>
                   ))}
+                  {sources.filter(line => Object.keys(patch).some(k => line.startsWith(label(k) + '依据：')))
+                    .map((line, i) => <View key={i}>{line}</View>)}
                   <View className="notice-ai__tools">
                     <View
                       className="notice-ai__action"
@@ -523,7 +518,7 @@ export default function NoticeCard({ onReading, form, dict, apply, warn, complet
                         reviewed(count, pending.length > 1 || !!notes.length)
                       }}
                     >
-                      保留原值
+                      {Object.keys(patch).some(k => form[k]?.length) ? '保留原值' : '跳过'}
                     </View>
                     <View
                       className="notice-ai__action"
@@ -539,6 +534,27 @@ export default function NoticeCard({ onReading, form, dict, apply, warn, complet
                   </View>
                 </View>
               ))}
+              {notes.map((note) => {
+                const field = fields.find((f) => note.startsWith(f.label) && f.when(form))
+                return (
+                  <View className="notice-ai__alert" key={note}
+                    onClick={() => field && locate(field.key)}>
+                    {note}{field ? ' · 去选择或修改 ›' : ''}
+                  </View>
+                )
+              })}
+              {!!notes.length && (
+                <View className="notice-ai__action" onClick={() => {
+                  review([])
+                  reviewed(count, !!pending.length)
+                }}>已核对以上提示 ✓</View>
+              )}
+              {!!sources.length && (
+                <View onClick={() => setOpened(!opened)}>
+                  {opened ? '收起' : '查看'}原文依据（{sources.length}）
+                  {opened && sources.map((line, i) => <View key={i}>{line}</View>)}
+                </View>
+              )}
             </View>
           )}
         </>

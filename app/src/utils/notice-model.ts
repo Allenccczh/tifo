@@ -40,6 +40,8 @@ export function modelDraft(raw: string, dict: { id: number; name: string }[], re
   const values: Values = {},
     warnings: string[] = [],
     confirm = new Set<string>()
+  const tentative = new Set<string>()
+  const suggestions: Values = {}
   const hold = (k: string, q: string) => warnings.push(label(k) + '待确认：' + q)
   for (const { key: k, value: v, quote: q, uncertain } of result.items) {
     const f = fields.find((x) => x.key === k)
@@ -53,10 +55,13 @@ export function modelDraft(raw: string, dict: { id: number; name: string }[], re
     )
       continue
     if ((/^born|^birth/.test(k) && !/出生|年生/.test(q)) || (k === 'events' && /经历|履历/.test(q))) continue
-    if (uncertain !== false || result.items.filter((x) => x.key === k).length !== 1) {
+    if (k === 'deadline' && !/截止|有效|长期/.test(q)) continue
+    if (['area', 'venue'].includes(k) && /户籍|学籍|籍贯/.test(q)) continue
+    if (result.items.filter((x) => x.key === k).length !== 1) {
       hold(k, q)
       continue
     }
+    if (uncertain !== false) tentative.add(k)
     let x: any
     const strings =
       Array.isArray(v) &&
@@ -140,15 +145,53 @@ export function modelDraft(raw: string, dict: { id: number; name: string }[], re
         ((v === '必须满足' && /优先|放宽/.test(q)) || (v === '优先考虑' && !/优先/.test(q))))
     )
       x = undefined
+    // Only infer a choice from a verified quote. Broad roles require approval.
+    if (k === 'positions' && /门将|守门员/.test(q) && /后卫/.test(q) &&
+        /中场/.test(q) && /前锋/.test(q) && !/不招|除外|不含|仅限/.test(q)) {
+      x = ['位置不限']
+      tentative.add(k)
+    }
+    if (k === 'kind' && /选拔模式|集中选拔/.test(q)) {
+      x = '公开试训'
+      tentative.add(k)
+    }
+    if (k === 'title' && /^[一-龥A-Za-z0-9]{2,24}队$/.test(q)) {
+      x = q + '球员招募'
+      tentative.add(k)
+    }
+    const explicitLocal = k === 'local' && /^[一-龥]{2,15}户籍本土球员$/.test(q) && !/非|不限|排除/.test(q)
+    if (explicitLocal) {
+      x = ['本地户籍']
+      tentative.delete(k)
+    }
+    if (k === 'localArea' && /户籍/.test(q)) {
+      const place = q.split('户籍')[0].trim()
+      const matches = Object.entries(citiesByProvince).flatMap(([province, cities]) =>
+        cities.filter(city => city === place || (place.length >= 3 && place.endsWith('州') &&
+          city.endsWith('自治州') && city.startsWith(place.slice(0, -1)))).map(city => [province, city]))
+      if (matches.length === 1) {
+        x = matches[0]
+        tentative.add(k)
+      }
+    }
+    const direct =
+      (k === 'gear' && /^自备个人足球装备/.test(q) && !/无需|不必/.test(q)) ||
+      (k === 'trial' && /日期另行通知/.test(q)) ||
+      (['stay', 'traffic'].includes(k) && /^往返交通、住宿、餐饮\s*等[，,]均由个人自行承担/.test(q))
+    if (direct) {
+      x = k === 'gear' ? '球员自备' : k === 'trial' ? '另行通知' : '球员自理'
+      tentative.delete(k)
+    }
     if (x === undefined) {
       hold(k, q)
       continue
     }
     values[k] = x
     if (
+      tentative.has(k) ||
       sensitive.includes(k) ||
       f.type === 'materials' ||
-      (f.options.length && !(Array.isArray(x) ? x : [x]).every((t) => q.includes(t)))
+      (!direct && !explicitLocal && f.options.length && !(Array.isArray(x) ? x : [x]).every((t) => q.includes(t)))
     )
       confirm.add(k)
     warnings.push(label(k) + '依据：' + q)
@@ -226,5 +269,11 @@ export function modelDraft(raw: string, dict: { id: number; name: string }[], re
     confirm.add('methods')
   }
   if (!Object.keys(values).length && !warnings.length) throw Error('没有可核对的识别结果')
-  return { values, warnings, confirm }
+  for (const k of tentative) {
+    if (values[k] !== undefined && confirm.has(k)) {
+      suggestions[k] = values[k]
+      delete values[k]
+    }
+  }
+  return { values, warnings, confirm, suggestions }
 }

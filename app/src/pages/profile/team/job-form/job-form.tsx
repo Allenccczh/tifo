@@ -360,6 +360,7 @@ export default function TeamJobFormPage() {
     <View className="rf">
       <View style={{ display: preview ? 'none' : 'block' }}>
         <NoticeCard
+          locate={locate}
           reviewed={(count, pending) => {
             countNotice(count)
             reviewNotice(pending)

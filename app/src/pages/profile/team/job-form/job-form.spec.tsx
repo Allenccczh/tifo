@@ -203,18 +203,32 @@ it('本机模型失败后能降级，重试成功展示用量，保留手填值�
     await click('改用普通识别')
     expect(box.textContent).toContain('普通识别 ·')
     await click('OCR ＋ 大模型')
+    await act(async () => {
+      const el = box.querySelector('textarea')!
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(el, raw + '\n位置不限')
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+    })
     vi.mocked(Taro.request).mockResolvedValueOnce({
       statusCode: 200,
       data: {
         model: 'fixture',
         tokens: 39,
         cost: 0.02,
-        items: [{ key: 'title', value: raw, quote: raw, uncertain: false }],
+        items: [
+          { key: 'title', value: raw, quote: raw, uncertain: false },
+          { key: 'positions', value: ['位置不限'], quote: '位置不限', uncertain: true },
+        ],
       },
     } as any)
     await click('识别并填入')
     expect(box.textContent).toContain('fixture · Token 39')
+    await click('查看原文依据（2）')
     expect(box.textContent).toContain('招募标题依据')
+    expect(box.textContent).toContain('场上位置：空 → 位置不限')
+    await click('采用识别值')
+    expect(box.textContent).not.toContain('场上位置：空 → 位置不限')
+    await click('预览招募')
+    expect(box.textContent).not.toContain('请选择场上位置或位置不限')
     expect(createJob).toHaveBeenCalledTimes(before)
   } finally {
     vi.unstubAllGlobals()

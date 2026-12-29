@@ -56,3 +56,19 @@ it('复杂办公地址只需核对地区，不影响其他字段，也不受字�
     expect(draft.warnings.join('')).toContain('待确认')
   }
 })
+
+it('按原文区分待选值、费用和户籍，不把出生年份当截止日期', () => {
+  const pairs = [
+    ['title','怒江队'], ['kind','选拔模式'], ['positions','门将、后卫、中场、前锋进行预报名定岗'],
+    ['local','怒江州户籍本土球员'], ['localArea','怒江州户籍本土球员'],
+    ['area','怒江州户籍本土球员'], ['venue','怒江州户籍本土球员'],
+    ['deadline','1986年1月1日—2010年'], ['gear','自备个人足球装备、护腿板'],
+    ['traffic','往返交通、住宿、餐饮 等，均由个人自行承担'], ['trial','选拔地点及日期另行通知'],
+  ]
+  const draft = modelDraft(pairs.map(p => p[1]).join('\n'), [], {
+    model:'fixture', tokens:null, cost:null,
+    items:pairs.map(([key,quote]) => ({key,quote,value:quote,uncertain:true})),
+  })
+  expect(draft.values).toEqual({local:['本地户籍'],gear:'球员自备',traffic:'球员自理',trial:'另行通知'})
+  expect(draft.suggestions).toEqual({title:'怒江队球员招募',kind:'公开试训',positions:['位置不限'],localArea:['云南省','怒江傈僳族自治州']})
+})
